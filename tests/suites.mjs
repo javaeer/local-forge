@@ -34,6 +34,7 @@ export const SUITES = [
   { id: 'imagepro', file: '_e2e_imagepro.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '音视频进阶（GIF/抽帧/裁剪）' },
   { id: 'offline', file: '_e2e_offline.mjs', server: 'preview', group: 'core', timeout: 300000, desc: '离线内核预缓存' },
   { id: 'videoPrivacy', file: '_e2e_video_privacy.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '视频隐私清理页（P0+P1 三 tab · P2 门控：开源版 L3 锁定且零模型请求 · 零跨域）' },
+  { id: 'proIntro', file: '_e2e_pro_intro.mjs', server: 'preview', group: 'core', timeout: 120000, desc: 'Pro 介绍页 /pro（价值呈现 · 访问/购买双出口 · 零跨域 · 返回免费版）' },
 
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },

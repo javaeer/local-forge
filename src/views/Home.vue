@@ -77,8 +77,8 @@ onMounted(loadRecent)
     <p class="hero-hint"><i class="bi bi-signpost-split"></i> {{ t('home.howto1') }}</p>
   </section>
 
-  <!-- Pro 宣传入口：价值先行，首屏直达外部购买页（不含任何本地授权逻辑） -->
-  <a href="https://dodo.pe/localforge" target="_blank" rel="noopener noreferrer" class="pro-banner" data-testid="pro-banner" :title="T('proPromo.title')">
+  <!-- Pro 宣传入口：价值先行，先跳站内介绍页 /pro，再由介绍页给出访问/购买两个出口 -->
+  <RouterLink to="/pro" class="pro-banner" data-testid="pro-banner" :title="T('proPromo.title')">
     <div class="pb-icon"><i class="bi bi-stars"></i></div>
     <div class="pb-body">
       <span class="pb-eyebrow">{{ T('proPromo.tag') }}</span>
@@ -86,7 +86,7 @@ onMounted(loadRecent)
       <p>{{ T('proPromo.sub') }}</p>
     </div>
     <span class="pb-cta">{{ T('proPromo.cta') }} <i class="bi bi-arrow-right"></i></span>
-  </a>
+  </RouterLink>
 
   <!-- 任务入口层：从「想做什么」直达工序；全部工序折叠在后，老路径不丢 -->
   <TaskBoard @open-palette="openPalette" />

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, reactive, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, RouterLink } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
@@ -301,9 +301,9 @@ function applyCandidates() {
             <li>{{ T('ui.videoPrivacy.aiProBullet2') }}</li>
             <li>{{ T('ui.videoPrivacy.aiProBullet3') }}</li>
           </ul>
-          <a class="btn green" href="https://dodo.pe/localforge" target="_blank" rel="noopener">
+          <RouterLink class="btn green" to="/pro">
             <i class="bi bi-unlock"></i> {{ T('ui.videoPrivacy.aiProCta') }}
-          </a>
+          </RouterLink>
           <p class="hint" style="margin-top:8px">{{ T('ui.videoPrivacy.aiProNote') }}</p>
         </div>
       </template>
