@@ -66,7 +66,13 @@ const CORE_GROUPS = {
   ],
   // ECDICT 英汉/英英双解大词库（约 77 万条，~19MB gzip）。单独成组：
   // 体积比主词库大不少，用户可按需选择是否缓存。
-  'dict-en': ['/dict/ecdict.csv.gz'],
+  // InfinityFree 单文件上限 10MB，整包 ~22MB 会被删，故预缓存登记 3 个 ≤8MB 分片；
+  // 字典页按序拼接分片后一次 gunzip 还原（gzip 多 member 可拼接）。
+  'dict-en': [
+    '/dict/ecdict.csv.gz.part.00',
+    '/dict/ecdict.csv.gz.part.01',
+    '/dict/ecdict.csv.gz.part.02',
+  ],
   ocr: [
     '/tesseract/worker.min.js',
     '/tesseract/tesseract-core-simd-lstm.wasm.js',

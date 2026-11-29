@@ -4,6 +4,7 @@
 // 而不是仅在首次联网使用时被动缓存。与 public/sw.js 的 PRECACHE_CORES 协议对接。
 import { ref, computed, onMounted } from 'vue'
 import { swSupported, precacheCores, coreStatus, clearCores, CORE_GROUPS_META, CORE_GROUP_IDS } from '../lib/offline.js'
+import { proActive } from '../lib/pro-status.js'
 import { t } from '../lib/i18n.js'
 
 const supported = swSupported()
@@ -13,7 +14,11 @@ const progress = ref({ done: 0, total: 0, bytes: 0 })
 const note = ref('')
 
 const groups = computed(() =>
-  CORE_GROUPS_META.map((g) => ({ ...g, st: (status.value || {})[g.id] || { cached: 0, total: 0, ready: false } })))
+  CORE_GROUPS_META.map((g) => ({
+    ...g,
+    locked: !!g.proOnly && !proActive.value,
+    st: (status.value || {})[g.id] || { cached: 0, total: 0, ready: false },
+  })))
 
 const readyCount = computed(() => groups.value.filter((g) => g.st.ready).length)
 const pct = computed(() => (progress.value.total ? Math.round((progress.value.done / progress.value.total) * 100) : 0))
@@ -38,7 +43,10 @@ async function fetchAll() {
   busy.value = true
   progress.value = { done: 0, total: 0, bytes: 0 }
   note.value = ''
-  const res = await precacheCores(CORE_GROUP_IDS, (p) => { progress.value = p })
+  // 未授权时跳过 Pro 专属组，避免免费用户白下载无法使用的内核。
+  const ids = proActive.value ? CORE_GROUP_IDS : CORE_GROUP_IDS.filter((id) =>
+    !CORE_GROUPS_META.find((g) => g.id === id)?.proOnly)
+  const res = await precacheCores(ids, (p) => { progress.value = p })
   await refresh()
   busy.value = false
   note.value = res && !res.error ? t('offline.done', { n: res.done, size: human(res.bytes || 0) }) : t('offline.failed')
@@ -70,19 +78,20 @@ onMounted(refresh)
     <p v-if="!supported" class="offline-warn"><i class="bi bi-exclamation-triangle"></i> {{ t('offline.unsupported') }}</p>
 
     <div v-else class="grid">
-      <div v-for="g in groups" :key="g.id" class="card" :class="{ ready: g.st.ready }">
+      <div v-for="g in groups" :key="g.id" class="card" :class="{ ready: g.st.ready, locked: g.locked }">
         <div class="card-main">
-          <span class="name">{{ g.label }}</span>
-          <span class="size">{{ g.size }}</span>
+          <span class="name">{{ g.label }} <span v-if="g.locked" class="pro-tag">{{ t('offline.proOnly') }}</span></span>
+          <span class="size">{{ g.size }}<template v-if="g.locked"> · {{ t('offline.proOnlyHint') }}</template></span>
         </div>
         <span class="state" :class="{ ready: g.st.ready }">
-          <i class="bi" :class="g.st.ready ? 'bi-check-circle-fill' : 'bi-download'"></i>
-          <template v-if="g.st.ready">{{ t('offline.ready') }}</template>
+          <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-circle-fill' : 'bi-download')"></i>
+          <template v-if="g.locked">{{ t('offline.proOnly') }}</template>
+          <template v-else-if="g.st.ready">{{ t('offline.ready') }}</template>
           <template v-else>{{ g.st.cached }}/{{ g.st.total }}</template>
         </span>
-        <button class="btn ghost sm" :disabled="busy || g.st.ready" @click="fetchGroup(g.id)">
-          <i class="bi" :class="g.st.ready ? 'bi-check-lg' : 'bi-cloud-download'"></i>
-          {{ g.st.ready ? t('offline.cached') : t('offline.fetch') }}
+        <button class="btn ghost sm" :disabled="busy || g.st.ready || g.locked" @click="fetchGroup(g.id)">
+          <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-lg' : 'bi-cloud-download')"></i>
+          {{ g.locked ? t('offline.proOnly') : (g.st.ready ? t('offline.cached') : t('offline.fetch')) }}
         </button>
       </div>
     </div>
@@ -122,6 +131,8 @@ onMounted(refresh)
   border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.55));
 }
 .card.ready { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.06); }
+.card.locked { opacity: .72; }
+.pro-tag { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; color: #fff; background: var(--grad, linear-gradient(120deg,#e8954a,#b8462e)); vertical-align: middle; }
 .card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .name { font-size: 13px; font-weight: 600; color: var(--txt, #e8edf7); }
 .size { font-size: 11.5px; color: var(--faint, #6b7a96); }

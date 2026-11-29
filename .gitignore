@@ -37,6 +37,8 @@ public/pdfjs/
 # 由 scripts/fetch-dict.mjs 在 dev / build 前按需拉取，--if-missing 时校验通过即跳过。
 # 许可与来源见 public/dict/LICENSE.txt（该文件入库）。
 public/dict/*.gz
+# ECDICT 分片（由 fetch-dict 从整包切出，不进 Git）
+public/dict/*.gz.part.*
 /dist-infinityfree/
 
 # 韵书数据快照不进 Git（与 public/dict/*.gz 同理）：

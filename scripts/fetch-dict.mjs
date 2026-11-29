@@ -15,11 +15,16 @@
 //   node scripts/fetch-dict.mjs --check             # 只校验现有快照，不联网（CI 用）
 //   node scripts/fetch-dict.mjs --if-missing        # dev / build 钩子用
 //
+// 关于 ECDICT 分片（InfinityFree 部署）：
+//   免费主机单文件上限 10MB，完整的 ecdict.csv.gz（~22MB）会被静默删除导致线上 404。
+//   故 ECDICT 落盘后额外按字节切成 ≤8MB 的 part 分片（gzip 字节拼接后仍可整体解压，
+//   见 Dictionary.vue 的 loadBuiltin）。分片随 public/ 进构建产物，本地整包保留供 dev/离线。
+//
 // 校验项（任一失败 → 退出码 1）：
 //   1. gzip 能完整解压（截断会抛 unexpected end of file）
 //   2. 条数下限
 //   3. 抽样字段完整
-import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs'
+import { writeFileSync, readFileSync, mkdirSync, existsSync, statSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -155,8 +160,11 @@ async function handle(src) {
 
   if (existsSync(outPath)) {
     try {
-      const r = verifyBuf(readFileSync(outPath), src, '快照')
+      const buf = readFileSync(outPath)
+      const r = verifyBuf(buf, src, '快照')
       console.log(`✓ ${src.id} 快照有效（${r.count.toLocaleString()} 条），跳过`)
+      // 旧快照可能没有分片（分片功能是后加的）；缺分片时补切，保证部署可用。
+      if (src.id === 'ecdict') splitLargeGz(outPath, buf)
       return true
     } catch (e) {
       console.log(`· ${src.id} 现有快照无效（${e.message}），重新下载…`)
@@ -176,8 +184,27 @@ async function handle(src) {
   const out = isGz(buf) ? buf : gzipSync(Buffer.from(decodeBuf(buf, '下载结果'), 'utf8'), { level: 9 })
   writeFileSync(outPath, out)
   console.log(`✓ 已写入 ${src.out}（${(out.length / 1048576).toFixed(2)} MB）· ${r.count.toLocaleString()} 条 · 抽样 ${src.sampleText(r.sample)}`)
+  if (src.id === 'ecdict') splitLargeGz(outPath, out)
   return true
 }
+
+// 把 >9MB 的 gz 按字节切成多个 ≤8MB 的分片（供 InfinityFree 部署）。
+// gzip 支持多 member 拼接：分片按顺序 concat 后与原文件字节一致，字典页一次 gunzip 即可还原。
+// 已有有效分片且大小一致时跳过（幂等）。
+const PART_LIMIT = 8 * 1024 * 1024
+function splitLargeGz(outPath, buf) {
+  if (buf.length <= 9 * 1024 * 1024) return
+  const count = Math.ceil(buf.length / PART_LIMIT)
+  const size = Math.ceil(buf.length / count)
+  for (let i = 0; i < count; i++) {
+    const partPath = `${outPath}.part.${String(i).padStart(2, '0')}`
+    const piece = buf.subarray(i * size, Math.min((i + 1) * size, buf.length))
+    if (existsSync(partPath) && statSync(partPath).size === piece.length) continue
+    writeFileSync(partPath, piece)
+  }
+  console.log(`✓ 已切成 ${count} 个分片（每片 ≤8MB）：${src0(outPath)}.part.00 … .${String(count - 1).padStart(2, '0')}`)
+}
+function src0(p) { return p.replace(/^public\//, '') }
 
 async function main() {
   const only = flag('only')

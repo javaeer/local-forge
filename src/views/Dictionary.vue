@@ -38,7 +38,7 @@ const HIT_LABEL = computed(() => ({  exact: T('ui.dict.hitExact'), prefix: T('ui
 
 /* 内置词库源：同一套索引/检索管道，按需切换 */
 const BUILTIN_SOURCES = computed(() => ({  cedict: { id: 'cedict', file: 'dict/cc-cedict.txt.gz', name: T('ui.dict.srcCedictName'), label: T('ui.dict.srcCedictLabel') },
-  ecdict: { id: 'ecdict', file: 'dict/ecdict.csv.gz', name: T('ui.dict.srcEcdictName'), label: T('ui.dict.srcEcdictLabel') },
+  ecdict: { id: 'ecdict', file: 'dict/ecdict.csv.gz', parts: 3, name: T('ui.dict.srcEcdictName'), label: T('ui.dict.srcEcdictLabel') },
 }))
 const builtinId = ref('cedict')
 
@@ -55,6 +55,34 @@ async function maybeGunzip(buf) {
   }
   const { gunzipSync } = await import('fflate')
   return new TextDecoder('utf-8').decode(gunzipSync(u8))
+}
+
+/* ---------------- 主词库拉取（分片优先，整包兜底） ----------------
+ * InfinityFree 免费主机单文件上限 10MB，完整 ECDICT（~22MB）会被静默删除。
+ * fetch-dict 会额外产出 ≤8MB 的 .part.NN 分片；这里优先并发拉分片并按序拼成一个
+ * ArrayBuffer（gzip 多 member 拼接后一次 gunzip 即可还原）。分片缺失时回退整包，
+ * 兼容开发环境与旧部署（整包存在时仍可读）。
+ */
+async function fetchMainBuf(src, base) {
+  if (!src.parts) {
+    const r = await fetch(`${base}${src.file}`)
+    return { ok: r.ok, status: r.status, buf: r.ok ? await r.arrayBuffer() : null }
+  }
+  const partRes = await Promise.all(
+    Array.from({ length: src.parts }, (_, i) =>
+      fetch(`${base}${src.file}.part.${String(i).padStart(2, '0')}`).catch(() => null))
+  )
+  if (partRes.length && partRes.every((r) => r && r.ok)) {
+    const bufs = await Promise.all(partRes.map((r) => r.arrayBuffer()))
+    const total = bufs.reduce((n, b) => n + b.byteLength, 0)
+    const merged = new Uint8Array(total)
+    let off = 0
+    for (const b of bufs) { merged.set(new Uint8Array(b), off); off += b.byteLength }
+    return { ok: true, status: 200, buf: merged.buffer }
+  }
+  // 分片不齐 → 回退整包（dev 本地通常有整包；InfinityFree 上整包也被删则如实失败）
+  const r = await fetch(`${base}${src.file}`)
+  return { ok: r.ok, status: r.status, buf: r.ok ? await r.arrayBuffer() : null }
 }
 
 /* ---------------- 装载词库 ---------------- */
@@ -96,16 +124,16 @@ async function loadBuiltin(id) {
   try {
     const base = import.meta.env.BASE_URL
     // 主词库 + 两份 IPA 音标库并行拉取；音标库失败不阻塞主流程（音标是增强，不是依赖）
-    const [main, us, uk] = await Promise.all([
-      fetch(`${base}${src.file}`),
+    const [mainBuf, us, uk] = await Promise.all([
+      fetchMainBuf(src, base),
       fetch(`${base}dict/en-ipa-us.txt.gz`).catch(() => null),
       fetch(`${base}dict/en-ipa-uk.txt.gz`).catch(() => null),
     ])
-    if (!main.ok) {
+    if (!mainBuf || !mainBuf.ok) {
       const hint = src.id === 'ecdict' ? T('ui.dict.loadHintEcdict') : ''
-      throw new Error(T('ui.dict.builtinFail', { status: main.status, base, file: src.file, hint }))
+      throw new Error(T('ui.dict.builtinFail', { status: mainBuf?.status || 404, base, file: src.file, hint }))
     }
-    const text = await maybeGunzip(await main.arrayBuffer())
+    const text = await maybeGunzip(mainBuf.buf)
     ipaTexts.value = {
       us: us && us.ok ? await maybeGunzip(await us.arrayBuffer()) : '',
       uk: uk && uk.ok ? await maybeGunzip(await uk.arrayBuffer()) : '',
