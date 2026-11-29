@@ -148,9 +148,13 @@ try {
   ok(juanNames.some((n) => /百病主治药/.test(n)), '序例含百病主治药', juanNames.slice(0, 4).join('/'))
 
   // 13. 删除全量库
+  // 断言点的是删除按钮本身（.lib-bar 仅此一个 button：未装=下载，已装=删除）
+  const delBtnText = await page.$eval('.lib-bar button', (el) => el.textContent.trim())
+  ok(/删除/.test(delBtnText), '删除按钮存在', delBtnText)
   await page.click('.lib-bar button')
-  // 删除涉及 IndexedDB + Worker 清理，批量跑时资源竞争会让 10s 偶发不足（CI 曾偶发红灯）
-  await page.waitForFunction(() => !/已就绪/.test(document.querySelector('.lib-bar')?.textContent || ''), { timeout: 30000 })
+  // 删除涉及 IndexedDB st.clear()：CI 批量跑时机器负载高，30s 曾偶发不足（历史红灯）。
+  // 放宽到 60s，并用 .on class 移除作为 Vue 状态更新的可靠信号（不依赖 i18n 文案），轮询 200ms 避免忙等。
+  await page.waitForFunction(() => !document.querySelector('.lib-bar')?.classList.contains('on'), { timeout: 60000, polling: 200 })
   const libAfter = await page.$eval('.lib-bar', (el) => el.textContent)
   ok(!/已就绪/.test(libAfter), '删除全量库后回到未装状态')
 

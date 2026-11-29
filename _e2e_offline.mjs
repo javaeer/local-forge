@@ -44,7 +44,7 @@ try {
     }
   })
   check('A3：首页「离线内核」面板可见', !!panel, panel ? panel.title : 'missing')
-  check('A3：展示 11 个内核组（8 个内核 + 诗文基础/全量库 + 中医药数据）', !!panel && panel.cards === 11, panel ? `cards=${panel.cards}` : '')
+  check('A3：展示 12 个内核组（8 个内核 + 诗文基础/全量库 + 中医药数据 + 本地 AI 人脸）', !!panel && panel.cards === 12, panel ? `cards=${panel.cards}` : '')
   check('A3：存在「全部下载」按钮', !!panel && panel.hasFetchAll)
 
   /* 3) 初始状态：尚无任何内核缓存 */
