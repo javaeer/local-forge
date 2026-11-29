@@ -6,6 +6,7 @@ import {
   sanitizeName, buildMetaArgs, buildMuteArgs, buildPitchArgs,
   regionBox, safeRadius, enableExpr, buildFilterChain, buildBlurArgs, interpolateTracks,
   sanitizeDetections, boxIoU, clusterDetections, trackToRegion, detectionsToRegions, faceDetectorConfig,
+  containRect, pointToNorm, normToPoint, normRectToRegion,
 } from '../../src/lib/videoprivacy-core.js'
 
 /* ---------------- L1 ---------------- */
@@ -223,4 +224,49 @@ test('faceDetectorConfig：路径指向 public/mediapipe，GPU delegate，VIDEO 
   assert.ok(cfg.options.baseOptions.modelAssetPath.includes('blaze_face'))
   assert.equal(cfg.options.baseOptions.delegate, 'GPU')
   assert.equal(cfg.options.runningMode, 'VIDEO')
+})
+
+/* ---------------- 可视化选区 · 坐标换算 ---------------- */
+
+test('containRect：16:9 视频放进 4:3 容器产生上下黑边', () => {
+  // 视频 1600×900（16:9），容器 400×300（4:3）→ 按宽度缩放，绘制 400×225，上下各留 37.5
+  const r = containRect(1600, 900, 400, 300)
+  assert.equal(r.left, 0)
+  assert.ok(Math.abs(r.top - 37.5) < 1e-6, '上下黑边各 37.5')
+  assert.ok(Math.abs(r.width - 400) < 1e-6)
+  assert.ok(Math.abs(r.height - 225) < 1e-6)
+})
+
+test('containRect：竖屏视频产生左右黑边；零尺寸安全返回', () => {
+  const r = containRect(900, 1600, 400, 400)
+  assert.ok(r.left > 0, '竖屏在方容器左右留黑边')
+  assert.equal(r.top, 0)
+  assert.deepEqual(containRect(0, 0, 0, 0), { left: 0, top: 0, width: 0, height: 0 })
+})
+
+test('pointToNorm：绘制矩形内左上角=0,0 右下角=1,1，越界 clamp', () => {
+  const rect = { left: 50, top: 25, width: 200, height: 100 }
+  assert.deepEqual(pointToNorm(50, 25, rect), { x: 0, y: 0 })
+  assert.deepEqual(pointToNorm(250, 125, rect), { x: 1, y: 1 })
+  assert.deepEqual(pointToNorm(0, 999, rect), { x: 0, y: 1 })
+  assert.deepEqual(pointToNorm(150, 75, rect), { x: 0.5, y: 0.5 })
+})
+
+test('normToPoint：归一化坐标映射回绘制矩形（pointToNorm 的逆）', () => {
+  const rect = { left: 50, top: 25, width: 200, height: 100 }
+  assert.deepEqual(normToPoint(0, 0, rect), { x: 50, y: 25 })
+  assert.deepEqual(normToPoint(0.5, 0.5, rect), { x: 150, y: 75 })
+  assert.deepEqual(normToPoint(1, 1, rect), { x: 250, y: 125 })
+})
+
+test('normRectToRegion：反向拖拽自动规范顺序，宽高有下限且不越界', () => {
+  const r = normRectToRegion(0.8, 0.8, 0.2, 0.2)
+  assert.equal(r.x, 0.2)
+  assert.equal(r.y, 0.2)
+  assert.ok(Math.abs(r.w - 0.6) < 1e-6)
+  assert.ok(Math.abs(r.h - 0.6) < 1e-6)
+  const tiny = normRectToRegion(0.5, 0.5, 0.5, 0.5)
+  assert.ok(tiny.w >= 0.02 && tiny.h >= 0.02, '零面积拖拽也有最小框')
+  const edge = normRectToRegion(0.95, 0.95, 1.5, 1.5)
+  assert.ok(edge.x + edge.w <= 1, '不越过右/下边界')
 })

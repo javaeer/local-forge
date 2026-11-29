@@ -39,6 +39,7 @@ const FEATURES = [
         <h2>{{ T('proIntro.priceTitle') }}</h2>
         <div class="pi-amount">{{ T('proIntro.price') }}</div>
         <p class="pi-note">{{ T('proIntro.priceNote') }}</p>
+        <p class="pi-noaddons"><i class="bi bi-boxes"></i> {{ T('proIntro.noAddons') }}</p>
       </div>
       <div class="pi-actions">
         <a class="pi-btn pi-primary" :href="PRO_SITE" target="_blank" rel="noopener noreferrer" data-testid="pro-intro-visit">
@@ -83,6 +84,7 @@ const FEATURES = [
 .pi-price { margin-top: 36px; border: 1px solid rgba(217,130,75,.35); border-radius: 18px; padding: 26px; text-align: center; background: linear-gradient(180deg, rgba(217,130,75,.10), rgba(120,150,200,.04)); }
 .pi-amount { font-size: 52px; font-weight: 700; color: var(--accent, #d9824b); margin: 6px 0; }
 .pi-note { font-size: 13.5px; opacity: .8; }
+.pi-noaddons { margin: 10px auto 0; max-width: 560px; font-size: 13px; color: var(--accent, #d9824b); line-height: 1.6; }
 .pi-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 22px; }
 .pi-btn { display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 100%; border-radius: 12px; padding: 14px 18px; text-decoration: none; text-align: left; transition: transform .15s, box-shadow .15s; }
 .pi-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }

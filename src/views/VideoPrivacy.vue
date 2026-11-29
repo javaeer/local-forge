@@ -1,26 +1,31 @@
 <script setup>
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, watch, computed } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
+import VideoRegionEditor from '../components/VideoRegionEditor.vue'
 import { probeMedia } from '../lib/mediapro.js'
 import { stripVideoMetadata, sanitizeAudio, blurRegions, detectFaces, releaseDetector } from '../lib/videoprivacy.js'
 import { detectionsToRegions } from '../lib/videoprivacy-core.js'
-import { can } from '../lib/pro-gate.js'
+import { isPro } from '../lib/pro-gate.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { T } from '../lib/i18n.dev.js'
 import { onUnmounted } from 'vue'
 
 const route = useRoute()
-const aiUnlocked = can('video-ai-reblur')
+const aiUnlocked = isPro() // 工作流级门控：L3 随 Pro 工作流整体解锁，不单独收费
 const TABS = aiUnlocked ? ['meta', 'audio', 'blur', 'ai'] : ['meta', 'audio', 'blur']
-onUnmounted(() => releaseDetector())
+onUnmounted(() => {
+  releaseDetector()
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+})
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'meta')
 watch(() => route.query.tab, (v) => { if (TABS.includes(v)) tab.value = v })
 
 const file = ref(null)
 const info = ref(null)
+const previewUrl = ref('')
 const busy = ref(false)
 const state = ref('idle')
 const message = ref(null)
@@ -28,10 +33,12 @@ const lastCmd = ref('')
 function setMsg(t, text) { message.value = { type: t, text } }
 
 async function onFiles(fs) {
+  if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }
   file.value = (fs && fs[0]) || null
   info.value = null
   lastCmd.value = ''
   if (!file.value) return
+  previewUrl.value = URL.createObjectURL(file.value)
   state.value = 'working'
   setMsg('info', T('ui.videoPrivacy.reading'))
   try {
@@ -87,7 +94,15 @@ function runAudio() {
 let regionSeq = 0
 const regions = ref([])
 const preset = ref('ultrafast')
-function resetRegions() { regions.value = []; regionSeq = 0 }
+const editorTime = ref(0)
+const selectedRegionId = ref(null)
+function resetRegions() { regions.value = []; regionSeq = 0; selectedRegionId.value = null }
+function onEditorTime(t) { editorTime.value = t }
+function setRegionTime(which) {
+  const r = regions.value.find((x) => x.id === selectedRegionId.value)
+  if (!r) return
+  r[which] = Number(editorTime.value.toFixed(1))
+}
 function addRegion() {
   regions.value.push({
     id: ++regionSeq, mode: 'blur',
@@ -119,6 +134,11 @@ function runBlur() {
 const ai = reactive({ fps: 2, maxFrames: 60, minScore: 0.5, mode: 'blur', intensity: 24, tail: 0.5 })
 const aiPhase = ref('') // detect 进度文案
 const aiCandidates = ref([]) // 检测出的候选框（含勾选状态）
+// 在预览画面上叠加显示检测到的候选框（含未勾选的，供核对漏检/误检）
+const candRegions = computed(() => aiCandidates.value.map((c) => ({
+  id: c.key, x: c.x, y: c.y, w: c.w, h: c.h,
+  mode: c.mode, intensity: c.intensity, start: c.start, end: c.end,
+})))
 
 async function runDetect() {
   if (!(await guard())) return
@@ -245,7 +265,19 @@ function applyCandidates() {
     <!-- 区域打码 -->
     <div v-else-if="tab === 'blur'">
       <p class="hint">{{ T('ui.videoPrivacy.blurIntro') }}</p>
-      <div class="region-list">
+      <VideoRegionEditor
+        v-if="previewUrl && info"
+        v-model="regions"
+        :src="previewUrl"
+        :video-w="info.width"
+        :video-h="info.height"
+        :duration="info.duration"
+        @change-time="onEditorTime"
+        @select="selectedRegionId = $event"
+      />
+      <details class="region-advanced">
+        <summary>{{ T('ui.videoPrivacy.vreAdvanced') }}</summary>
+        <div class="region-list">
         <div v-for="(r, i) in regions" :key="r.id" class="region-card">
           <div class="region-head">
             <b>{{ T('ui.videoPrivacy.regionN', { n: i + 1 }) }}</b>
@@ -274,8 +306,11 @@ function applyCandidates() {
           <p class="hint" v-if="pixelBox(r)">{{ T('ui.videoPrivacy.wholeVideo') }} · {{ pixelBox(r).x }},{{ pixelBox(r).y }} {{ pixelBox(r).w }}×{{ pixelBox(r).h }}px</p>
         </div>
       </div>
+      </details>
       <div class="row wrap" style="margin-top:10px">
         <button class="btn" @click="addRegion()"><i class="bi bi-plus-square"></i> {{ T('ui.videoPrivacy.addRegion') }}</button>
+        <button class="btn tiny" :disabled="selectedRegionId == null" @click="setRegionTime('start')">{{ T('ui.videoPrivacy.vreSetStart') }}</button>
+        <button class="btn tiny" :disabled="selectedRegionId == null" @click="setRegionTime('end')">{{ T('ui.videoPrivacy.vreSetEnd') }}</button>
         <div class="field">
           <label>{{ T('ui.videoPrivacy.preset') }}</label>
           <select v-model="preset"><option value="ultrafast">ultrafast</option><option value="veryfast">veryfast</option></select>
@@ -331,7 +366,16 @@ function applyCandidates() {
 
         <div v-if="aiCandidates.length" class="cand-list">
           <p class="hint">{{ T('ui.videoPrivacy.aiCandHint') }}</p>
-          <label v-for="(c, i) in aiCandidates" :key="c.key" class="check cand">
+          <VideoRegionEditor
+            v-if="previewUrl && info"
+            :model-value="candRegions"
+            :src="previewUrl"
+            :video-w="info.width"
+            :video-h="info.height"
+            :duration="info.duration"
+            readonly
+          />
+          <label v-for="(c, i) in aiCandidates" :key="c.key" class="check cand" :class="{ unpicked: !c.picked }">
             <input type="checkbox" v-model="c.picked" />
             <span>{{ T('ui.videoPrivacy.regionN', { n: i + 1 }) }} · t={{ c.start }}–{{ c.end }}s · [{{ c.x.toFixed(2) }},{{ c.y.toFixed(2) }} {{ c.w.toFixed(2) }}×{{ c.h.toFixed(2) }}]</span>
           </label>
@@ -362,6 +406,8 @@ function applyCandidates() {
 .kpi .num { display: block; font-size: 15px; font-weight: 700; color: var(--txt, #e6ebf2); }
 .kpi .lbl { display: block; font-size: 11.5px; color: var(--muted, #93a2bd); margin-top: 2px; }
 .region-list { display: flex; flex-direction: column; gap: 10px; }
+.region-advanced { margin: 10px 0; }
+.region-advanced summary { cursor: pointer; font-size: 12.5px; color: var(--muted, #93a2bd); }
 .region-card {
   padding: 10px 12px; border-radius: 10px;
   background: var(--panel-2, rgba(28,37,60,.45)); border: 1px solid var(--line, rgba(120,150,200,.16));
@@ -387,4 +433,5 @@ function applyCandidates() {
   background: var(--panel-2, rgba(28,37,60,.45)); border: 1px solid var(--line, rgba(120,150,200,.16));
 }
 .cand.check { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; }
+.cand.unpicked { opacity: .45; text-decoration: line-through; }
 </style>

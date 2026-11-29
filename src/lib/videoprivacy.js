@@ -132,7 +132,8 @@ export async function detectFaces(file, {
   const { extractFrames } = await import('./mediapro.js')
 
   const frames = await extractFrames(file, { fps, max: maxFrames })
-  const list = Array.isArray(frames) ? frames : (frames?.frames || [])
+  // extractFrames 返回 { parts, cmd }；parts 才是帧数组（兼容旧版直接返回数组的情况）
+  const list = frames?.parts || (Array.isArray(frames) ? frames : [])
   if (!list.length) return []
   if (onProgress) onProgress('extract', list.length, list.length)
   const out = []

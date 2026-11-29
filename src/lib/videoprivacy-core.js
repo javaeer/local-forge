@@ -282,3 +282,58 @@ export function faceDetectorConfig({
     },
   }
 }
+
+/* ---------------- 可视化选区 · 坐标换算（纯函数，Node 可测） ----------------
+ * 供 VideoRegionEditor.vue 把「归一化 region」与「屏幕像素」互转。
+ * 关键点：<video object-fit:contain> 会在容器内留黑边，框必须按真实绘制矩形换算，
+ * 否则框与画面错位。所有函数零依赖、不碰 DOM。
+ */
+
+/**
+ * contain 模式下视频在容器内的实际绘制矩形（处理 letterbox 黑边）。
+ * @returns {{left:number, top:number, width:number, height:number}}
+ */
+export function containRect(videoW, videoH, stageW, stageH) {
+  const vw = Math.max(1, Number(videoW) || 0)
+  const vh = Math.max(1, Number(videoH) || 0)
+  const sw = Math.max(0, Number(stageW) || 0)
+  const sh = Math.max(0, Number(stageH) || 0)
+  if (!sw || !sh) return { left: 0, top: 0, width: 0, height: 0 }
+  const s = Math.min(sw / vw, sh / vh)
+  const w = vw * s, h = vh * s
+  return { left: (sw - w) / 2, top: (sh - h) / 2, width: w, height: h }
+}
+
+/** 容器内指针坐标 → 归一化 0..1（越界 clamp；绘制矩形为 0 时返回 0） */
+export function pointToNorm(px, py, rect) {
+  if (!rect || !rect.width || !rect.height) return { x: 0, y: 0 }
+  return {
+    x: clamp((Number(px) - rect.left) / rect.width, 0, 1),
+    y: clamp((Number(py) - rect.top) / rect.height, 0, 1),
+  }
+}
+
+/** 归一化 → 绘制矩形内的 CSS 像素坐标（供 overlay 框定位） */
+export function normToPoint(nx, ny, rect) {
+  const r = rect || { left: 0, top: 0, width: 0, height: 0 }
+  return {
+    x: r.left + clamp(nx, 0, 1) * r.width,
+    y: r.top + clamp(ny, 0, 1) * r.height,
+  }
+}
+
+/** 由两个归一化角点构造规范 region（保证 x<w 顺序、宽高下限、clamp 在画面内） */
+export function normRectToRegion(x1, y1, x2, y2, base = {}) {
+  const ax = clamp(x1, 0, 1), ay = clamp(y1, 0, 1)
+  const bx = clamp(x2, 0, 1), by = clamp(y2, 0, 1)
+  const x = Math.min(ax, bx), y = Math.min(ay, by)
+  const w = Math.max(0.02, Math.abs(bx - ax))
+  const h = Math.max(0.02, Math.abs(by - ay))
+  return {
+    ...base,
+    x: clamp(x, 0, 1 - w),
+    y: clamp(y, 0, 1 - h),
+    w,
+    h,
+  }
+}
