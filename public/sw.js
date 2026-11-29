@@ -92,6 +92,13 @@ const CORE_GROUPS = {
   pdf: ['/pdfjs/pdf.worker.min.mjs'],
   media: ['/ffmpeg/ffmpeg-core.js', '/ffmpeg/ffmpeg-core.wasm', '/ffmpeg/ffmpeg-core.worker.js'],
   'media-st': ['/ffmpeg-st/ffmpeg-core.js', '/ffmpeg-st/ffmpeg-core.wasm'],
+  // 本地 AI 人脸检测（Pro）：BlazeFace 模型 + tasks-vision WASM 运行时，均 Apache-2.0。
+  mediapipe: [
+    '/mediapipe/vision_bundle.mjs',
+    '/mediapipe/blaze_face_short_range.tflite',
+    '/mediapipe/vision_wasm_internal.wasm',
+    '/mediapipe/vision_wasm_nosimd_internal.wasm',
+  ],
 
   // 离线数据包（B-4 延伸）：原本散落在各模块按需加载的 .json.gz 统一聚合到这里。
   // 页面清单在 src/lib/offline.js 的 CORE_GROUPS_META，两处 id 必须一一对应。

@@ -13,7 +13,7 @@ const sw = readFileSync(join(ROOT, 'public/sw.js'), 'utf8')
 
 test('离线内核：面板清单 id 唯一且与 SW 分组一一对应', () => {
   assert.equal(new Set(CORE_GROUP_IDS).size, CORE_GROUPS_META.length)
-  assert.equal(CORE_GROUP_IDS.length, 11)
+  assert.equal(CORE_GROUP_IDS.length, 12)
   for (const id of CORE_GROUP_IDS) {
     const key = id.replace(/[-/]/g, '\\$&')
     assert.match(sw, new RegExp(`['"]?${key}['"]?\\s*:`), `sw.js 缺少分组 ${id}`)

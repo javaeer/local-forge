@@ -161,3 +161,124 @@ export function interpolateTracks(detections, step = 0.5) {
   }
   return out
 }
+
+/* ---------------- L3 · AI 人脸检测（P2 / Pro） ----------------
+ * 本段全部为纯函数（归一化 / 聚类 / 区域构造 / 配置构造），零依赖、Node 可测。
+ * 真模型推理由执行层 videoprivacy.js 动态 import tasks-vision 后调用这里的结果。
+ */
+
+/** Tasks-Vision Detection → 归一化框 {t,x,y,w,h,score}；兼容 boundingBox{x,y,width,height} */
+export function sanitizeDetections(raw, { minScore = 0.5 } = {}) {
+  const arr = Array.isArray(raw) ? raw : []
+  const out = []
+  for (const d of arr) {
+    const b = d?.boundingBox || d || {}
+    const score = Number(d?.score ?? b.score ?? 1)
+    if (!Number.isFinite(score) || score < minScore) continue
+    const x = Number(b.x), y = Number(b.y), w = Number(b.width ?? b.w), h = Number(b.height ?? b.h)
+    if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) continue
+    const t = Number(d?.t ?? 0)
+    out.push({
+      t: Number.isFinite(t) && t >= 0 ? t : 0,
+      x: clamp(x, 0, 1), y: clamp(y, 0, 1),
+      w: clamp(w, 0, 1), h: clamp(h, 0, 1),
+      score,
+    })
+  }
+  return out
+}
+
+/** 两框交并比（把相邻帧同一张脸聚成一条轨迹） */
+export function boxIoU(a, b) {
+  const x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y)
+  const x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h)
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1)
+  const union = a.w * a.h + b.w * b.h - inter
+  return union > 0 ? inter / union : 0
+}
+
+/**
+ * 逐帧检测 → 人脸轨迹。相邻帧 IoU ≥ 阈值且时间间隔 ≤ maxGap 视为同一张脸。
+ * @returns {Array<{id:string, points:Array}>} 每条轨迹带稳定 id
+ */
+export function clusterDetections(detections, { iouThreshold = 0.4, maxGap = 1.5 } = {}) {
+  const pts = (Array.isArray(detections) ? detections : [])
+    .map((d) => ({
+      t: Number(d.t), x: Number(d.x), y: Number(d.y),
+      w: Number(d.w), h: Number(d.h), score: Number(d.score ?? 1),
+    }))
+    .filter((d) => Number.isFinite(d.t) && d.t >= 0 && d.w > 0 && d.h > 0)
+    .sort((a, b) => a.t - b.t)
+  const tracks = []
+  for (const p of pts) {
+    let best = null, bestIou = iouThreshold
+    for (const tr of tracks) {
+      const last = tr.points[tr.points.length - 1]
+      if (p.t - last.t > maxGap) continue
+      const iou = boxIoU(last, p)
+      if (iou > bestIou) { bestIou = iou; best = tr }
+    }
+    if (best) best.points.push(p)
+    else tracks.push({ id: `face-${tracks.length}`, points: [p] })
+  }
+  return tracks
+}
+
+/**
+ * 单条轨迹 → 打码区域：坐标取所有框的并集（外扩 pad），时段取首末帧。
+ * 区域数 = 人脸数，避免逐帧生成把 filter_complex 撑爆。
+ */
+export function trackToRegion(track, { mode = 'blur', intensity = 20, pad = 0.005, tail = 0.5 } = {}) {
+  const pts = track?.points || []
+  if (!pts.length) return null
+  let x1 = 1, y1 = 1, x2 = 0, y2 = 0
+  for (const p of pts) {
+    x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y)
+    x2 = Math.max(x2, p.x + p.w); y2 = Math.max(y2, p.y + p.h)
+  }
+  const cx1 = clamp(x1 - pad, 0, 1), cy1 = clamp(y1 - pad, 0, 1)
+  return {
+    id: track.id,
+    x: cx1, y: cy1,
+    w: clamp(clamp(x2 + pad, 0, 1) - cx1, 0.01, 1),
+    h: clamp(clamp(y2 + pad, 0, 1) - cy1, 0.01, 1),
+    start: pts[0].t,
+    end: Number((pts[pts.length - 1].t + tail).toFixed(3)),
+    mode, intensity,
+  }
+}
+
+/** 逐帧检测结果 → 可直接喂 buildBlurArgs 的候选区域序列（半自动确认前） */
+export function detectionsToRegions(detections, opts = {}) {
+  const clean = sanitizeDetections(detections, { minScore: opts.minScore })
+  const tracks = clusterDetections(clean, {
+    iouThreshold: opts.iouThreshold, maxGap: opts.maxGap,
+  })
+  return tracks
+    .map((tr) => trackToRegion(tr, {
+      mode: opts.mode, intensity: opts.intensity, pad: opts.pad, tail: opts.tail,
+    }))
+    .filter(Boolean)
+}
+
+/**
+ * FaceDetector 初始化配置纯函数。路径全部指向 public/mediapipe/ 静态资源。
+ * bundle 走运行时 import(/* @vite-ignore *\/)，WASM/模型走 FilesetResolver。
+ */
+export function faceDetectorConfig({
+  bundlePath = '/mediapipe/vision_bundle.mjs',
+  wasmDir = '/mediapipe/',
+  modelPath = '/mediapipe/blaze_face_short_range.tflite',
+  score = 0.5,
+  delegate = 'GPU',
+} = {}) {
+  return {
+    bundlePath,
+    wasmDir,
+    options: {
+      baseOptions: { modelAssetPath: modelPath, delegate },
+      runningMode: 'VIDEO',
+      minDetectionConfidence: clamp(score, 0, 1),
+    },
+  }
+}

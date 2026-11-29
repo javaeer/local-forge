@@ -5,12 +5,17 @@ import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import { probeMedia } from '../lib/mediapro.js'
-import { stripVideoMetadata, sanitizeAudio, blurRegions } from '../lib/videoprivacy.js'
+import { stripVideoMetadata, sanitizeAudio, blurRegions, detectFaces, releaseDetector } from '../lib/videoprivacy.js'
+import { detectionsToRegions } from '../lib/videoprivacy-core.js'
+import { can } from '../lib/pro-gate.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { T } from '../lib/i18n.dev.js'
+import { onUnmounted } from 'vue'
 
 const route = useRoute()
-const TABS = ['meta', 'audio', 'blur']
+const aiUnlocked = can('video-ai-reblur')
+const TABS = aiUnlocked ? ['meta', 'audio', 'blur', 'ai'] : ['meta', 'audio', 'blur']
+onUnmounted(() => releaseDetector())
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'meta')
 watch(() => route.query.tab, (v) => { if (TABS.includes(v)) tab.value = v })
 
@@ -109,6 +114,58 @@ function runBlur() {
     regions: regions.value.map((r) => ({ ...r })), width: W, height: H, preset: preset.value,
   }))
 }
+
+/* ---------- L3 AI 人脸（Pro，门控） ---------- */
+const ai = reactive({ fps: 2, maxFrames: 60, minScore: 0.5, mode: 'blur', intensity: 24, tail: 0.5 })
+const aiPhase = ref('') // detect 进度文案
+const aiCandidates = ref([]) // 检测出的候选框（含勾选状态）
+
+async function runDetect() {
+  if (!(await guard())) return
+  if (!info.value?.hasVideo) { setMsg('err', T('ui.videoPrivacy.aiNoVideo')); return }
+  busy.value = true
+  state.value = 'working'
+  aiCandidates.value = []
+  setMsg('info', T('ui.videoPrivacy.aiDetecting'))
+  try {
+    const detections = await detectFaces(file.value, {
+      fps: ai.fps, maxFrames: ai.maxFrames, minScore: ai.minScore,
+      onProgress: (phase, done, total) => {
+        aiPhase.value = `${T('ui.videoPrivacy.aiPhase_' + phase)} ${done}/${total}`
+      },
+    })
+    const cands = detectionsToRegions(detections, {
+      mode: ai.mode, intensity: ai.intensity, tail: ai.tail, minScore: ai.minScore,
+    })
+    if (!cands.length) {
+      setMsg('err', T('ui.videoPrivacy.aiNoFace'))
+    } else {
+      aiCandidates.value = cands.map((c, i) => ({ ...c, key: i, picked: true }))
+      setMsg('ok', T('ui.videoPrivacy.aiFound', { n: cands.length }))
+    }
+    state.value = 'done'
+  } catch (e) {
+    state.value = 'error'
+    setMsg('err', T('ui.videoPrivacy.aiErrDetect') + e.message)
+  } finally {
+    busy.value = false
+    aiPhase.value = ''
+  }
+}
+
+// 把勾选的候选区域灌进 L2 区域列表，用户可在「打码」tab 继续微调
+function applyCandidates() {
+  const picked = aiCandidates.value.filter((c) => c.picked)
+  if (!picked.length) { setMsg('err', T('ui.videoPrivacy.aiNeedPick')); return }
+  picked.forEach((c) => {
+    regions.value.push({
+      id: ++regionSeq, mode: c.mode, x: c.x, y: c.y, w: c.w, h: c.h,
+      intensity: c.intensity, start: c.start, end: c.end,
+    })
+  })
+  tab.value = 'blur'
+  setMsg('ok', T('ui.videoPrivacy.aiApplied', { n: picked.length }))
+}
 </script>
 
 <template>
@@ -141,6 +198,7 @@ function runBlur() {
     <button :class="{ active: tab === 'meta' }" @click="tab = 'meta'"><i class="bi bi-eraser"></i> {{ T('ui.videoPrivacy.tabMeta') }}</button>
     <button :class="{ active: tab === 'audio' }" @click="tab = 'audio'"><i class="bi bi-soundwave"></i> {{ T('ui.videoPrivacy.tabAudio') }}</button>
     <button :class="{ active: tab === 'blur' }" @click="tab = 'blur'"><i class="bi bi-grid-3x3"></i> {{ T('ui.videoPrivacy.tabBlur') }}</button>
+    <button v-if="aiUnlocked" :class="{ active: tab === 'ai' }" @click="tab = 'ai'"><i class="bi bi-person-bounding-box"></i> {{ T('ui.videoPrivacy.tabAi') }} <i class="bi bi-stars"></i></button>
   </div>
 
   <div class="panel">
@@ -185,7 +243,7 @@ function runBlur() {
     </div>
 
     <!-- 区域打码 -->
-    <div v-else>
+    <div v-else-if="tab === 'blur'">
       <p class="hint">{{ T('ui.videoPrivacy.blurIntro') }}</p>
       <div class="region-list">
         <div v-for="(r, i) in regions" :key="r.id" class="region-card">
@@ -231,6 +289,62 @@ function runBlur() {
       </div>
     </div>
 
+    <!-- L3 AI 人脸（Pro 门控） -->
+    <div v-else-if="tab === 'ai'">
+      <template v-if="!aiUnlocked">
+        <div class="upgrade-card">
+          <i class="bi bi-stars" style="font-size:24px"></i>
+          <h3>{{ T('ui.videoPrivacy.aiProTitle') }}</h3>
+          <p>{{ T('ui.videoPrivacy.aiProDesc') }}</p>
+          <ul class="howto">
+            <li>{{ T('ui.videoPrivacy.aiProBullet1') }}</li>
+            <li>{{ T('ui.videoPrivacy.aiProBullet2') }}</li>
+            <li>{{ T('ui.videoPrivacy.aiProBullet3') }}</li>
+          </ul>
+          <a class="btn green" href="https://dodo.pe/localforge" target="_blank" rel="noopener">
+            <i class="bi bi-unlock"></i> {{ T('ui.videoPrivacy.aiProCta') }}
+          </a>
+          <p class="hint" style="margin-top:8px">{{ T('ui.videoPrivacy.aiProNote') }}</p>
+        </div>
+      </template>
+      <template v-else>
+        <p class="hint">{{ T('ui.videoPrivacy.aiIntro') }}</p>
+        <div class="row wrap">
+          <div class="field">
+            <label>{{ T('ui.videoPrivacy.aiFps') }}</label>
+            <select v-model.number="ai.fps"><option :value="1">1</option><option :value="2">2</option><option :value="4">4</option></select>
+          </div>
+          <div class="field"><label>{{ T('ui.videoPrivacy.aiMaxFrames') }}</label><input type="number" min="10" max="300" step="10" v-model.number="ai.maxFrames" style="width:80px" /></div>
+          <div class="field"><label>{{ T('ui.videoPrivacy.aiMinScore') }}</label><input type="range" min="0.1" max="0.9" step="0.05" v-model.number="ai.minScore" style="width:120px" /></div>
+          <div class="field">
+            <label>{{ T('ui.videoPrivacy.modeBlur') }}</label>
+            <select v-model="ai.mode"><option value="blur">{{ T('ui.videoPrivacy.modeBlur') }}</option><option value="pixelate">{{ T('ui.videoPrivacy.modePixelate') }}</option><option value="black">{{ T('ui.videoPrivacy.modeBlack') }}</option></select>
+          </div>
+        </div>
+        <div class="row wrap" style="margin-top:12px">
+          <button class="btn green" :disabled="busy || !file || !info?.hasVideo" @click="runDetect()">
+            <i class="bi bi-person-bounding-box"></i> {{ busy ? T('ui.videoPrivacy.aiPhase_detecting') : T('ui.videoPrivacy.aiDetectBtn') }}
+          </button>
+          <StatusPill :state="state" :label="state === 'working' ? T('ui.videoPrivacy.stWorking') : state === 'done' ? T('ui.videoPrivacy.stDone') : T('ui.videoPrivacy.stIdle')" />
+          <span v-if="aiPhase" class="hint">{{ aiPhase }}</span>
+        </div>
+
+        <div v-if="aiCandidates.length" class="cand-list">
+          <p class="hint">{{ T('ui.videoPrivacy.aiCandHint') }}</p>
+          <label v-for="(c, i) in aiCandidates" :key="c.key" class="check cand">
+            <input type="checkbox" v-model="c.picked" />
+            <span>{{ T('ui.videoPrivacy.regionN', { n: i + 1 }) }} · t={{ c.start }}–{{ c.end }}s · [{{ c.x.toFixed(2) }},{{ c.y.toFixed(2) }} {{ c.w.toFixed(2) }}×{{ c.h.toFixed(2) }}]</span>
+          </label>
+          <div class="row wrap" style="margin-top:10px">
+            <button class="btn green" :disabled="busy || !aiCandidates.some((c) => c.picked)" @click="applyCandidates()">
+              <i class="bi bi-check2-square"></i> {{ T('ui.videoPrivacy.aiApplyBtn') }}
+            </button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:10px">{{ T('ui.videoPrivacy.aiDisclaimer') }}</p>
+      </template>
+    </div>
+
     <p v-if="busy" class="hint"><i class="bi bi-hourglass-split"></i> {{ T('ui.videoPrivacy.busyHint') }}</p>
     <div v-if="busy" class="progress indeterminate"><span></span></div>
     <details v-if="lastCmd" class="cmd"><summary>{{ T('ui.videoPrivacy.cmdSummary') }}</summary><code>{{ lastCmd }}</code></details>
@@ -260,4 +374,17 @@ function runBlur() {
   display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px;
   background: rgba(120,150,200,.1); color: var(--txt, #e6ebf2); word-break: break-all; white-space: pre-wrap;
 }
+.upgrade-card {
+  padding: 20px; border-radius: 14px; text-align: center;
+  background: linear-gradient(145deg, rgba(120,90,200,.12), rgba(60,180,150,.10));
+  border: 1px solid rgba(150,120,220,.3);
+}
+.upgrade-card h3 { margin: 8px 0; color: var(--txt, #e6ebf2); }
+.upgrade-card p { color: var(--muted, #93a2bd); margin: 6px 0; }
+.upgrade-card .howto { text-align: left; max-width: 460px; margin: 12px auto; }
+.cand-list {
+  margin-top: 14px; padding: 12px; border-radius: 10px;
+  background: var(--panel-2, rgba(28,37,60,.45)); border: 1px solid var(--line, rgba(120,150,200,.16));
+}
+.cand.check { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; }
 </style>

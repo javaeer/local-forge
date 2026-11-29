@@ -35,6 +35,7 @@ LocalForge 自身的源代码以 [MIT License](LICENSE) 发布；本文件仅覆
 | `fflate` | 0.8.3 | MIT | — |
 | `hash-wasm` | 4.12.0 | MIT | https://github.com/Daninet/hash-wasm |
 | `libarchive.js` | 2.0.2 | MIT | https://github.com/nika-begiashvili/libarchivejs |
+| `@mediapipe/tasks-vision`（vision_bundle.mjs / BlazeFace 模型 / WASM，静态分发于 `public/mediapipe/`） | 0.10.14 | Apache-2.0 | https://github.com/google-ai-edge/mediapipe |
 | `pdf-lib` | 1.17.1 | MIT | — |
 | `pdfjs-dist` | 4.10.38 | Apache-2.0 | https://mozilla.github.io/pdf.js/ |
 | `qrcode` | 1.5.4 | MIT | https://github.com/soldair/node-qrcode |

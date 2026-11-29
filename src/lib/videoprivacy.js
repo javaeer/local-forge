@@ -8,7 +8,7 @@ import { writeMediaFile, execMedia, readMediaFiles, unlinkMediaFiles } from './m
 import { toUint8 } from './fileio.js'
 import {
   sanitizeName, buildMetaArgs, buildMuteArgs, buildPitchArgs,
-  buildBlurArgs, regionBox,
+  buildBlurArgs, regionBox, faceDetectorConfig, sanitizeDetections,
 } from './videoprivacy-core.js'
 
 const extOf = (name) => (String(name).split('.').pop() || '').toLowerCase()
@@ -75,4 +75,92 @@ export async function blurRegions(file, { regions = [], width = 1280, height = 7
 /** 供视图把归一化区域换算成像素尺寸回显（不执行 ffmpeg） */
 export function describeRegion(region, width, height) {
   return regionBox(region, width, height)
+}
+
+/* ---------------- L3 · AI 人脸检测（P2 / Pro） ----------------
+ * 门控由视图层负责（can('video-ai-reblur')）；未解锁时本函数不会被调用。
+ * 模型 bundle / WASM / tflite 全是 public/mediapipe/ 静态资源，不进 JS chunk。
+ */
+
+let detectorPromise = null
+
+/**
+ * 懒加载 FaceDetector（单例）。@vite-ignore 让运行时从 public 动态加载，
+ * 构建器不把它打进 chunk —— 31MB 的 tasks-vision 包绝不进 bundle。
+ */
+async function loadDetector({ bundlePath, wasmDir, options } = {}) {
+  if (detectorPromise) return detectorPromise
+  detectorPromise = (async () => {
+    const mod = await import(/* @vite-ignore */ bundlePath)
+    const vision = await mod.FilesetResolver.forVisionTasks(wasmDir)
+    // GPU 在部分设备/WASM 环境不可用，失败回退 CPU（结果一致，仅慢一些）
+    let detector
+    try {
+      detector = await mod.FaceDetector.createFromOptions(vision, {
+        ...options,
+        baseOptions: { ...options.baseOptions, delegate: 'GPU' },
+      })
+    } catch {
+      detector = await mod.FaceDetector.createFromOptions(vision, {
+        ...options,
+        baseOptions: { ...options.baseOptions, delegate: 'CPU' },
+      })
+    }
+    return { mod, detector }
+  })().catch((e) => { detectorPromise = null; throw e })
+  return detectorPromise
+}
+
+/**
+ * 对一段视频降采样抽帧 → 逐帧 AI 人脸检测 → 归一化检测框（含时间戳）。
+ * 视频帧解码复用 mediapro.js 的 extractFrames（ffmpeg 单例），不另起解码循环。
+ *
+ * @param {File} file 视频文件
+ * @param {object} opts { fps, maxFrames, minScore, onProgress, config }
+ * @returns {Promise<Array<{t,x,y,w,h,score}>>}
+ */
+export async function detectFaces(file, {
+  fps = 2,
+  maxFrames = 60,
+  minScore = 0.5,
+  onProgress,
+  config,
+} = {}) {
+  const cfg = config || faceDetectorConfig({ score: minScore })
+  const { detector } = await loadDetector(cfg)
+  // extractFrames 在 mediapro.js（复用 ffmpeg 单例），返回 [{ blob, name }]，无时间戳
+  const { extractFrames } = await import('./mediapro.js')
+
+  const frames = await extractFrames(file, { fps, max: maxFrames })
+  const list = Array.isArray(frames) ? frames : (frames?.frames || [])
+  if (!list.length) return []
+  if (onProgress) onProgress('extract', list.length, list.length)
+  const out = []
+  const stepMs = Math.round(1000 / fps)
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i]
+    const bitmap = await createImageBitmap(f.blob)
+    // mediapro 抽帧按固定 fps，第 i 帧时间 = i / fps
+    const timestampMs = i * stepMs
+    let result
+    try {
+      result = detector.detectForVideo(bitmap, timestampMs)
+    } finally {
+      bitmap.close && bitmap.close()
+    }
+    const detections = result?.detections || []
+    for (const d of detections) {
+      const clean = sanitizeDetections([{ ...d, t: timestampMs / 1000 }], { minScore })[0]
+      if (clean) out.push(clean)
+    }
+    if (onProgress) onProgress('detect', i + 1, list.length)
+    // 让出主线程，避免长视频检测卡死 UI
+    if (i % 5 === 4) await new Promise((r) => setTimeout(r, 0))
+  }
+  return out
+}
+
+/** 释放检测器（切工具/释放内存时调用） */
+export function releaseDetector() {
+  detectorPromise = null
 }

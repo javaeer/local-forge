@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {
   sanitizeName, buildMetaArgs, buildMuteArgs, buildPitchArgs,
   regionBox, safeRadius, enableExpr, buildFilterChain, buildBlurArgs, interpolateTracks,
+  sanitizeDetections, boxIoU, clusterDetections, trackToRegion, detectionsToRegions, faceDetectorConfig,
 } from '../../src/lib/videoprivacy-core.js'
 
 /* ---------------- L1 ---------------- */
@@ -147,4 +148,79 @@ test('interpolateTracks：两关键帧之间线性插值', () => {
   assert.equal(out.length, 3)
   assert.equal(out[1].x, 0.3, 't=0.5 处 x 应线性插值到中点')
   assert.ok(out.every((o) => !!o.id))
+})
+
+/* ---------------- L3 · AI 人脸（P2） ---------------- */
+
+test('sanitizeDetections：兼容 boundingBox 与低分过滤', () => {
+  const raw = [
+    { t: 0, score: 0.9, boundingBox: { x: 10, y: 20, width: 100, height: 100 } }, // 后续按归一化假设
+    { t: 1, score: 0.2, x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, // 低分被过滤
+    { t: 2, score: 0.7, x: -0.1, y: 0.1, w: 0.2, h: 0.2 }, // 负坐标 clamp 到 0
+  ]
+  const out = sanitizeDetections(raw, { minScore: 0.5 })
+  assert.equal(out.length, 2, '低分框被过滤')
+  assert.equal(out[0].w, 1, '超界宽被 clamp 到 1')
+  assert.equal(out[1].x, 0, '负坐标被 clamp 到 0')
+})
+
+test('boxIoU：完全相同=1，无重叠=0', () => {
+  assert.equal(boxIoU({ x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0, w: 1, h: 1 }), 1)
+  assert.equal(boxIoU({ x: 0, y: 0, w: 0.2, h: 0.2 }, { x: 0.5, y: 0.5, w: 0.2, h: 0.2 }), 0)
+})
+
+test('clusterDetections：相邻帧同一张脸聚成一条轨迹，远离的另起一条', () => {
+  const tracks = clusterDetections([
+    { t: 0, x: 0.1, y: 0.1, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 0.5, x: 0.12, y: 0.1, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 1, x: 0.6, y: 0.6, w: 0.2, h: 0.2, score: 0.9 }, // 跳到右下角，新轨迹
+  ])
+  assert.equal(tracks.length, 2)
+  assert.equal(tracks[0].points.length, 2, '前两帧同轨迹')
+  assert.equal(tracks[1].points.length, 1)
+  assert.notEqual(tracks[0].id, tracks[1].id)
+})
+
+test('clusterDetections：超过 maxGap 间隔的同一位置也另起轨迹', () => {
+  const tracks = clusterDetections([
+    { t: 0, x: 0.1, y: 0.1, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 5, x: 0.1, y: 0.1, w: 0.2, h: 0.2, score: 0.9 },
+  ], { maxGap: 1.5 })
+  assert.equal(tracks.length, 2, '间隔 5s > 1.5s，不合并')
+})
+
+test('trackToRegion：坐标取并集、时段取首末帧', () => {
+  const region = trackToRegion({
+    id: 'face-0',
+    points: [
+      { t: 0, x: 0.1, y: 0.2, w: 0.2, h: 0.2 },
+      { t: 1, x: 0.3, y: 0.2, w: 0.2, h: 0.2 },
+    ],
+  }, { tail: 0.5 })
+  assert.ok(Math.abs(region.x - 0.095) < 1e-6, '左边界取最小并外扩')
+  assert.ok(Math.abs(region.w - 0.41) < 1e-6, '宽度覆盖两帧并集')
+  assert.equal(region.start, 0)
+  assert.equal(region.end, 1.5, '末帧 + tail')
+  assert.equal(region.mode, 'blur')
+})
+
+test('detectionsToRegions：3 张脸 → 3 个候选区域（非逐帧爆炸）', () => {
+  const detections = [
+    { t: 0, x: 0.05, y: 0.05, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 0, x: 0.4, y: 0.05, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 0, x: 0.75, y: 0.05, w: 0.2, h: 0.2, score: 0.9 },
+    { t: 0.5, x: 0.06, y: 0.05, w: 0.2, h: 0.2, score: 0.9 },
+  ]
+  const regions = detectionsToRegions(detections)
+  assert.equal(regions.length, 3, '两张相邻的同脸合并，共 3 个区域')
+  assert.ok(regions.every((r) => r.w > 0 && r.h > 0 && r.end > r.start))
+})
+
+test('faceDetectorConfig：路径指向 public/mediapipe，GPU delegate，VIDEO 模式', () => {
+  const cfg = faceDetectorConfig()
+  assert.equal(cfg.bundlePath, '/mediapipe/vision_bundle.mjs')
+  assert.equal(cfg.wasmDir, '/mediapipe/')
+  assert.ok(cfg.options.baseOptions.modelAssetPath.includes('blaze_face'))
+  assert.equal(cfg.options.baseOptions.delegate, 'GPU')
+  assert.equal(cfg.options.runningMode, 'VIDEO')
 })
