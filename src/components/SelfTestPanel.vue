@@ -81,6 +81,7 @@ const VIEW_ROUTES = [
   { path: '/qr-code', file: 'QrCode.vue' },
   { path: '/hash', file: 'HashTool.vue' },
   { path: '/exif', file: 'ExifTool.vue' },
+  { path: '/video-privacy', file: 'VideoPrivacy.vue' },
   { path: '/text', file: 'TextTool.vue' },
   { path: '/ocr', file: 'OcrTool.vue' },
   { path: '/svg-tool', file: 'SvgTool.vue' },

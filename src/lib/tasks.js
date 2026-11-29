@@ -55,6 +55,7 @@ export const TASKS = [
     children: [
       { id: 'extract-ocr', steps: ['/qr-code', '/qr-code?tab=decode', '/qr-code?tab=batch'] },
       { id: 'extract-verify', steps: ['/hash?tab=dup'] },
+      { id: 'extract-privacy', steps: ['/video-privacy'] },
     ],
   },
   {

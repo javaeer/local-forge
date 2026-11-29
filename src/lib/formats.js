@@ -84,6 +84,7 @@ export const TOOLS = [
       { to: '/hash', icon: 'bi-shield-check', titleKey: 'home.t.hashCheck', descKey: 'home.d.hashCheck', title: '文件哈希校验', desc: 'MD5/SHA-256/CRC32/BLAKE3… 核对下载文件是否被篡改' },
       { to: '/hash?tab=dup', icon: 'bi-copy', titleKey: 'home.t.dupFind', descKey: 'home.d.dupFind', title: '重复文件查找', desc: '按内容（SHA-256）找出完全相同的冗余文件' },
       { to: '/exif', icon: 'bi-eraser', titleKey: 'home.t.exifClean', descKey: 'home.d.exifClean', title: '照片隐私清理', desc: '查看并清除 GPS 定位、设备序列号与拍摄时间（画质无损）' },
+      { to: '/video-privacy', icon: 'bi-shield-lock', titleKey: 'home.t.videoPrivacy', descKey: 'home.d.videoPrivacy', title: '视频隐私清理', desc: '清除视频 GPS / 设备元数据，区域打码与声音脱敏，全程本地零上传' },
       { to: '/ocr', icon: 'bi-card-text', titleKey: 'home.t.ocrImage', descKey: 'home.d.ocrImage', title: 'OCR 图片转文字', desc: '截图 / 照片 / 扫描件提取文字（本地 Tesseract 内核）' },
       { to: '/ocr?tab=pdf', icon: 'bi-file-earmark-text', titleKey: 'home.t.ocrPdf', descKey: 'home.d.ocrPdf', title: '扫描版 PDF 识别', desc: '逐页 OCR，支持页码范围与逐页打包 ZIP' },
     ],
