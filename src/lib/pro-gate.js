@@ -20,14 +20,15 @@ export const PRO_FEATURES = Object.freeze([
   'video-ai-reblur',   // L3 本地 AI 人脸打码（Pro 差异化，开源版不挂载）
 ])
 
+// 工作流级门控：Pro 卖的是完整工作流包（买断全开、无内购、无单独收费点）。
+// 所有 PRO_FEATURES 能力统一由 isPro() 一把锁驱动，不再逐功能点定价。
 // 私有版覆盖点：替换为读取本地授权状态的实现。
 export function isPro() {
   return false
 }
 
-// 私有版覆盖点：根据授权状态决定某功能是否可用。
-// 开源版：PRO_FEATURES 里的功能均未挂载，显示升级引导，不加载模型/不发网络请求。
+// 兼容旧调用：所有 Pro 能力由 isPro() 驱动；非 Pro 能力恒开放。
 export function can(feature) {
-  if (feature === 'video-ai-reblur') return false
+  if (PRO_FEATURES.includes(feature)) return isPro()
   return true
 }
