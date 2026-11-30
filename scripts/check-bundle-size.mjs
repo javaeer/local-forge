@@ -36,7 +36,10 @@ const DEFAULTS = {
   // 按实测值 +15% 余量重设，护栏意义不变（捕捉反常膨胀）。
   APP_RAW: 5800, // 应用代码（全部 JS+CSS，不含 WASM 内核）原始体积上限（宽松，留足余量）
   APP_GZIP: 1900, // 应用代码 gzip 上限（宽松）
-  CORE_RAW: 108_000, // WASM 内核总量上限（防内核被误翻倍 / 新增）
+  // 2026-11-30 重设：mediapipe（本地 AI 人脸检测，bundle+wasm+模型约 19MB）归入内核组后，
+  // WASM 内核总量实测 110.75MB；此前 108000KiB 是按 ffmpeg/tesseract/libarchive 92MB+15% 设的，
+  // 未含 mediapipe。按新实测 +15% 余量放宽到 130000KiB，护栏仍可捕捉内核被误翻倍/重复捆绑。
+  CORE_RAW: 130_000, // WASM 内核总量上限（防内核被误翻倍 / 新增）
 }
 const budget = (k) => {
   const env = process.env['BUDGET_' + k]
@@ -44,7 +47,9 @@ const budget = (k) => {
 }
 
 // 与 public/sw.js 的 CORE_URL_RE 保持一致：这些路径是 WASM 内核，体积大且应被单独计量。
-const CORE_RE = /(^|\/)(ffmpeg|ffmpeg-st|tesseract|libarchive)\//
+// mediapipe（本地 AI 人脸检测）同为 WASM 内核组：vision_bundle.mjs + Emscripten
+// .js loader + .wasm，其 .js/.mjs 不应计入应用代码预算，否则会误触 APP_RAW/APP_GZIP 护栏。
+const CORE_RE = /(^|\/)(ffmpeg|ffmpeg-st|tesseract|libarchive|mediapipe)\//
 
 function walk(dir) {
   const out = []
