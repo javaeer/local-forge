@@ -94,6 +94,21 @@ const KERNELS = [
       { from: 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs', name: 'pdf.worker.min.mjs' },
     ],
   },
+  {
+    // 本地 AI 人脸检测（Pro）：tasks-vision 的 ESM bundle + Emscripten WASM 运行时。
+    // 来源 @mediapipe/tasks-vision@0.10.14（与已落地的 wasm/model 字节一致）。
+    // 关键：forVisionTasks 必须先加载 vision_wasm_internal.js 胶水，再由它取 .wasm；
+    // 早前只放了 .wasm 漏掉 .js，导致 FaceDetector 初始化 404（Detection failed）。
+    // 此处全量登记，确保换环境 / CI 也能自动补齐，不再依赖手工放置。
+    dir: 'public/mediapipe',
+    files: [
+      { url: `${CDN}/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs`, name: 'vision_bundle.mjs', sha256: 'e77f281f9619150d937023c355bae170e9120e3b9e43f1e23a2a7bee07197669' },
+      { url: `${CDN}/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js`, name: 'vision_wasm_internal.js', sha256: '9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c' },
+      { url: `${CDN}/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm`, name: 'vision_wasm_internal.wasm', sha256: 'f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc' },
+      { url: `${CDN}/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_nosimd_internal.js`, name: 'vision_wasm_nosimd_internal.js', sha256: 'abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054' },
+      { url: `${CDN}/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_nosimd_internal.wasm`, name: 'vision_wasm_nosimd_internal.wasm', sha256: '38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97' },
+    ],
+  },
 ]
 
 const fmt = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB')

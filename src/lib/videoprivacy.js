@@ -84,14 +84,23 @@ export function describeRegion(region, width, height) {
 
 let detectorPromise = null
 
+// 原生动态 import 的间接引用：Vite 在 dev 下会把源码里字面的 `import(variable)`
+// 静态改写为 `import(url + '?import')` 并交给 transform 中间件；public 目录下的
+// .mjs 带 ?import 会被当作源码模块加载而返回 500（"should not be imported from
+// source code"）。用 Function 构造可让 Vite 完全无法静态分析，浏览器运行时按
+// 裸 URL 请求 public 文件（200 text/javascript），dev 与生产行为一致。
+// bundle 无 import.meta.url 依赖，wasm 路径由 FilesetResolver(wasmDir) 决定，
+// 因此不经 Vite 处理不影响模型加载。
+const nativeImport = new Function('u', 'return import(u)')
+
 /**
- * 懒加载 FaceDetector（单例）。@vite-ignore 让运行时从 public 动态加载，
- * 构建器不把它打进 chunk —— 31MB 的 tasks-vision 包绝不进 bundle。
+ * 懒加载 FaceDetector（单例）。bundle 从 public 动态加载，不进 JS chunk ——
+ * 136KB bundle + 19MB wasm/模型均为 public 静态资源。
  */
 async function loadDetector({ bundlePath, wasmDir, options } = {}) {
   if (detectorPromise) return detectorPromise
   detectorPromise = (async () => {
-    const mod = await import(/* @vite-ignore */ bundlePath)
+    const mod = await nativeImport(bundlePath)
     const vision = await mod.FilesetResolver.forVisionTasks(wasmDir)
     // GPU 在部分设备/WASM 环境不可用，失败回退 CPU（结果一致，仅慢一些）
     let detector

@@ -58,7 +58,7 @@ info('已复制 dist/')
 
 // ---- 4) 离线内核数据快照（被 .gitignore 排除，发布包必须自带）----
 // 保持 public/ 下的原始路径，SW 的 CORE_GROUPS 无需改动即可离线命中。
-const dataDirs = ['public/ffmpeg', 'public/ffmpeg-st', 'public/tesseract', 'public/libarchive', 'public/pdfjs']
+const dataDirs = ['public/ffmpeg', 'public/ffmpeg-st', 'public/tesseract', 'public/libarchive', 'public/pdfjs', 'public/mediapipe']
 for (const d of dataDirs) copyIfExists(d, d, { dir: true })
 
 // 数据文件可能是整目录或 *.gz 通配，逐个存在性校验

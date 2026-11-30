@@ -102,7 +102,11 @@ const CORE_GROUPS = {
   mediapipe: [
     '/mediapipe/vision_bundle.mjs',
     '/mediapipe/blaze_face_short_range.tflite',
+    // Emscripten loader（胶水）：FilesetResolver 必须先加载 .js 再由它取 .wasm，
+    // 缺任意一个都会导致 FaceDetector 初始化失败（Detection failed）。
+    '/mediapipe/vision_wasm_internal.js',
     '/mediapipe/vision_wasm_internal.wasm',
+    '/mediapipe/vision_wasm_nosimd_internal.js',
     '/mediapipe/vision_wasm_nosimd_internal.wasm',
   ],
 
