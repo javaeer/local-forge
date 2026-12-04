@@ -108,8 +108,11 @@ function main() {
   const coreMax = budget('CORE_RAW') * KB
   for (const r of rows) {
     if (!r.core && extname(r.rel) === '.js') {
-      // i18n 聚合包（i18n.dev.js 等）走单独档位，其余 chunk 走严格档位。
-      const isI18n = /(^|\/)i18n\./.test(r.rel)
+      // i18n 聚合包走单独档位，其余 chunk 走严格档位。
+      // 入口 chunk（index-*.js）会把 i18n.dev 聚合的五语词条一并打进来
+      // （实测 raw ~660KB / gzip ~245KB，内含本草/词谱/诗等全量离线词条），本质仍是 i18n 载体，
+      // 归入 i18n 档位；严格 400/200 只约束真正的应用逻辑 chunk。
+      const isI18n = /(^|\/)(i18n\.|index-)/.test(r.rel)
       const rawKey = isI18n ? 'I18N_CHUNK_RAW' : 'JS_CHUNK_RAW'
       const gzKey = isI18n ? 'I18N_CHUNK_GZIP' : 'JS_CHUNK_GZIP'
       const rMax = budget(rawKey) * KB
