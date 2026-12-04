@@ -121,7 +121,7 @@ export const UI_D_MESSAGES = {
         or: '或',
         pick: '点击选择{name}',
         keepTree: '（将保留文件夹结构）',
-        formats: '支持：{list}',
+        formats: '支持：{list}', addFiles: "选择文件", addFolder: "选择文件夹",
       },
       app: { switchLang: '切换语言' },
       adslot: {
@@ -253,7 +253,7 @@ export const UI_D_MESSAGES = {
         or: 'or',
         pick: 'click to select {name}',
         keepTree: '(folder structure will be kept)',
-        formats: 'Supports: {list}',
+        formats: 'Supports: {list}', addFiles: "Add files", addFolder: "Add folder",
       },
       app: { switchLang: 'Switch language' },
       adslot: {
@@ -385,7 +385,7 @@ export const UI_D_MESSAGES = {
         or: 'または',
         pick: 'クリックして{name}を選択',
         keepTree: '（フォルダー構造は保持されます）',
-        formats: '対応：{list}',
+        formats: '対応：{list}', addFiles: "ファイルを追加", addFolder: "フォルダーを追加",
       },
       app: { switchLang: '言語を切り替える' },
       adslot: {
@@ -517,7 +517,7 @@ export const UI_D_MESSAGES = {
         or: '또는',
         pick: '클릭하여 {name} 선택',
         keepTree: '(폴더 구조가 유지됩니다)',
-        formats: '지원: {list}',
+        formats: '지원: {list}', addFiles: "파일 추가", addFolder: "폴더 추가",
       },
       app: { switchLang: '언어 전환' },
       adslot: {
@@ -649,7 +649,7 @@ export const UI_D_MESSAGES = {
         or: 'o',
         pick: 'haz clic para seleccionar {name}',
         keepTree: '(se conservará la estructura de carpetas)',
-        formats: 'Admite: {list}',
+        formats: 'Admite: {list}', addFiles: "Anadir archivos", addFolder: "Anadir carpeta",
       },
       app: { switchLang: 'Cambiar idioma' },
       adslot: {

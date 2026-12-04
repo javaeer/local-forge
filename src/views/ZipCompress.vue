@@ -17,11 +17,19 @@ const files = ref([])
 const password = ref('')
 const level = ref(6)
 const splitSize = ref(0) // MB，0 = 不拆分
-const folderMode = ref(false)
+const outputName = ref('') // 空 = archive.zip
 const progress = ref(0)
 const busy = ref(false)
 const result = ref(null)
+const resultName = ref('archive.zip')
 const message = ref(null)
+
+// 输出文件名：去路径、补 .zip 后缀、防呆空值
+function resolvedName() {
+  let n = (outputName.value || '').trim().replace(/[\\/:*?"<>|]/g, '')
+  if (!n) return 'archive.zip'
+  return /\.zip$/i.test(n) ? n : n + '.zip'
+}
 
 onMounted(() => {
   // 可恢复任务：query 显式指定优先；否则恢复上次设置（仅选项，不含文件）。
@@ -30,8 +38,6 @@ onMounted(() => {
     const s = snap.settings
     if (typeof s.level === 'number') level.value = s.level
     if (typeof s.splitSize === 'number') splitSize.value = s.splitSize
-    if (typeof s.folderMode === 'boolean') folderMode.value = s.folderMode
-    // 密码属敏感项，不写入可恢复快照（仅恢复非敏感选项）。
   }
   if (route.query.split) splitSize.value = 100
   if (route.query.password) password.value = '' // 聚焦密码
@@ -44,18 +50,35 @@ onMounted(() => {
 })
 
 // 设置快照：仅可序列化选项；不监听 files（绝不存文件字节/文件名以外的东西）。
-watch([level, splitSize, folderMode], () => {
+watch([level, splitSize], () => {
   saveResume({
     toolId: '/zip-compress', route: '/zip-compress',
-    settings: { level: level.value, splitSize: splitSize.value, folderMode: folderMode.value },
+    settings: { level: level.value, splitSize: splitSize.value },
   })
 })
 
+// 累积去重：按 相对路径 + 大小 + 修改时间 作为身份，重复拖入不再追加
 function onFiles(list) {
-  files.value = list
+  const seen = new Set(files.value.map(fileKey))
+  let added = 0
+  for (const f of list) {
+    const k = fileKey(f)
+    if (seen.has(k)) continue
+    seen.add(k)
+    files.value.push(f)
+    added++
+  }
   result.value = null
-  message.value = null
+  message.value = added
+    ? { type: 'info', text: T('views.zipCompress.toastAdded', { n: added }) }
+    : null
 }
+function fileKey(f) {
+  return `${f.webkitRelativePath || f.name}|${f.size}|${f.lastModified || 0}`
+}
+function removeAt(i) { files.value.splice(i, 1); result.value = null }
+function clearAll() { files.value = []; result.value = null; message.value = null }
+
 async function compress() {
   if (!files.value.length) return
   busy.value = true
@@ -69,6 +92,7 @@ async function compress() {
       onprogress: (p) => (progress.value = p),
     })
     result.value = blob
+    resultName.value = resolvedName()
     const pwPart = password.value ? T('views.zipCompress.encNote') : ''
     const splitPart = splitSize.value ? T('views.zipCompress.splitNote', { n: splitSize.value }) : ''
     message.value = {
@@ -82,7 +106,7 @@ async function compress() {
   }
 }
 function download() {
-  if (result.value) downloadBlob(result.value, 'archive.zip')
+  if (result.value) downloadBlob(result.value, resultName.value)
 }
 </script>
 
@@ -94,13 +118,15 @@ function download() {
     <div v-html="T('views.zipCompress.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="!folderMode" :directory="folderMode" :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')" @files="onFiles" />
+  <DropZone expandDirs :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')" @files="onFiles" />
 
   <div v-if="files.length" class="panel">
     <div class="row wrap" style="margin-top:0">
       <StatusPill v-if="busy" state="working" :label="T('views.zipCompress.statusWorking')" />
       <StatusPill v-else-if="result" state="done" :label="T('views.zipCompress.statusDone')" />
       <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
+      <span class="file-count">{{ T('views.zipCompress.fileCount', { n: files.length }) }}</span>
+      <button type="button" class="btn btn-sm" :disabled="busy" @click="clearAll">{{ T('views.zipCompress.clearAll') }}</button>
     </div>
     <div class="row wrap">
       <div class="field">
@@ -120,15 +146,19 @@ function download() {
         <label>{{ T('views.zipCompress.splitLabel') }}</label>
         <input type="number" min="0" v-model="splitSize" style="width:120px" />
       </div>
-      <label class="check"><input type="checkbox" v-model="folderMode" /> {{ T('views.zipCompress.folderMode') }}</label>
+      <div class="field">
+        <label>{{ T('views.zipCompress.nameLabel') }}</label>
+        <input type="text" v-model="outputName" :placeholder="T('views.zipCompress.namePh')" style="width:180px" />
+      </div>
       <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-zip"></i> {{ T('views.zipCompress.btnCompress') }}</button>
     </div>
 
     <ul class="files">
-      <li v-for="f in files" :key="f.name + f.size">
+      <li v-for="(f, i) in files" :key="fileKey(f)">
         <i class="bi bi-file-earmark"></i>
         <span class="name">{{ f.webkitRelativePath || f.name }}</span>
         <span class="size">{{ formatSize(f.size) }}</span>
+        <button type="button" class="btn btn-sm" :disabled="busy" @click="removeAt(i)" :aria-label="T('views.zipCompress.remove')">×</button>
       </li>
     </ul>
 
@@ -138,6 +168,11 @@ function download() {
     <button v-if="result" class="btn green" @click="download">
       <i class="bi bi-download"></i> {{ T('views.zipCompress.btnDownload') }} ({{ formatSize(result.size) }})
     </button>
-    <NextSteps v-if="result" from="/zip-compress" :files="[{ blob: result, name: 'archive.zip' }]" :title="T('views.zipCompress.nextTitle')" />
+    <NextSteps v-if="result" from="/zip-compress" :files="[{ blob: result, name: resultName }]" :title="T('views.zipCompress.nextTitle')" />
   </div>
 </template>
+
+<style scoped>
+.file-count { font-size: 13px; color: var(--muted, #93a2bd); align-self: center; }
+.files .btn { margin-left: auto; }
+</style>
