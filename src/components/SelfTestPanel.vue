@@ -61,7 +61,6 @@ const viewModules = import.meta.glob('../views/*.vue')
 // VIEW_ROUTES 须与 router 的 fileToPath 完全一致（由 scripts/check-consistency.mjs 断言）
 const VIEW_ROUTES = [
   { path: '/', file: 'Home.vue' },
-  { path: '/pro', file: 'ProIntro.vue' },
   { path: '/zip-compress', file: 'ZipCompress.vue' },
   { path: '/zip-extract', file: 'ZipExtract.vue' },
   { path: '/archive', file: 'ArchiveTool.vue' },

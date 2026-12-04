@@ -8,7 +8,6 @@ import { locale } from '../lib/i18n.js'
 // ffmpeg / OCR 等重量视图在用户真正进入时才按需拉取，显著降低首屏 JS 体积。
 const views = {
   Home: () => import('../views/Home.vue'),
-  ProIntro: () => import('../views/ProIntro.vue'),
   ZipCompress: () => import('../views/ZipCompress.vue'),
   ZipExtract: () => import('../views/ZipExtract.vue'),
   ArchiveTool: () => import('../views/ArchiveTool.vue'),
@@ -49,7 +48,6 @@ const views = {
 // 视图文件名 -> 路由 path（与 NAV + SelfTestPanel 的 VIEW_ROUTES 保持一致）
 const fileToPath = {
   'Home.vue': '/',
-  'ProIntro.vue': '/pro',
   'ZipCompress.vue': '/zip-compress',
   'ZipExtract.vue': '/zip-extract',
   'ArchiveTool.vue': '/archive',

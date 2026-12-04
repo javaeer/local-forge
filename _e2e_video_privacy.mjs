@@ -44,8 +44,8 @@ try {
     els.some((e) => /AI|人脸/i.test(e.textContent)))
   check('开源版不暴露 L3 AI tab（门控锁定）', !hasAi)
 
-  const proLinks = await page.$$eval('a[href="/pro"]', (els) => els.length)
-  check('升级入口可见（先跳站内 /pro 介绍页）', proLinks > 0, `找到 ${proLinks} 个`)
+  const proLinks = await page.$$eval('a[href="https://lf.yunlou.net.cn"]', (els) => els.length)
+  check('升级入口可见（直接外链跳正式版）', proLinks > 0, `找到 ${proLinks} 个`)
 
   check('零模型请求（未解锁不加载 mediapipe）', modelReqs.length === 0, modelReqs.slice(0, 2).join(', '))
   check('零跨域请求', external.length === 0, external.slice(0, 2).join(', '))

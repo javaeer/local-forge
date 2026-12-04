@@ -102,14 +102,14 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         <kbd class="sb-text">Ctrl K</kbd>
       </button>
 
-      <!-- Pro 宣传入口：侧栏第一眼可见，先跳站内介绍页 /pro（价值先行，再给出访问/购买两个出口） -->
-      <RouterLink to="/pro" class="sb-pro" data-testid="pro-entry-side" :title="T('proPromo.title')">
+      <!-- Pro 宣传入口：侧栏第一眼可见，直接外链跳正式版（本地版零商业逻辑） -->
+      <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" class="sb-pro" data-testid="pro-entry-side" :title="T('proPromo.title')">
         <i class="bi bi-stars"></i>
         <span class="sb-text">
           <b>{{ T('proPromo.badge') }}</b>
           <small>{{ T('proPromo.cta') }}</small>
         </span>
-      </RouterLink>
+      </a>
 
       <nav class="sb-nav">
         <template v-for="g in NAV_GROUPS" :key="g">
@@ -208,10 +208,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
           <i class="bi" :class="isSidebar ? 'bi-layout-text-window-reverse' : 'bi-layout-sidebar-inset'"></i>
         </button>
 
-        <!-- Pro 宣传入口：固定在顶栏最右端，桌面/移动通用，先跳站内介绍页 /pro -->
-        <RouterLink to="/pro" class="tb-pro" data-testid="pro-entry" :title="T('proPromo.title')">
+        <!-- Pro 宣传入口：固定在顶栏最右端，桌面/移动通用，直接外链跳正式版 -->
+        <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" class="tb-pro" data-testid="pro-entry" :title="T('proPromo.title')">
           <i class="bi bi-stars"></i> <span>{{ T('proPromo.badge') }}</span>
-        </RouterLink>
+        </a>
       </header>
 
       <main class="content">
