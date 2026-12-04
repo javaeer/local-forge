@@ -5,8 +5,8 @@ import { RouterLink } from 'vue-router'
 import { T } from '../lib/i18n.dev.js'
 
 const PRO_SITE = 'https://lf.yunlou.net.cn'
-// TODO: 用户在 Creem 后台建好产品并生成 Checkout Link 后，替换下方占位地址（当前仅指向 Creem 官网）。
-const BUY_URL = 'https://creem.io/'
+// 购买链接来自环境变量（.env.production）；审核通过后只改 env 文件，不动源码。
+const BUY_URL = import.meta.env.VITE_CREEM_CHECKOUT_URL || 'https://creem.io/'
 const FEATURES = [
   { icon: 'bi-diagram-3', t: 'f1t', d: 'f1d' },
   { icon: 'bi-lightning-charge', t: 'f2t', d: 'f2d' },
