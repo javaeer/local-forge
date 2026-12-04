@@ -5,7 +5,8 @@ import { RouterLink } from 'vue-router'
 import { T } from '../lib/i18n.dev.js'
 
 const PRO_SITE = 'https://lf.yunlou.net.cn'
-const BUY_URL = 'https://dodo.pe/localforge'
+// TODO: 用户在 Creem 后台建好产品并生成 Checkout Link 后，替换下方占位地址（当前仅指向 Creem 官网）。
+const BUY_URL = 'https://creem.io/'
 const FEATURES = [
   { icon: 'bi-diagram-3', t: 'f1t', d: 'f1d' },
   { icon: 'bi-lightning-charge', t: 'f2t', d: 'f2d' },

@@ -96,6 +96,7 @@ const VIEW_ROUTES = [
   { path: '/tcmbooks', file: 'TcmBooks.vue' },
   { path: '/about', file: 'About.vue' },
   { path: '/privacy', file: 'Privacy.vue' },
+  { path: '/terms', file: 'Terms.vue' },
 ]
 async function runViewSmoke() {
   viewLoading.value = true

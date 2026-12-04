@@ -222,7 +222,9 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         <nav class="foot-nav">
           <RouterLink to="/about">{{ t('nav.about') }}</RouterLink>
           <RouterLink to="/privacy">{{ t('nav.privacy') }}</RouterLink>
+          <RouterLink to="/terms">服务条款</RouterLink>
           <a href="https://github.com/javaeer/local-forge" target="_blank" rel="noopener">GitHub</a>
+          <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>
         </nav>
         <div>{{ t('footer.note') }}</div>
       </footer>

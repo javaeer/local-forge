@@ -46,6 +46,14 @@ import { T } from '../lib/i18n.dev.js'
     </p>
   </div>
 
+  <div class="panel">
+    <h3 style="margin-top: 0"><i class="bi bi-envelope"></i> 联系我们</h3>
+    <p style="color: var(--muted)">
+      问题反馈、技术支持与商务合作，请邮件联系 <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>。
+      服务条款见 <RouterLink to="/terms">/terms</RouterLink>，隐私政策见 <RouterLink to="/privacy">/privacy</RouterLink>。
+    </p>
+  </div>
+
   <div class="row">
     <RouterLink to="/" class="btn"><i class="bi bi-arrow-left"></i> {{ T('views.about.backBtn') }}</RouterLink>
     <RouterLink to="/privacy" class="btn">{{ T('views.about.privacyBtn') }}</RouterLink>

@@ -43,6 +43,7 @@ const views = {
   TcmBooks: () => import('../views/TcmBooks.vue'),
   About: () => import('../views/About.vue'),
   Privacy: () => import('../views/Privacy.vue'),
+  Terms: () => import('../views/Terms.vue'),
 }
 
 // 视图文件名 -> 路由 path（与 NAV + SelfTestPanel 的 VIEW_ROUTES 保持一致）
@@ -83,6 +84,7 @@ const fileToPath = {
   'TcmBooks.vue': '/tcmbooks',
   'About.vue': '/about',
   'Privacy.vue': '/privacy',
+  'Terms.vue': '/terms',
 }
 
 // 路由 meta 的标题/图标由 Tool Registry 注入（单一事实来源）。

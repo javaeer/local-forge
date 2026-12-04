@@ -42,7 +42,7 @@ try {
   check('出口一：访问 Pro 版指向 lf.yunlou.net.cn', visit.href.includes('lf.yunlou.net.cn'), visit.href)
 
   const buy = await page.$eval('[data-testid="pro-intro-buy"]', (el) => ({ href: el.href, text: el.textContent.trim() }))
-  check('出口二：获取授权指向 Dodo', buy.href.includes('dodo.pe/localforge'), buy.href)
+  check('出口二：获取授权指向 Creem', buy.href.includes('creem.io'), buy.href)
 
   check('介绍页无自动跨域请求（外链需用户点击）', externalReqs.length === 0, externalReqs.slice(0, 3).join(', '))
 

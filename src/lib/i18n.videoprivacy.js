@@ -3,7 +3,7 @@
 // key 由 i18n.dev.js 的 T() 管线查找；lookup 只扫当前语言包，故每个 key 必须五语齐全。
 export const VIDEO_PRIVACY_MESSAGES = {
   'zh-CN': {
-    nav: { videoPrivacy: '视频隐私清理', videoPrivacyShort: '视频隐私' },
+    nav: { videoPrivacy: '视频元数据清理', videoPrivacyShort: '元数据清理' },
     ui: {
       videoPrivacy: {
         pageTitle: '视频隐私清理',
@@ -64,7 +64,7 @@ export const VIDEO_PRIVACY_MESSAGES = {
     },
   },
   en: {
-    nav: { videoPrivacy: 'Video Privacy', videoPrivacyShort: 'Video Privacy' },
+    nav: { videoPrivacy: 'Video Metadata Cleanup', videoPrivacyShort: 'Metadata Cleanup' },
     ui: {
       videoPrivacy: {
         pageTitle: 'Video Privacy Cleaner',
@@ -125,7 +125,7 @@ export const VIDEO_PRIVACY_MESSAGES = {
     },
   },
   'ja-JP': {
-    nav: { videoPrivacy: '動画プライバシー', videoPrivacyShort: '動画プライバシー' },
+    nav: { videoPrivacy: '動画メタデータ整理', videoPrivacyShort: 'メタデータ整理' },
     ui: {
       videoPrivacy: {
         pageTitle: '動画プライバシー削除',
@@ -186,7 +186,7 @@ export const VIDEO_PRIVACY_MESSAGES = {
     },
   },
   'ko-KR': {
-    nav: { videoPrivacy: '동영상 개인정보', videoPrivacyShort: '동영상 개인정보' },
+    nav: { videoPrivacy: '동영상 메타데이터 정리', videoPrivacyShort: '메타데이터 정리' },
     ui: {
       videoPrivacy: {
         pageTitle: '동영상 개인정보 정리',
@@ -247,7 +247,7 @@ export const VIDEO_PRIVACY_MESSAGES = {
     },
   },
   'es-ES': {
-    nav: { videoPrivacy: 'Privacidad de vídeo', videoPrivacyShort: 'Privacidad vídeo' },
+    nav: { videoPrivacy: 'Limpieza de metadatos', videoPrivacyShort: 'Metadatos' },
     ui: {
       videoPrivacy: {
         pageTitle: 'Limpieza de privacidad de vídeo',

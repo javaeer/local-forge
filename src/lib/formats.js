@@ -58,7 +58,7 @@ export const TOOLS = [
       { to: '/media-pro?tab=audio', icon: 'bi-music-note-beamed', titleKey: 'home.t.audioExtract', descKey: 'home.d.audioExtract', title: '提取音频', desc: '从视频扒出音轨，默认流拷贝无损' },
       { to: '/media-pro?tab=frames', icon: 'bi-images', titleKey: 'home.t.videoFrames', descKey: 'home.d.videoFrames', title: '视频抽帧', desc: '按间隔导出图片并打包 ZIP' },
       { to: '/media-pro?tab=clip', icon: 'bi-scissors', titleKey: 'home.t.videoClip', descKey: 'home.d.videoClip', title: '裁剪片段', desc: '只保留指定时间段，默认不重编码' },
-      { to: '/media-fetch', icon: 'bi-cloud-download', titleKey: 'home.t.mediaFetch', descKey: 'home.d.mediaFetch', title: '媒体获取', desc: '粘贴媒体直链（含 m3u8 分片）本地拉取并合并，跨域可选自托管桥接，零上传' },
+      { to: '/media-fetch', icon: 'bi-cloud-download', titleKey: 'home.t.mediaFetch', descKey: 'home.d.mediaFetch', title: '媒体链接导入', desc: '本地拉取并合并你自己的媒体直链；跨域可选自托管桥接，零上传' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const TOOLS = [
       { to: '/hash', icon: 'bi-shield-check', titleKey: 'home.t.hashCheck', descKey: 'home.d.hashCheck', title: '文件哈希校验', desc: 'MD5/SHA-256/CRC32/BLAKE3… 核对下载文件是否被篡改' },
       { to: '/hash?tab=dup', icon: 'bi-copy', titleKey: 'home.t.dupFind', descKey: 'home.d.dupFind', title: '重复文件查找', desc: '按内容（SHA-256）找出完全相同的冗余文件' },
       { to: '/exif', icon: 'bi-eraser', titleKey: 'home.t.exifClean', descKey: 'home.d.exifClean', title: '照片隐私清理', desc: '查看并清除 GPS 定位、设备序列号与拍摄时间（画质无损）' },
-      { to: '/video-privacy', icon: 'bi-shield-lock', titleKey: 'home.t.videoPrivacy', descKey: 'home.d.videoPrivacy', title: '视频隐私清理', desc: '清除视频 GPS / 设备元数据，区域打码与声音脱敏，全程本地零上传' },
+      { to: '/video-privacy', icon: 'bi-shield-lock', titleKey: 'home.t.videoPrivacy', descKey: 'home.d.videoPrivacy', title: '视频元数据清理', desc: '清除视频 GPS / 设备元数据并清理音轨，全程本地零上传' },
       { to: '/ocr', icon: 'bi-card-text', titleKey: 'home.t.ocrImage', descKey: 'home.d.ocrImage', title: 'OCR 图片转文字', desc: '截图 / 照片 / 扫描件提取文字（本地 Tesseract 内核）' },
       { to: '/ocr?tab=pdf', icon: 'bi-file-earmark-text', titleKey: 'home.t.ocrPdf', descKey: 'home.d.ocrPdf', title: '扫描版 PDF 识别', desc: '逐页 OCR，支持页码范围与逐页打包 ZIP' },
     ],
@@ -106,7 +106,7 @@ export const TOOLS = [
     group: '分享 / 安全', groupKey: 'home.g.share',
     items: [
       { to: '/share-files', icon: 'bi-share', titleKey: 'home.t.p2pShare', descKey: 'home.d.p2pShare', title: 'P2P 分享文件', desc: 'WebRTC 点对点直传，不经服务器' },
-      { to: '/password-recovery', icon: 'bi-key', titleKey: 'home.t.zipRecover', descKey: 'home.d.zipRecover', title: 'ZIP 密码恢复', desc: '本地字典/暴力尝试（AES）' },
+      { to: '/password-recovery', icon: 'bi-key', titleKey: 'home.t.zipRecover', descKey: 'home.d.zipRecover', title: '归档密码找回', desc: '本地找回自己归档的遗忘密码（AES）' },
       { to: '/repair', icon: 'bi-wrench', titleKey: 'home.t.archiveRepair', descKey: 'home.d.archiveRepair', title: '修复归档', desc: '尽力修复损坏的 ZIP/7Z/RAR' },
     ],
   },

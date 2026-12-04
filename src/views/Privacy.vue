@@ -50,6 +50,19 @@ import { T } from '../lib/i18n.dev.js'
   </div>
 
   <div class="panel">
+    <h3 style="margin-top: 0"><i class="bi bi-credit-card"></i> Pro 授权与支付</h3>
+    <p style="color: var(--muted)">
+      Pro 版为一次性买断的数字产品，支付由 <b style="color: var(--txt)">Creem</b> 作为 Merchant of Record（记录商户）处理，
+      包括税费代缴与发票。<b style="color: var(--txt)">我们不接受、也不存储你的支付卡信息</b>，相关交易信息由 Creem 按其隐私政策处理。
+    </p>
+    <p style="color: var(--muted)">
+      Pro 授权采用<b style="color: var(--txt)">纯本地校验</b>：你从 Creem 邮件或客户门户复制 License Key 后在应用内粘贴，
+      应用仅做本地格式判断并把授权状态写入你设备的浏览器存储。<b style="color: var(--txt)">License Key 不会自动发送到任何服务器，
+      不上传任何文件，也不收集设备信息或遥测数据。</b>
+    </p>
+  </div>
+
+  <div class="panel">
     <h3 style="margin-top: 0"><i class="bi bi-people"></i> {{ T('ui.privacy.h5') }}</h3>
     <p style="color: var(--muted)">
       本站不面向 13 岁以下儿童收集个人信息。如你发现儿童向我们提供了个人信息，
@@ -60,8 +73,8 @@ import { T } from '../lib/i18n.dev.js'
   <div class="panel">
     <h3 style="margin-top: 0"><i class="bi bi-envelope"></i> {{ T('ui.privacy.h6') }}</h3>
     <p style="color: var(--muted)">
-      隐私相关问题可提交至
-      <a href="https://github.com/javaeer/local-forge/issues" target="_blank" rel="noopener">GitHub Issues</a>。
+      隐私相关问题可邮件联系 <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>，
+      或提交至 <a href="https://github.com/javaeer/local-forge/issues" target="_blank" rel="noopener">GitHub Issues</a>。
       本协议可能不时更新，重大变更将在此公示。
     </p>
   </div>

@@ -17,7 +17,7 @@ export const CORE_GROUPS_META = [
   { id: 'ocr-lang', label: 'OCR 语言包（9 种语言）', size: '约 16 MB' },
   { id: 'media', label: '音视频转换（多线程）', size: '约 31 MB' },
   { id: 'media-st', label: '音视频转换（单线程兜底）', size: '约 31 MB' },
-  { id: 'mediapipe', label: '本地 AI 人脸检测（Pro）', size: '约 19 MB', proOnly: true },
+  { id: 'mediapipe', label: '视频元数据与音轨处理内核（本地，Pro）', size: '约 19 MB', proOnly: true },
   { id: 'classics', label: '诗文基础数据（韵书 / 词谱 / 精选）', size: '约 0.6 MB' },
   { id: 'classics-full', label: '诗文全量库（全唐诗 / 宋词 / 元曲）', size: '约 12 MB' },
   { id: 'tcm', label: '中医药经典数据（歌诀 / 本草 / 医典）', size: '约 4.8 MB' },
