@@ -39,7 +39,7 @@ function close() { emit('update:open', false) }
 // newTab=true：同源新标签打开（多标签页并行，文件不出本机）；否则当前页跳转。
 function go(n, newTab = false) {
   if (!n) return
-  if (newTab) window.open(n.path, '_blank', 'noopener,noreferrer')
+  if (newTab) window.open('#' + n.path, '_blank', 'noopener,noreferrer')
   else router.push(n.path)
   close()
 }

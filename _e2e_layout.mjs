@@ -97,7 +97,7 @@ try {
   const hit = await page.evaluate(() => (document.querySelector('.p-item .p-title') || {}).textContent || '')
   check('命令面板：搜索 ocr 命中', /OCR/i.test(hit), `首条="${hit}"`)
   await page.keyboard.press('Enter'); await new Promise((r) => setTimeout(r, 400))
-  const afterPal = await page.evaluate(() => ({ path: location.pathname, open: !!document.querySelector('.palette') }))
+  const afterPal = await page.evaluate(() => ({ path: ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname), open: !!document.querySelector('.palette') }))
   check('命令面板：回车跳转并关闭', afterPal.path === '/ocr' && !afterPal.open, `path=${afterPal.path}`)
 
   // 主题
@@ -124,7 +124,7 @@ try {
   // 点底部标签直达工具（一步）
   await page.click('.tabbar .tab:nth-child(4)')   // 二维码
   await new Promise((r) => setTimeout(r, 400))
-  check('手机：底部标签一键直达', (await page.evaluate(() => location.pathname)) === '/qr-code', await page.evaluate(() => location.pathname))
+  check('手机：底部标签一键直达', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/qr-code', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // 底部"全部"打开命令面板
   await page.click('.tabbar .tab:last-child'); await new Promise((r) => setTimeout(r, 250))

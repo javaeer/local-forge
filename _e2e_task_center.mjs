@@ -79,8 +79,8 @@ try {
     if (hash) hash.click()
   })
   await wait(300)
-  const onOtherRoute = await page.evaluate(() => location.pathname.includes('hash'))
-  check('SPA 内切到其它工具（未整页刷新）', onOtherRoute, await page.evaluate(() => location.pathname))
+  const onOtherRoute = await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname).includes('hash'))
+  check('SPA 内切到其它工具（未整页刷新）', onOtherRoute, await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
   check('切页后任务中心仍挂载', !!(await page.$('[data-testid="task-center-toggle"]')))
 
   // 打开任务中心抽屉

@@ -95,7 +95,7 @@ await new Promise((r) => setTimeout(r, 120))
 await page.goto(BASE + '/', { waitUntil: 'networkidle2' })
 {
   const present = await page.evaluate(() =>
-    [...document.querySelectorAll('.tool-card')].some((a) => a.getAttribute('href') === '/media-fetch'))
+    [...document.querySelectorAll('.tool-card')].some((a) => /\/(?:#\/)?media-fetch$/.test(a.getAttribute('href') || '')))
   ok(present, '首页含「媒体获取」卡片')
 }
 

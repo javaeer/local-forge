@@ -30,7 +30,7 @@ function openPalette() { paletteOpen.value = true }
 function onNavClick(e, path) {
   if (e.metaKey || e.ctrlKey) {
     e.preventDefault()
-    window.open(path, '_blank', 'noopener,noreferrer')
+    window.open('#' + path, '_blank', 'noopener,noreferrer')
   }
 }
 // 首页任务入口的「⌘K」按钮复用本组件已有的命令面板状态，不另建实例。

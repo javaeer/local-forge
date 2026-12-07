@@ -104,7 +104,7 @@ try {
     const sel = document.querySelector('select')
     const inputs = Array.from(document.querySelectorAll('input'))
     return {
-      path: location.pathname,
+      path: ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname),
       values: inputs.map((i) => i.value),
       selects: sel ? Array.from(sel.options).map((o) => ({ v: o.value, s: o.selected })) : [],
     }

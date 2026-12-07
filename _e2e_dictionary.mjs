@@ -148,7 +148,7 @@ const statusEntries = async () => page.$eval('.status', (el) => {
 // 4) 首页卡片可达
 await page.goto(BASE + '/', { waitUntil: 'networkidle2' })
 const cardHref = await page.evaluate(() => {
-  const a = [...document.querySelectorAll('.tool-card')].find((x) => x.getAttribute('href') === '/dictionary')
+  const a = [...document.querySelectorAll('.tool-card')].find((x) => /\/(?:#\/)?dictionary$/.test(x.getAttribute('href') || ''))
   return a ? 'present' : ''
 })
 ok(cardHref === 'present', '首页含「离线词典」卡片')

@@ -1,5 +1,20 @@
 import { watch } from 'vue'
-import { createRouter, createWebHistory } from 'vue-router'
+
+// hash 路由兼容层：历史深链 /xxx 自动转为 /#/xxx。
+// 作用：老书签、外部链接、以及 e2e 里 page.goto(BASE+'tool') 这类无 hash 深链，
+// 在带 SPA fallback 的主机（vite preview / Netlify 等）上仍能正确落到对应工具，
+// 而不是匹配到首页。纯前端处理，无需服务端参与。
+// 注意：若服务端对 /xxx 直接 404（如本项目的 nginx），此层救不了——那是切 hash 的根本原因，
+// 新标签统一走 /#/xxx 后服务端只收到 /，从源头规避。
+// 注意：createWebHashHistory 创建时会把空 hash 规范化成 '#/'，故 '#/' 也要当作「无有效 hash 路由」。
+// 只要 pathname 非根，且 hash 为空或 '#/'，就把历史深链规范成 /#/path 交给 router。
+// 必须在 createRouter 之前执行，否则 router 已锁定初始路由为 '/'，后续 replaceState 不会被识别。
+if (typeof window !== 'undefined' && window.location.pathname !== '/' && (!window.location.hash || window.location.hash === '#/')) {
+  const target = window.location.pathname + window.location.search
+  window.history.replaceState(null, '', '/#' + target)
+}
+
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { getByRoute } from '../lib/tool-registry.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
@@ -104,7 +119,7 @@ export function pageTitle(routeLike) {
 }
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHashHistory('/'),
   routes,
   scrollBehavior: () => ({ top: 0 }),
 })

@@ -55,8 +55,8 @@ try {
   check('Ctrl+Enter 触发 window.open 一次', o1.length === 1, JSON.stringify(o1))
   check('Ctrl+Enter 新标签目标为 _blank', o1.length === 1 && o1[0].target === '_blank', JSON.stringify(o1[0] || {}))
   check('Ctrl+Enter 带 noopener/noreferrer', o1.length === 1 && /noopener/.test(o1[0].features || '') && /noreferrer/.test(o1[0].features || ''), JSON.stringify(o1[0] || {}))
-  check('Ctrl+Enter 路径同源相对且与命中项一致', o1.length === 1 && o1[0].url === firstPath && !/^https?:\/\//.test(o1[0].url), `expected=${firstPath} got=${o1[0] && o1[0].url}`)
-  check('Ctrl+Enter 后仍在当前页（未 router.push）', (await page.evaluate(() => location.pathname)) === '/', await page.evaluate(() => location.pathname))
+  check('Ctrl+Enter 路径同源相对且与命中项一致', o1.length === 1 && o1[0].url === '#' + firstPath && !/^https?:\/\//.test(o1[0].url), `expected=#${firstPath} got=${o1[0] && o1[0].url}`)
+  check('Ctrl+Enter 后仍在当前页（未 router.push）', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
   check('Ctrl+Enter 后面板已关闭', !(await page.evaluate(() => !!document.querySelector('.palette'))))
 
   // ---------- 命令面板：↗ 按钮 ----------
@@ -70,8 +70,8 @@ try {
   await wait(250)
   const o2 = await opens()
   check('↗ 按钮触发 window.open 一次', o2.length === 1, JSON.stringify(o2))
-  check('↗ 按钮路径正确且同源', o2.length === 1 && o2[0].url === hashPath && !/^https?:\/\//.test(o2[0].url), `expected=${hashPath} got=${o2[0] && o2[0].url}`)
-  check('↗ 按钮 @click.stop 未让当前页跳转', (await page.evaluate(() => location.pathname)) === '/', await page.evaluate(() => location.pathname))
+  check('↗ 按钮路径正确且同源', o2.length === 1 && o2[0].url === '#' + hashPath && !/^https?:\/\//.test(o2[0].url), `expected=#${hashPath} got=${o2[0] && o2[0].url}`)
+  check('↗ 按钮 @click.stop 未让当前页跳转', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // ---------- 命令面板：普通 Enter 回归 ----------
   await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control')
@@ -83,7 +83,7 @@ try {
   await wait(400)
   const o3 = await opens()
   check('普通 Enter 不触发 window.open', o3.length === 0, JSON.stringify(o3))
-  check('普通 Enter 在当前页跳转 /ocr', (await page.evaluate(() => location.pathname)) === '/ocr', await page.evaluate(() => location.pathname))
+  check('普通 Enter 在当前页跳转 /ocr', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/ocr', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // ---------- 导航项：⌘/Ctrl+点击 ----------
   await page.goto(BASE, { waitUntil: 'networkidle0' })
@@ -103,7 +103,7 @@ try {
   const o4 = await opens()
   check('⌘/Ctrl+点击导航项触发 window.open 一次', o4.length === 1, JSON.stringify(o4))
   check('⌘/Ctrl+点击目标为 _blank 且同源', o4.length === 1 && o4[0].target === '_blank' && o4[0].url === navPath && !/^https?:\/\//.test(o4[0].url), `expected=${navPath} got=${o4[0] && o4[0].url}`)
-  check('⌘/Ctrl+点击 preventDefault 未跳当前页', (await page.evaluate(() => location.pathname)) === '/', await page.evaluate(() => location.pathname))
+  check('⌘/Ctrl+点击 preventDefault 未跳当前页', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // ---------- 导航项：普通点击回归 ----------
   await clearOpens()
@@ -111,7 +111,7 @@ try {
   await wait(400)
   const o5 = await opens()
   check('普通点击导航项不触发 window.open', o5.length === 0, JSON.stringify(o5))
-  check('普通点击导航项在当前页跳转', (await page.evaluate(() => location.pathname)) !== '/', await page.evaluate(() => location.pathname))
+  check('普通点击导航项在当前页跳转', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) !== '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // ---------- 零跨域：记录的请求全部同源 ----------
   const cross = await page.evaluate(() => {
