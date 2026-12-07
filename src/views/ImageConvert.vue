@@ -11,6 +11,7 @@ import { compressImage } from '../lib/image.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
+import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
 const mode = ref(route.query.mode || 'convert') // convert | compress | view
@@ -99,6 +100,16 @@ async function run() {
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
 }
+// 后台队列：把当前文件与参数投递到全局任务中心（view 模式不处理，调用处已排除）。
+function enqueueTask() {
+  if (!file.value) return
+  enqueue({
+    tool: 'image-convert', engine: 'image', label: T('ui.imageconvert.title'),
+    files: [file.value],
+    params: { outMime: outMime.value, quality: quality.value, losslessPng: losslessPng.value },
+  })
+  pushToast('info', T('taskCenter.queuedToast'))
+}
 </script>
 
 <template>
@@ -136,6 +147,7 @@ function download() {
           <label class="chk"><input type="checkbox" v-model="losslessPng" /> {{ T('ui.imageconvert.lossless') }}</label>
         </div>
         <button class="btn" :disabled="busy" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
+        <button v-if="mode !== 'view'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
       </div>
       <p v-if="outMime === 'image/png' && !losslessPng && mode !== 'view'" class="hint">
         {{ T('ui.imageconvert.losslessHint') }}

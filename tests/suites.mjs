@@ -36,6 +36,8 @@ export const SUITES = [
   { id: 'videoPrivacy', file: '_e2e_video_privacy.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '视频隐私清理页（可视化选区 · L3 工作流级门控：开源版锁定且零模型请求 · 零跨域）' },
 
   { id: 'zipCompress', file: '_e2e_zip_compress.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '压缩页（文件+文件夹混选 · 拖入文件夹递归展开 · 多次累积去重 · 自定义输出名 · 零跨域）' },
+  { id: 'newtab', file: '_e2e_newtab.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '多标签页并行（命令面板 ⌘↵/↗ 与导航 ⌘+点击走同源新标签 · 普通点击回归 · 零跨域）' },
+  { id: 'taskCenter', file: '_e2e_task_center.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '后台任务中心（加入队列 · 切页不中断 · 进度/下载 · 清空 · 刷新即清空 · 五语 · 零跨域）' },
 
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },

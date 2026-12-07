@@ -36,15 +36,21 @@ watch(() => props.open, (v) => {
 watch(results, () => { active.value = 0 })
 
 function close() { emit('update:open', false) }
-function go(n) {
+// newTab=true：同源新标签打开（多标签页并行，文件不出本机）；否则当前页跳转。
+function go(n, newTab = false) {
   if (!n) return
-  router.push(n.path)
+  if (newTab) window.open(n.path, '_blank', 'noopener,noreferrer')
+  else router.push(n.path)
   close()
 }
 function onKey(e) {
   if (e.key === 'ArrowDown') { e.preventDefault(); active.value = Math.min(active.value + 1, flat.value.length - 1) }
   else if (e.key === 'ArrowUp') { e.preventDefault(); active.value = Math.max(active.value - 1, 0) }
-  else if (e.key === 'Enter') { e.preventDefault(); go(flat.value[active.value]) }
+  else if (e.key === 'Enter') {
+    e.preventDefault()
+    // ⌘/Ctrl+Enter 新标签打开；普通 Enter 当前页跳转。
+    go(flat.value[active.value], e.metaKey || e.ctrlKey)
+  }
   else if (e.key === 'Escape') { e.preventDefault(); close() }
 }
 function onInput() {
@@ -84,6 +90,11 @@ function onInput() {
               <i class="bi" :class="n.icon"></i>
               <span class="p-title">{{ navTitle(n) }}</span>
               <span class="p-path">{{ n.path }}</span>
+              <span
+                class="p-new" role="button" tabindex="-1"
+                :title="t('app.openNewTab')" :aria-label="t('app.openNewTab')"
+                @click.stop="go(n, true)"
+              ><i class="bi bi-box-arrow-up-right"></i></span>
             </button>
           </template>
           <div v-if="!flat.length" class="p-empty">{{ t('app.noResults') }}</div>
@@ -91,6 +102,7 @@ function onInput() {
         <div class="p-foot">
           <span><kbd>↑</kbd><kbd>↓</kbd> {{ t('app.keySelect') }}</span>
           <span><kbd>↵</kbd> {{ t('app.keyOpen') }}</span>
+          <span><kbd>⌘↵</kbd> {{ t('app.openNewTab') }}</span>
           <span><kbd>Esc</kbd> {{ t('app.keyClose') }}</span>
         </div>
       </div>
@@ -137,6 +149,12 @@ function onInput() {
 .p-item i { font-size: 17px; color: var(--accent); width: 20px; text-align: center; }
 .p-item .p-title { flex: 1; }
 .p-item .p-path { font-size: 12px; color: var(--faint); font-family: var(--mono); }
+.p-item .p-new {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; height: 28px; margin-left: 4px; border-radius: 7px;
+  color: var(--faint); font-size: 14px; cursor: pointer; transition: .12s;
+}
+.p-item .p-new:hover { background: var(--panel-solid); color: var(--accent); }
 .p-item.active, .p-item:hover { background: var(--grad-soft); }
 .p-item.active .p-title { color: var(--accent); }
 .p-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }

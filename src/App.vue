@@ -11,6 +11,7 @@ import { T } from './lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from './lib/app-commands.js'
 import CommandPalette from './components/CommandPalette.vue'
 import ToastHost from './components/ToastHost.vue'
+import TaskCenter from './components/TaskCenter.vue'
 
 // 挂载前同步 <html lang>（i18n 已按 localStorage/系统语言初始化）
 initLocale()
@@ -25,6 +26,13 @@ const sbCloseEl = ref(null)
 
 function closeSidebar() { sidebarOpen.value = false }
 function openPalette() { paletteOpen.value = true }
+// ⌘/Ctrl+点击导航项：同源新标签打开（多标签并行），普通点击保持 RouterLink 默认跳转。
+function onNavClick(e, path) {
+  if (e.metaKey || e.ctrlKey) {
+    e.preventDefault()
+    window.open(path, '_blank', 'noopener,noreferrer')
+  }
+}
 // 首页任务入口的「⌘K」按钮复用本组件已有的命令面板状态，不另建实例。
 // 用 Symbol key 统一挂载全局命令，后续新增动作无需再散落 provide 字符串。
 provide(APP_COMMANDS_KEY, { openPalette })
@@ -116,7 +124,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
           <div v-if="groupItems(g).length" class="sb-group sb-text">{{ groupLabel(g) }}</div>
           <RouterLink
             v-for="n in groupItems(g)" :key="n.path" :to="n.path"
-            class="sb-link" @click="closeSidebar" :title="navTitle(n)"
+            class="sb-link" @click="onNavClick($event, n.path); closeSidebar()" :title="navTitle(n)"
           >
             <i class="bi" :class="n.icon"></i>
             <span class="sb-text">{{ navTitle(n) }}</span>
@@ -170,7 +178,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         </RouterLink>
 
         <nav class="tb-nav" v-if="!isSidebar">
-          <RouterLink v-for="n in topQuickItems" :key="n.path" :to="n.path" class="tb-link">
+          <RouterLink v-for="n in topQuickItems" :key="n.path" :to="n.path" class="tb-link" @click="onNavClick($event, n.path)">
             <i class="bi" :class="n.icon"></i> <span>{{ navShort(n) }}</span>
           </RouterLink>
           <button class="tb-link tb-more" type="button" @click="openPalette">
@@ -183,6 +191,8 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
           <span class="ts-text">{{ t('app.search') }}</span>
           <kbd>⌘K</kbd>
         </button>
+
+        <TaskCenter />
 
         <div class="lang-wrap">
           <button class="icon-btn" type="button" data-testid="locale-toggle" @click="toggleLangMenu" :aria-expanded="langOpen" :title="T('ui.app.switchLang')">
@@ -428,6 +438,9 @@ kbd {
   .top-search { margin-left: 0; flex: 1; }
   .tb-brand { display: none; }            /* 移动端顶栏只留 菜单/搜索/工具 */
   .top-search .ts-text { flex: 1; }
+  /* 移动端顶栏空间紧张：布局切换无意义（强制移动外壳），隐藏以容纳任务中心角标；Pro 徽章只留图标。 */
+  .topbar [data-testid="layout-toggle"] { display: none; }
+  .tb-pro span, .tb-pro .sb-text { display: none; }
 
   .sidebar {
     position: fixed; top: 0; left: 0; bottom: 0; height: 100%;

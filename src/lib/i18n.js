@@ -29,6 +29,7 @@ const messages = {
       noResults: '没有匹配的工具',
       keySelect: '选择',
       keyOpen: '打开',
+      openNewTab: '在新标签打开',
       keyClose: '关闭',
     },
     nav: {
@@ -154,6 +155,7 @@ const messages = {
       noResults: 'No matching tools',
       keySelect: 'Select',
       keyOpen: 'Open',
+      openNewTab: 'Open in new tab',
       keyClose: 'Close',
     },
     nav: {
@@ -268,6 +270,7 @@ const messages = {
       noResults: '一致するツールがありません',
       keySelect: '選択',
       keyOpen: '開く',
+      openNewTab: '新しいタブで開く',
       keyClose: '閉じる',
     },
     nav: {
@@ -316,6 +319,7 @@ const messages = {
       noResults: '일치하는 도구가 없습니다',
       keySelect: '선택',
       keyOpen: '열기',
+      openNewTab: '새 탭에서 열기',
       keyClose: '닫기',
     },
     nav: {
@@ -364,6 +368,7 @@ const messages = {
       noResults: 'No hay herramientas coincidentes',
       keySelect: 'Seleccionar',
       keyOpen: 'Abrir',
+      openNewTab: 'Abrir en pestaña nueva',
       keyClose: 'Cerrar',
     },
     nav: {

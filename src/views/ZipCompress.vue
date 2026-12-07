@@ -11,6 +11,7 @@ import { formatSize, downloadBlob } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { T } from '../lib/i18n.dev.js'
+import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
 const files = ref([])
@@ -108,6 +109,19 @@ async function compress() {
 function download() {
   if (result.value) downloadBlob(result.value, resultName.value)
 }
+// 后台队列：把当前文件与参数投递到全局任务中心，任务脱离本页继续跑。
+function enqueueTask() {
+  if (!files.value.length) return
+  enqueue({
+    tool: 'zip-pack', engine: 'zip', label: T('views.zipCompress.title'),
+    files: files.value.slice(),
+    params: {
+      password: password.value, level: level.value,
+      splitSize: splitSize.value, outputName: resolvedName(),
+    },
+  })
+  pushToast('info', T('taskCenter.queuedToast'))
+}
 </script>
 
 <template>
@@ -151,6 +165,7 @@ function download() {
         <input type="text" v-model="outputName" :placeholder="T('views.zipCompress.namePh')" style="width:180px" />
       </div>
       <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-zip"></i> {{ T('views.zipCompress.btnCompress') }}</button>
+      <button class="btn btn-queue" data-testid="zip-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
     </div>
 
     <ul class="files">

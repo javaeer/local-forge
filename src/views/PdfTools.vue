@@ -10,6 +10,7 @@ import { formatSize, downloadBlob } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { T } from '../lib/i18n.dev.js'
+import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
 const mode = ref(route.query.mode || 'compress') // compress | preview | merge | split
@@ -132,6 +133,16 @@ function download() {
 function downloadPart(p) {
   downloadBlob(p.blob, p.name)
 }
+// 后台队列：把当前 PDF 与质量参数投递到全局任务中心（仅压缩模式提供入口）。
+function enqueueTask() {
+  if (!file.value) return
+  enqueue({
+    tool: 'pdf-compress', engine: 'pdf', label: T('ui.pdftools.pageTitle'),
+    files: [file.value],
+    params: { quality: quality.value },
+  })
+  pushToast('info', T('taskCenter.queuedToast'))
+}
 </script>
 
 <template>
@@ -163,6 +174,7 @@ function downloadPart(p) {
         <input type="range" min="0.3" max="1" step="0.05" v-model="quality" style="width:160px" />
       </div>
       <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
+      <button class="btn btn-queue" data-testid="pdf-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
     </div>
     <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
     <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
