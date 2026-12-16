@@ -107,6 +107,7 @@ export const TOOLS = [
     items: [
       { to: '/share-files', icon: 'bi-share', titleKey: 'home.t.p2pShare', descKey: 'home.d.p2pShare', title: 'P2P 分享文件', desc: 'WebRTC 点对点直传，不经服务器' },
       { to: '/password-recovery', icon: 'bi-key', titleKey: 'home.t.zipRecover', descKey: 'home.d.zipRecover', title: '归档密码找回', desc: '本地找回自己归档的遗忘密码（AES）' },
+      { to: '/doc-unlock', icon: 'bi-unlock', titleKey: 'home.t.docUnlock', descKey: 'home.d.docUnlock', title: '文档解锁', desc: '移除遗忘的文档保护/密码，本地恢复弱口令' },
       { to: '/repair', icon: 'bi-wrench', titleKey: 'home.t.archiveRepair', descKey: 'home.d.archiveRepair', title: '修复归档', desc: '尽力修复损坏的 ZIP/7Z/RAR' },
     ],
   },

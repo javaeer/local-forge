@@ -34,6 +34,8 @@ export const SUITES = [
   { id: 'imagepro', file: '_e2e_imagepro.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '音视频进阶（GIF/抽帧/裁剪）' },
   { id: 'offline', file: '_e2e_offline.mjs', server: 'preview', group: 'core', timeout: 300000, desc: '离线内核预缓存' },
   { id: 'videoPrivacy', file: '_e2e_video_privacy.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '视频隐私清理页（可视化选区 · L3 工作流级门控：开源版锁定且零模型请求 · 零跨域）' },
+  { id: 'docUnlock', file: '_e2e_doc_unlock.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '本地密码恢复工作台（页面加载 · 工具注册 · 五语 · 纸锁移除 · 恢复引擎 API · 零跨域）' },
+  { id: 'docUnlockRecover', file: '_e2e_doc_unlock_recover.mjs', server: 'dev', group: 'core', timeout: 240000, desc: '文档解锁真实恢复闭环（浏览器内多核 Worker 恢复 AES-ZIP 弱口令 · 零跨域）' },
 
   { id: 'zipCompress', file: '_e2e_zip_compress.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '压缩页（文件+文件夹混选 · 拖入文件夹递归展开 · 多次累积去重 · 自定义输出名 · 零跨域）' },
   { id: 'newtab', file: '_e2e_newtab.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '多标签页并行（命令面板 ⌘↵/↗ 与导航 ⌘+点击走同源新标签 · 普通点击回归 · 零跨域）' },

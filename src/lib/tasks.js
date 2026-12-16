@@ -20,7 +20,7 @@ export const TASKS = [
       { id: 'pack-create', steps: ['/archive?mode=create&fmt=tar', '/archive?mode=create&fmt=tar.gz', '/archive?mode=merge'] },
       { id: 'pack-extract', steps: ['/zip-extract'] },
       { id: 'pack-split', steps: ['/zip-compress?split=1'] },
-      { id: 'pack-secure', steps: ['/password-recovery', '/repair', '/share-files'] },
+      { id: 'pack-secure', steps: ['/password-recovery', '/doc-unlock', '/repair', '/share-files'] },
     ],
   },
   {
