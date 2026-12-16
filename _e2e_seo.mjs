@@ -100,6 +100,54 @@ try {
   check('旧 #/ 深链自动改写为干净路径', d.path === '/ocr' && d.canonical === 'https://lf.yunlou.net.cn/ocr', d.path)
   check('旧 #/ 深链落到正确页面', /OCR/i.test(d.title), d.title)
 
+  // 冷启动首帧：阻断入口脚本，停留在「HTML + 首帧样式已解析、Vue 尚未挂载」时刻
+  // （浅色系统下此时不应再是暗色背景，SEO 外壳也不应以裸文本出现）
+  {
+    const slow = await browser.newPage()
+    await slow.setBypassServiceWorker(true)
+    await slow.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }])
+    await slow.setRequestInterception(true)
+    slow.on('request', (r) => {
+      if (/\/assets\/index-[^/]+\.js$/.test(r.url())) r.abort().catch(() => {})
+      else r.continue().catch(() => {})
+    })
+    await slow.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {})
+    const pre = await slow.evaluate(() => {
+      const shell = document.getElementById('seo-shell')
+      return {
+        theme: document.documentElement.getAttribute('data-theme'),
+        htmlBg: getComputedStyle(document.documentElement).backgroundColor,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        shellDisplay: shell ? getComputedStyle(shell).display : '',
+        mounted: !!document.querySelector('.topbar'),
+      }
+    })
+    check('首帧主题在入口脚本执行前已生效（浅色）', pre.theme === 'light' && !pre.mounted, JSON.stringify(pre))
+    check('首帧背景为浅色而非暗色', pre.htmlBg === 'rgb(250, 246, 239)' && pre.bodyBg === 'rgb(250, 246, 239)', `${pre.htmlBg} / ${pre.bodyBg}`)
+    check('首帧不显示 SEO 外壳裸文本（JS 环境隐藏，挂载后移除）', pre.shellDisplay === 'none', pre.shellDisplay)
+    await slow.close()
+  }
+
+  // 无 JS 的爬虫视角：静态外壳仍可读、按系统浅色首帧排版
+  {
+    const nojs = await browser.newPage()
+    await nojs.setBypassServiceWorker(true)
+    await nojs.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }])
+    await nojs.setJavaScriptEnabled(false)
+    await nojs.goto(BASE, { waitUntil: 'networkidle0' })
+    const raw = await nojs.evaluate(() => ({
+      shell: !!document.getElementById('seo-shell'),
+      h1: (document.querySelector('#seo-shell h1') || {}).textContent || '',
+      display: getComputedStyle(document.getElementById('seo-shell')).display,
+      bg: getComputedStyle(document.body).backgroundColor,
+      color: getComputedStyle(document.body).color,
+      hasJsClass: document.documentElement.classList.contains('has-js'),
+    }))
+    check('无 JS 爬虫仍能看到静态外壳与标题', raw.shell && raw.h1.includes('LocalForge') && raw.display !== 'none' && !raw.hasJsClass, JSON.stringify(raw))
+    check('无 JS 时首帧背景随系统浅色', raw.bg === 'rgb(250, 246, 239)' && raw.color === 'rgb(42, 29, 18)', `${raw.bg} / ${raw.color}`)
+    await nojs.close()
+  }
+
   // 首页
   await page.goto(BASE, { waitUntil: 'networkidle0' })
   await wait(400)

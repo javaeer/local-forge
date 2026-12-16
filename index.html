@@ -6,6 +6,51 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // 首帧前同步主题（必须在样式与脚本加载前同步执行）：
+      // 之前主题要等 main.js 执行才写 data-theme，冷启动/PWA 启动会先按默认暗色画一帧再切浅色，
+      // 表现为「黑色一闪而过」。这里与 theme.js 同一套取值规则，提前到 <head> 内。
+      (function () {
+        var t = null
+        try { t = localStorage.getItem('lf-theme') } catch (e) { /* ignore */ }
+        if (!t) {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.setAttribute('data-theme', t)
+        document.documentElement.className += ' has-js'
+      })()
+    </script>
+    <style>
+      /* 首帧关键样式：背景色与所选主题一致，避免样式表到达前闪黑/闪白 */
+      html { background: #0d0b09; color-scheme: dark; }
+      html[data-theme="light"] { background: #faf6ef; color-scheme: light; }
+      /* 脚本被禁用或首帧脚本尚未执行时，也跟随系统浅色，而不是默认暗色 */
+      @media (prefers-color-scheme: light) {
+        html:not([data-theme]) { background: #faf6ef; color-scheme: light; }
+        html:not([data-theme]) body { color: #2a1d12; background: #faf6ef; }
+        html:not([data-theme]) #seo-shell a { color: #c2622a; }
+      }
+      html, body { margin: 0; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        line-height: 1.7;
+      }
+      html[data-theme="light"] body { color: #2a1d12; background: #faf6ef; }
+      html[data-theme="dark"] body { color: #f5efe6; background: #0d0b09; }
+      /* 静态 SEO 外壳只服务不执行 JS 的爬虫；有 JS 时先隐藏，等 Vue 挂载后整段移除，避免裸文本闪一下 */
+      html.has-js #seo-shell { display: none; }
+      /* 无 JS/爬虫渲染时给外壳一个干净排版（未加载主样式表也不裸奔） */
+      #seo-shell { max-width: 920px; margin: 0 auto; padding: 28px 20px; }
+      #seo-shell header { margin-bottom: 18px; }
+      #seo-shell header a { color: inherit; text-decoration: none; font-size: 15px; opacity: .8; }
+      #seo-shell h1 { font-size: 26px; margin: 8px 0 10px; }
+      #seo-shell h2 { font-size: 17px; margin: 22px 0 8px; }
+      #seo-shell p { font-size: 14px; opacity: .85; }
+      #seo-shell ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; padding-left: 18px; font-size: 14px; }
+      #seo-shell a { color: #c2622a; }
+      html[data-theme="dark"] #seo-shell a { color: #e8954a; }
+      #seo-shell footer { margin-top: 26px; font-size: 12px; opacity: .65; }
+    </style>
     <!--seo:start-->
     <title>LocalForge 本地工坊 · 纯浏览器本地文件工具箱（57 道工序，零上传）</title>
     <meta name="description" content="LocalForge · 纯浏览器端的本地工坊：文件、数据与知识皆是原料，57 道工序在本地锤炼成可用成果，全程不出设备。压缩、解压、转码、PDF、OCR、离线词典、诗词格律、中医经典一应俱全。" />

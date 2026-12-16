@@ -20,6 +20,8 @@
  *  - 它不依赖任何 WASM 内核，因此不列入 CORE_GROUPS（零内核 = 天然离线），
  *    'CORE_STATUS' 响应里以 offlineNative 字段显式声明这一事实。
  */
+// 注：壳资源（index.html / manifest / 首帧主题样式）随 install 的 addAll 重新拉取，
+// 修改本文件即可触发重新安装，无需升级 VERSION（升级会连带清掉已缓存的内核）。
 const VERSION = 'lf-v2'
 const SHELL_CACHE = VERSION + '-shell'
 const ASSET_CACHE = VERSION + '-assets'

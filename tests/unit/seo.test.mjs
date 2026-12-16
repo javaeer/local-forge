@@ -93,3 +93,17 @@ test('静态外壳包含标题、描述与全站工具内链，且不含未转�
   assert.ok(shell.includes('href="/doc-unlock"'))
   assert.ok(!shell.includes('<script'))
 })
+
+test('首帧主题脚本与关键样式先于样式表/入口脚本（防冷启动闪黑）', async () => {
+  const { readFileSync } = await import('node:fs')
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  const themeIdx = html.indexOf("localStorage.getItem('lf-theme')")
+  const styleIdx = html.indexOf('html.has-js #seo-shell')
+  const entryIdx = html.indexOf('<script type="module"')
+  assert.ok(themeIdx > 0, '缺少首帧主题同步脚本')
+  assert.ok(styleIdx > 0, '缺少首帧关键样式')
+  assert.ok(themeIdx < entryIdx, '主题脚本必须先于入口模块执行')
+  assert.ok(html.includes('html[data-theme="light"] { background: #faf6ef'), '缺少浅色首帧背景')
+  const manifest = JSON.parse(readFileSync(new URL('../../public/manifest.webmanifest', import.meta.url), 'utf8'))
+  assert.equal(manifest.background_color.toLowerCase(), '#faf6ef', 'manifest 启动背景应与浅色主题一致，避免 PWA 窗口闪黑')
+})
