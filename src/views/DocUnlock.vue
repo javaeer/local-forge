@@ -1,19 +1,21 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import { T } from '../lib/i18n.dev.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import {
-  detectFile, recoverPassword, verifyOne, exportHash, decryptWithPassword,
-  buildCharset, COMMON,
+  detectFile, recoverPassword, exportHash, decryptWithPassword,
+  buildCharset,
 } from '../lib/recover/index.js'
 import { stripApplicable } from '../lib/recover/paperlock.js'
 
+// shallowRef：文件字节/检测结果无需深度响应式；也避免 Vue 代理 TypedArray/嵌套对象
+// 导致 postMessage(structured clone) 失败（"could not be cloned"）。
 const file = ref(null)
-const bytes = ref(null)
-const info = ref(null)
+const bytes = shallowRef(null)
+const info = shallowRef(null)
 const busy = ref(false)
 const detecting = ref(false)
 const message = ref(null) // {type, text}
@@ -22,6 +24,14 @@ const foundPw = ref('')
 const hashText = ref('')
 
 function setMsg(type, text) { message.value = { type, text } }
+function errText(e) {
+  if (e && e.code) {
+    const k = 'docUnlock.errCodes.' + e.code
+    const v = T(k)
+    if (v && v !== k) return v
+  }
+  return (e && e.message) || String(e)
+}
 
 async function onFiles(list) {
   const f = (list && list[0]) || null
@@ -39,7 +49,7 @@ async function onFiles(list) {
     bytes.value = b
     info.value = detectFile(b, f.name)
   } catch (e) {
-    setMsg('err', T('docUnlock.errRead', { e: e.message || e }))
+    setMsg('err', T('docUnlock.errRead', { e: errText(e) }))
   } finally {
     detecting.value = false
   }
@@ -51,7 +61,7 @@ const verdictText = computed(() => {
 })
 const verdictState = computed(() => {
   const k = info.value?.kind
-  if (k === 'full' || k === 'password') return 'done'
+  if (k === 'full' || k === 'password' || k === 'paper') return 'done'
   if (k === 'no' || k === 'soon') return 'error'
   return 'idle'
 })
@@ -65,9 +75,17 @@ async function runPaperLock() {
   try {
     const r = await stripApplicable(file.value)
     downloadBlob(r.blob, r.name)
-    setMsg('ok', T('docUnlock.paperOk') + ' · ' + r.detail)
+    if (r.kind === 'ooxml') {
+      setMsg('ok', T('docUnlock.paperOkOoxml', { n: r.removed, parts: (r.parts || []).join(', ') }))
+    } else if (r.kind === 'zip-fake') {
+      setMsg('ok', T('docUnlock.paperOkZip', { n: r.cleared }))
+    } else if (r.kind === 'pdf-perms') {
+      setMsg('ok', T('docUnlock.paperOkPdf'))
+    } else {
+      setMsg('ok', T('docUnlock.paperOk'))
+    }
   } catch (e) {
-    setMsg('err', e.message || e)
+    setMsg('err', errText(e))
   } finally {
     paperBusy.value = false
   }
@@ -78,18 +96,19 @@ const custom = ref('')
 const useDictionary = ref(false)
 const dictionaryText = ref('')
 const mangle = ref(false)
-const numWorkers = ref(Math.max(1, Math.floor((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4)))
+const numWorkers = ref(Math.min(16, Math.max(1, Math.floor((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4))))
 const brute = ref(false)
 const csLower = ref(true), csUpper = ref(true), csDigits = ref(true), csSymbols = ref(false)
 const minLen = ref(1), maxLen = ref(4)
 let engineRef = null
 
 async function runRecover() {
+  if (busy.value) return
   if (!info.value || !info.value.canRecover) { setMsg('err', verdictText.value); return }
   busy.value = true
   foundPw.value = ''
   progress.value = ''
-  setMsg('info', '')
+  setMsg('info', T('docUnlock.recovering'))
   const customWords = (custom.value || '').split(/\s+/).filter(Boolean)
   const dictionary = (dictionaryText.value || '').split(/\s+/).filter(Boolean)
   const opts = {
@@ -121,10 +140,11 @@ async function runRecover() {
       setMsg('err', T('docUnlock.failTitle', { n: r.totalChecked }))
     }
   } catch (e) {
-    setMsg('err', e.message || e)
+    setMsg('err', errText(e))
   } finally {
     busy.value = false
     progress.value = ''
+    engineRef = null
   }
 }
 function stopRecover() {
@@ -151,9 +171,9 @@ async function runDecrypt() {
     const r = await decryptWithPassword(bytes.value, info.value, knownPw.value, file.value.name)
     if (!r) { setMsg('err', T('docUnlock.decryptNone')); return }
     downloadBlob(r.blob, r.name)
-    setMsg('ok', T('docUnlock.paperOk'))
+    setMsg('ok', T('docUnlock.decryptOk'))
   } catch (e) {
-    setMsg('err', e.message || e)
+    setMsg('err', errText(e))
   } finally {
     decryptBusy.value = false
   }
@@ -172,7 +192,7 @@ async function runDecrypt() {
   <DropZone
     :multiple="false" :single="T('docUnlock.dropSingle')"
     :hint="T('docUnlock.dropHint')" :formats="T('docUnlock.dropFormats')"
-    accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.pdf"
+    accept=".doc,.docx,.docm,.xls,.xlsx,.xlsm,.ppt,.pptx,.pptm,.zip,.pdf"
     @files="onFiles"
   />
 
@@ -195,6 +215,7 @@ async function runDecrypt() {
       <button class="btn green" :disabled="paperBusy || !info.canPaperLock" @click="runPaperLock">
         <i class="bi bi-unlock"></i> {{ paperBusy ? T('docUnlock.paperBusy') : T('docUnlock.btnPaperLock') }}
       </button>
+      <p v-if="!info.canPaperLock" class="hint">{{ T('docUnlock.paperLockNone') }}</p>
     </section>
 
     <!-- ② 密码恢复 -->
@@ -216,7 +237,7 @@ async function runDecrypt() {
         <label class="check"><input type="checkbox" v-model="mangle" /> {{ T('docUnlock.mangleLabel') }}</label>
       </div>
       <div class="field" v-if="useDictionary">
-        <textarea v-model="dictionaryText" rows="2" style="width:100%" placeholder="word1 word2 ..."></textarea>
+        <textarea v-model="dictionaryText" rows="2" style="width:100%" :placeholder="T('docUnlock.dictPlaceholder')"></textarea>
       </div>
       <details class="region-advanced">
         <summary>{{ T('docUnlock.bruteTitle') }}</summary>
@@ -232,11 +253,13 @@ async function runDecrypt() {
         </div>
       </details>
       <div class="row wrap" style="margin-top:10px">
-        <button class="btn green" :disabled="busy" @click="runRecover">
-          <i class="bi bi-key"></i> {{ busy ? T('docUnlock.btnStop') : T('docUnlock.btnRecover') }}
+        <button v-if="!busy" class="btn green" @click="runRecover">
+          <i class="bi bi-key"></i> {{ T('docUnlock.btnRecover') }}
         </button>
-        <button v-if="busy" class="btn" @click="stopRecover">{{ T('docUnlock.btnStop') }}</button>
-        <StatusPill v-if="busy" state="working" :label="progress || T('docUnlock.btnRecover')" />
+        <button v-else class="btn" @click="stopRecover">
+          <i class="bi bi-stop-circle"></i> {{ T('docUnlock.btnStop') }}
+        </button>
+        <StatusPill v-if="busy" state="working" :label="progress || T('docUnlock.recovering')" />
       </div>
     </section>
 

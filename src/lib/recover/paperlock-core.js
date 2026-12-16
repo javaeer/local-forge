@@ -12,6 +12,8 @@
 //
 // 来源：LocalForge 自研；原理参考 office-password-toolkit (Apache-2.0) 的 STRIP 层。
 
+import { unzipSync, strFromU8 } from 'fflate'
+
 /** OOXML 保护节点（含命名空间前缀与自闭合/成对两种形态） */
 const OOXML_PROTECTION_PATTERNS = [
   /<(?:\w+:)?documentProtection\b[^>]*>/gi,
@@ -137,4 +139,51 @@ export function looksLikeFakeEncryption(info) {
     if (e.gpf & 0x40) return false // strong encryption
     return e.method === 0 || e.method === 8
   })
+}
+
+
+/**
+ * 扫描 OOXML 容器里真实存在的保护节点（同步，只解压需要的部件）。
+ * @returns {{removed:number, parts:string[]}|null}
+ */
+export function detectOoxmlPaperLock(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+  let entries
+  try {
+    entries = unzipSync(b, { filter: (f) => isProtectionPart(f.name) })
+  } catch {
+    return null
+  }
+  const parts = []
+  let removed = 0
+  for (const path of Object.keys(entries)) {
+    const r = stripOoxmlProtectionXml(strFromU8(entries[path]))
+    if (r.removed > 0) { removed += r.removed; parts.push(path) }
+  }
+  return removed ? { removed, parts } : null
+}
+
+/**
+ * 判断是否为「伪加密 ZIP」：加密标志置位，但清除标志后能正常解压出真实内容。
+ * 真正的 ZipCrypto/AES 加密数据清位后解压会失败，因此不会误判。
+ */
+export function isFakeEncryptedZip(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+  const info = analyzeZipFlags(b)
+  if (!info.ok || !info.encryptedCount) return false
+  if (!looksLikeFakeEncryption(info)) return false
+  const { bytes: cleared } = clearZipEncryptionFlag(b)
+  let checked = false
+  try {
+    unzipSync(cleared, {
+      filter: (f) => {
+        if (checked || f.name.endsWith('/')) return false
+        checked = true
+        return true
+      },
+    })
+    return checked
+  } catch {
+    return false
+  }
 }

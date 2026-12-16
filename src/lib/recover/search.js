@@ -5,27 +5,10 @@
 
 export const LIST_CHUNK = 2000;
 
-// A compact set of very common passwords (public knowledge; also useful for
-// zh-CN keyboards, e.g. 5201314 = "I love you forever").
-export const COMMON = [
-  "123456", "password", "12345678", "123456789", "12345", "1234567",
-  "111111", "1234567890", "123123", "000000", "666666", "888888", "1234",
-  "5201314", "1qaz2wsx", "qwerty", "abc123", "a123456", "123456a", "123321",
-  "520520", "woaini", "woaini1314", "aa123456", "abc123456", "147258369",
-  "112233", "password1", "admin", "root", "test", "1q2w3e4r", "zxcvbnm",
-  "asdfghjkl", "iloveyou", "7758521", "521521", "woaini520", "a123456789",
-  "123qwe", "qwe123", "999999", "222222", "333333", "444444", "555555",
-  "777777", "789456123", "147258", "159357", "0000000", "11111111",
-  "123456789a", "1234qwer", "qwerty123", "1qazxsw2", "qazwsx", "121212",
-  "abcd1234", "abcabc", "letmein", "monkey", "dragon", "master", "superman",
-  "batman", "trustno1", "sunshine", "princess", "welcome", "shadow", "michael",
-  "football", "baseball", "computer", "internet", "samsung", "google",
-  "asdf1234", "1234abcd", "p@ssw0rd", "P@ssw0rd", "Password1", "Passw0rd",
-  "changeme", "secret", "love", "hello", "88888888", "00000000", "123654",
-  "1111", "0000", "6666", "8888", "aaaaaa", "asdfgh", "qwertyuiop", "1q2w3e",
-  "zaq12wsx", "qazwsxedc", "123123123", "5211314", "woaimama", "wangyu",
-  "chenjie", "liuwei", "zhangwei", "wangfang", "lihua", "xiaoming",
-];
+// 内置弱口令词表（前 2000 条，SecLists/NCSC，MIT）。
+// 完整列表见 common-words.js；更大的词表由用户按需导入。
+export { COMMON } from './common-words.js'
+import { COMMON } from './common-words.js'
 
 export function buildCharset(opts) {
   let cs = "";

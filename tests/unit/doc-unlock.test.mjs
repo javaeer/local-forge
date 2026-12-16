@@ -11,6 +11,7 @@ import {
 } from '../../src/lib/recover/paperlock-core.js'
 import { DOCUNLOCK_MESSAGES } from '../../src/lib/i18n.docunlock.js'
 import { TOOLS_REGISTRY, validateRegistry } from '../../src/lib/tool-registry.js'
+import { zipSync, strToU8 } from 'fflate'
 
 /* ---------- 1. 算法自检向量 ---------- */
 test('keyfinder 加密核心自检全部通过（MD5/RC4/SHA512/各格式 verifier）', () => {
@@ -25,7 +26,7 @@ test('detectFile 识别空 ZIP 且不崩', () => {
   const r = detectFile(z, 'empty.zip')
   assert.equal(r.ok, true)
   assert.equal(r.kind, 'none')
-  assert.equal(r.canPaperLock, true)
+  assert.equal(r.canPaperLock, false) // 未加密的 ZIP 没有可移除的纸锁
   assert.ok(RECOVER_KINDS.includes(r.kind))
 })
 
@@ -190,4 +191,63 @@ test('内置词表非空且含常见弱口令', () => {
   assert.ok(COMMON.length > 50)
   assert.ok(COMMON.includes('123456'))
   assert.ok(COMMON.includes('password'))
+})
+
+
+/* ---------- 7. 纸锁误判修复（OOXML 保护 / ZIP 伪加密 / 空密码权限锁） ---------- */
+test('detectFile 识别 OOXML 纸锁并标记 kind=paper', () => {
+  const base = {
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types/>'),
+    'word/document.xml': strToU8('<w:document/>'),
+  }
+  const prot = zipSync({
+    ...base,
+    'word/settings.xml': strToU8('<w:settings><w:documentProtection w:edit="readOnly" w:enforcement="1"/></w:settings>'),
+  })
+  const r = detectFile(prot, 'protected.docx')
+  assert.equal(r.kind, 'paper')
+  assert.equal(r.paperKind, 'ooxml')
+  assert.equal(r.canRecover, false)
+  assert.equal(r.canPaperLock, true)
+
+  const plain = zipSync({ ...base, 'word/settings.xml': strToU8('<w:settings></w:settings>') })
+  const p = detectFile(plain, 'plain.docx')
+  assert.equal(p.kind, 'none')
+  assert.equal(p.canPaperLock, false)
+})
+
+test('detectFile 识别 ZIP 伪加密为纸锁（不引导去恢复密码）', () => {
+  const zip = zipSync({ 'a.txt': strToU8('hello fake encryption') })
+  const fake = new Uint8Array(zip)
+  fake[6] |= 1
+  for (let i = 0; i < fake.length - 4; i++) {
+    if (fake[i] === 0x50 && fake[i + 1] === 0x4b && fake[i + 2] === 0x01 && fake[i + 3] === 0x02) fake[i + 8] |= 1
+  }
+  const r = detectFile(fake, 'fake.zip')
+  assert.equal(r.kind, 'paper')
+  assert.equal(r.paperKind, 'zip-fake')
+  assert.equal(r.canRecover, false)
+  assert.equal(r.canPaperLock, true)
+})
+
+test('extractVerifyParams 深拷贝为纯数据（可 structuredClone，防 Vue Proxy 克隆失败）', () => {
+  const sub = { salt: new Uint8Array([1, 2, 3]), nested: { a: 1 } }
+  const proxy = new Proxy(sub, {})
+  const p = extractVerifyParams({ mode: 'zip-aes', zipaes: proxy, salt: new Uint8Array([9]) })
+  assert.notEqual(p.zipaes, proxy)
+  assert.notEqual(p.zipaes.nested, sub.nested)
+  assert.ok(p.zipaes.salt instanceof Uint8Array)
+  assert.deepEqual(Array.from(p.zipaes.salt), [1, 2, 3])
+  assert.doesNotThrow(() => structuredClone(p))
+})
+
+test('doc-unlock 五语错误码词条齐全', () => {
+  const codes = ['notOoxml', 'noProtection', 'zipStructure', 'zipNoEncryption', 'zipNotFake', 'zipEmpty',
+    'zipVerifyFailed', 'pdfNotEncrypted', 'pdfNeedsPassword', 'pdfDecryptFailed', 'wrongPassword',
+    'decryptUnsupported', 'decryptFailed', 'unsupported']
+  for (const l of ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES']) {
+    const m = DOCUNLOCK_MESSAGES[l].docUnlock
+    assert.ok(m.paperOkOoxml && m.paperOkZip && m.paperOkPdf && m.decryptOk, `${l} 纸锁/解密文案缺失`)
+    for (const c of codes) assert.ok(m.errCodes[c], `${l} errCodes.${c} 缺失`)
+  }
 })

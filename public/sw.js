@@ -25,7 +25,7 @@ const SHELL_CACHE = VERSION + '-shell'
 const ASSET_CACHE = VERSION + '-assets'
 const CORE_CACHE = VERSION + '-cores'
 
-const CORE_URL_RE = /\/(ffmpeg|ffmpeg-st|tesseract|libarchive|pdfjs)\//
+const CORE_URL_RE = /\/(ffmpeg|ffmpeg-st|tesseract|libarchive|pdfjs|qpdf)\//
 
 // 零 WASM 内核依赖、首次访问后即可离线使用的工具（声明式，供 CORE_STATUS 上报）
 const OFFLINE_NATIVE_TOOLS = [
@@ -58,7 +58,7 @@ const TCM_SHARDS = Array.from({ length: 17 }, (_, i) => `/tcm/full/s${i}.json.gz
 // 内核清单：逻辑分组 → 需要预缓存的文件 URL。页面按 group 触发预缓存。
 // 注：ffmpeg-st 属于兜底内核，默认不在"媒体"组里，单独按需（详见 lib/media.js 分级兜底）。
 const CORE_GROUPS = {
-  archive: ['/libarchive/libarchive.wasm', '/libarchive/worker-bundle.js'],
+  archive: ['/libarchive/libarchive.wasm', '/libarchive/worker-bundle.js', '/qpdf/qpdf.mjs', '/qpdf/qpdf.js', '/qpdf/browser.js', '/qpdf/qpdf.wasm'],
   dict: [
     '/dict/cc-cedict.txt.gz',
     '/dict/en-ipa-us.txt.gz',

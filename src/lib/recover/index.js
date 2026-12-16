@@ -1,49 +1,107 @@
 // 本地密码恢复工作台 · 统一 API 层。
 //
-// 组合 keyfinder(MIT) 的纯算法 + 本项目纸锁移除，暴露给 DocUnlock.vue：
-//   detectFile(bytes, filename)      —— 多格式检测，返回「能否恢复/方案/参数」
+// 组合 keyfinder(MIT) 的纯算法 + 本项目纸锁移除/PDF 解密，暴露给 DocUnlock.vue：
+//   detectFile(bytes, filename)      —— 多格式检测，返回「能否恢复/方案/参数/纸锁」
 //   recoverPassword(info, opts)      —— 多核 Web Worker 密码恢复（P2）
-//   exportHash(info, password?)      —— hashcat hash 导出（P4）
-//   decryptWithPassword(bytes, info, password) —— 已知密码解密（P4）
+//   exportHash(bytes, info, filename)—— hashcat hash 导出（P4）
+//   decryptWithPassword(bytes, info, password, filename) —— 已知密码解密（P4）
 //   stripApplicable(file)            —— 纸锁移除（P1，见 paperlock.js）
 //
 // 隐私铁律：全部在浏览器内存完成，零上传、零后端、零追踪。
 // 授权：keyfinder MIT（见 LICENSE.keyfinder）；词表 SecLists/SCOWL（见 NOTICE.wordlists.md）。
 // 仅用于你有权限的文件。
 
+import { ZipReader, BlobReader, BlobWriter, ZipWriter, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js'
 import { detect } from './formats.js'
 import { makeVerifier } from './oldoffice.js'
 import { CrackEngine } from './engine.js'
 import { COMMON, jobSource, estimateTotal, buildCharset } from './search.js'
-import { analyze as analyzeDoc, decrypt as decryptDoc } from './doc.js'
+import { analyze as analyzeDoc, decrypt as decryptDoc, verifyPassword as verifyDocPassword } from './doc.js'
 import { toHex } from './md5.js'
+import { qpdfDecrypt } from './qpdf.js'
+import { isFakeEncryptedZip, detectOoxmlPaperLock, isOoxmlName } from './paperlock-core.js'
 
 // recover 取值 -> UI 语义（供视图着色/文案，中文在 i18n 层）
 //   full     : 能恢复密码 + 下载解锁副本（老 Word .doc）
 //   password : 能恢复密码（返回密码，部分格式可另存解锁副本）
+//   paper    : 纸锁（内容未加密，仅保护标记/伪加密/权限限制）——一键移除即可
 //   none     : 未受密码保护
 //   soon     : 已识别但暂不支持恢复
 //   no       : 强加密，不可行
-export const RECOVER_KINDS = ['full', 'password', 'none', 'soon', 'no']
+export const RECOVER_KINDS = ['full', 'password', 'paper', 'none', 'soon', 'no']
+
+function errCode(code, detail) {
+  const e = new Error(code)
+  e.code = code
+  if (detail) e.detail = detail
+  return e
+}
+
+// Vue reactive 代理会让嵌套对象变成 Proxy，structuredClone(postMessage) 无法克隆；
+// 这里把参数深拷贝成纯对象/纯 Uint8Array，确保 Worker 通信稳定。
+function clonePlain(v) {
+  if (v == null || typeof v !== 'object') return v
+  if (ArrayBuffer.isView(v)) {
+    return new Uint8Array(Array.from(v))
+  }
+  if (Array.isArray(v)) return v.map(clonePlain)
+  const out = {}
+  for (const k of Object.keys(v)) out[k] = clonePlain(v[k])
+  return out
+}
 
 /**
  * 检测文件。返回 keyfinder 的 detect 结果，并补充：
- *   - kind：recover 值
+ *   - kind：recover 值（含 paper 纸锁）
  *   - canRecover：boolean
  *   - canPaperLock：boolean（是否值得尝试纸锁移除）
+ *   - paperKind：'ooxml' | 'zip-fake' | 'pdf-perms' | null
  */
 export function detectFile(bytes, filename = '') {
-  const info = detect(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), filename)
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+  const info = detect(b, filename)
   const name = String(filename || '').toLowerCase()
-  return {
+  const out = {
     ...info,
     kind: info.recover,
     canRecover: info.recover === 'full' || info.recover === 'password',
-    // 纸锁：OOXML 保护标记 / ZIP 伪加密 / PDF 权限——detect 判 none 也可能是纸锁
-    canPaperLock: /\.(docx|docm|xlsx|xlsm|pptx|pptm)$/.test(name)
-      || name.endsWith('.zip')
-      || name.endsWith('.pdf'),
+    canPaperLock: false,
+    paperKind: null,
   }
+
+  // ZIP 伪加密：加密位被置位但数据未加密 → 清位即可，不应引导用户去跑字典
+  if (name.endsWith('.zip') && (out.recover === 'password' || out.encrypted)) {
+    if (isFakeEncryptedZip(b)) {
+      return { ...out, kind: 'paper', canRecover: false, canPaperLock: true, paperKind: 'zip-fake' }
+    }
+  }
+
+  // OOXML 纸锁：只读/编辑限制、工作表保护等（内容未加密）
+  if (isOoxmlName(name) && out.recover === 'none') {
+    const lock = detectOoxmlPaperLock(b)
+    if (lock) {
+      return {
+        ...out, kind: 'paper', canRecover: false, canPaperLock: true, paperKind: 'ooxml',
+      }
+    }
+    return out
+  }
+
+  if (name.endsWith('.pdf')) {
+    if (!out.encrypted) return out
+    // 空用户密码可验证（RC4 系）→ 只是权限锁，不需要「恢复密码」
+    if (out.recover === 'password') {
+      try {
+        if (makeVerifier(extractVerifyParams(out))('')) {
+          return { ...out, kind: 'paper', canRecover: false, canPaperLock: true, paperKind: 'pdf-perms' }
+        }
+      } catch { /* 验证失败则按常规处理 */ }
+    }
+    // 加密 PDF 都可以尝试空密码去除权限（AES 权限锁也可），失败会给出「需要打开密码」提示
+    return { ...out, canPaperLock: true }
+  }
+
+  return out
 }
 
 /**
@@ -93,16 +151,15 @@ export function recoverPassword(info, opts = {}, { onProgress, onFound, onEngine
     .then((r) => ({ ...r, password: r.found }))
 }
 
-/** 从 detect 结果抽出 makeVerifier 需要的参数 */
+/** 从 detect 结果抽出 makeVerifier 需要的参数（深拷贝为纯数据，可 postMessage） */
 export function extractVerifyParams(info) {
-  // detect 已经把各方案的参数摊在顶层（salt/encVerifier/... 或 zip/zipaes/pdf 子对象）
   const p = {}
   for (const k of ['mode', 'salt', 'encVerifier', 'encVerifierHash', 'keyBytes', 'hashAlg', 'spinCount', 'tableName']) {
-    if (info[k] != null) p[k] = info[k]
+    if (info[k] != null) p[k] = clonePlain(info[k])
   }
-  if (info.zip) p.zip = info.zip
-  if (info.zipaes) p.zipaes = info.zipaes
-  if (info.pdf) p.pdf = info.pdf
+  if (info.zip) p.zip = clonePlain(info.zip)
+  if (info.zipaes) p.zipaes = clonePlain(info.zipaes)
+  if (info.pdf) p.pdf = clonePlain(info.pdf)
   return p
 }
 
@@ -132,27 +189,82 @@ export function exportHash(bytes, info, filename = '') {
   return null
 }
 
+const baseNoExt = (name) => String(name || 'file').replace(/\.[^.]+$/, '')
+
+async function decryptZipWithPassword(bytes, info, pw, filename) {
+  if (info && info.canRecover) {
+    let ok = false
+    try { ok = verifyOne(info, pw) } catch { ok = true }
+    if (!ok) throw errCode('wrongPassword')
+  }
+  let reader
+  try {
+    reader = new ZipReader(new BlobReader(new Blob([bytes])), { password: pw })
+    const entries = await reader.getEntries()
+    if (!entries.length) throw errCode('decryptFailed')
+    const out = new ZipWriter(new BlobWriter('application/zip'))
+    for (const e of entries) {
+      if (e.directory) {
+        await out.add(e.filename, null, { directory: true, lastModDate: e.lastModDate })
+        continue
+      }
+      let data
+      try {
+        data = await e.getData(new Uint8ArrayWriter(), { password: pw })
+      } catch (err) {
+        if (/password/i.test(String(err && err.message))) throw errCode('wrongPassword')
+        throw errCode('decryptFailed', String(err && err.message))
+      }
+      if (!data) throw errCode('decryptFailed')
+      await out.add(e.filename, new Uint8ArrayReader(data), { lastModDate: e.lastModDate })
+    }
+    const blob = await out.close()
+    return { blob, name: `${baseNoExt(filename)}-unlocked.zip` }
+  } finally {
+    if (reader) await reader.close().catch(() => {})
+  }
+}
+
+async function decryptPdfWithPassword(bytes, info, pw, filename) {
+  if (info && info.recover === 'password' && info.mode === 'pdf-rc4') {
+    let ok = false
+    try { ok = verifyOne(info, pw) } catch { ok = true }
+    if (!ok) throw errCode('wrongPassword')
+  }
+  const out = await qpdfDecrypt(bytes, pw)
+  return { blob: new Blob([out], { type: 'application/pdf' }), name: `${baseNoExt(filename)}-unlocked.pdf` }
+}
+
 /**
- * 已知密码解密，另存解锁副本（当前实现 Word .doc；其它格式交给对应库）。
- * @returns {Promise<{blob:Blob, name:string}>|null}
+ * 已知密码解密，另存解锁副本。
+ * 支持：老 Word .doc（RC4-40）、ZIP（ZipCrypto / WinZip-AES）、PDF（任意加密，qpdf）。
+ * 其它格式返回 null（视图提示暂不支持）。
+ * @returns {Promise<{blob:Blob, name:string}|null>}
  */
 export async function decryptWithPassword(bytes, info, password, filename = '') {
   const name = String(filename || '').toLowerCase()
-  if (/\.doc$/i.test(name) && info.mode === undefined) {
-    // 老 Word：用 doc.js 的整文件解密
-    try {
-      const a = analyzeDoc(bytes)
-      if (a && a.encrypted) {
-        const out = decryptDoc(bytes, String(password || ''))
-        return {
-          blob: new Blob([out], { type: 'application/msword' }),
-          name: String(filename).replace(/\.doc$/i, '') + '-unlocked.doc',
-        }
-      }
-    } catch { /* fallthrough */ }
+  const pw = String(password ?? '')
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+
+  if (/\.doc$/.test(name)) {
+    let a
+    try { a = analyzeDoc(b) } catch { a = null }
+    if (!a || !a.ok || !a.encrypted) return null
+    if (a.scheme !== 'rc4-40') throw errCode('decryptUnsupported')
+    let ok = false
+    try { ok = verifyOne(info, pw) } catch { ok = false }
+    if (!ok) {
+      // info 可能未带参数（直接传 analyze 结果），退回 doc.verifyPassword
+      try { ok = verifyDocPassword(a, pw) } catch { ok = false }
+    }
+    if (!ok) throw errCode('wrongPassword')
+    const out = decryptDoc(b, pw)
+    return { blob: new Blob([out], { type: 'application/msword' }), name: `${baseNoExt(filename)}-unlocked.doc` }
   }
+  if (name.endsWith('.zip')) return decryptZipWithPassword(b, info, pw, filename)
+  if (name.endsWith('.pdf')) return decryptPdfWithPassword(b, info, pw, filename)
   return null
 }
 
-// 词表策略：内置 COMMON（紧凑，公共知识）；大词表由调用方按需加载为 string[] 传入。
+// 词表策略：内置 COMMON（前 2000 条弱口令）；更大词表由调用方按需加载为 string[] 传入。
 export { COMMON, buildCharset }
