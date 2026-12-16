@@ -151,7 +151,9 @@ try {
   // 断言点的是删除按钮本身（.lib-bar 仅此一个 button：未装=下载，已装=删除）
   const delBtnText = await page.$eval('.lib-bar button', (el) => el.textContent.trim())
   ok(/删除/.test(delBtnText), '删除按钮存在', delBtnText)
-  await page.click('.lib-bar button')
+  // 用 DOM click 直接触发：此时页面停在中部滚动位置，上一步「复制全文」的 fixed toast 尚未消失，
+  // 坐标点击偶尔会滚错/落空导致 handler 根本没执行（CI 表现为 60s 超时红灯）。
+  await page.$eval('.lib-bar button', (el) => el.click())
   // 删除涉及 IndexedDB st.clear()：CI 批量跑时机器负载高，30s 曾偶发不足（历史红灯）。
   // 放宽到 60s，并用 .on class 移除作为 Vue 状态更新的可靠信号（不依赖 i18n 文案），轮询 200ms 避免忙等。
   await page.waitForFunction(() => !document.querySelector('.lib-bar')?.classList.contains('on'), { timeout: 60000, polling: 200 })
