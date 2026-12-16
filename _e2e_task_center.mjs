@@ -87,6 +87,13 @@ try {
   await page.click('[data-testid="task-center-toggle"]')
   await wait(300)
   check('任务中心抽屉打开', !!(await page.$('[data-testid="task-center-empty"], .tc-item')))
+  // 回归：顶栏 backdrop-filter 会为 fixed 后代创建包含块，抽屉若不 Teleport 到 body 会被压成顶栏高度
+  const tcRect = await page.evaluate(() => {
+    const p = document.querySelector('.tc-panel')?.getBoundingClientRect()
+    const s = document.querySelector('.tc-scrim')?.getBoundingClientRect()
+    return p && s ? { ph: p.height, pw: p.width, sh: s.height, vh: innerHeight } : null
+  })
+  check('任务中心抽屉铺满视口高度（不被顶栏裁剪）', !!tcRect && tcRect.ph >= tcRect.vh - 2 && tcRect.sh >= tcRect.vh - 2, JSON.stringify(tcRect))
 
   // 等待任务完成（最多 8 秒）
   let status = ''

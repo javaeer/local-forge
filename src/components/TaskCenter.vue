@@ -48,66 +48,70 @@ function downloadMulti(t) {
       <span v-if="activeCount" class="tc-count" data-testid="task-center-count">{{ activeCount }}</span>
     </button>
 
-    <transition name="tc">
-      <div v-if="open" class="tc-scrim" @click.self="close">
-        <aside class="tc-panel" role="dialog" :aria-label="T('taskCenter.title')">
-          <header class="tc-head">
-            <h2><i class="bi bi-list-task"></i> {{ T('taskCenter.title') }}</h2>
-            <button class="tc-x" type="button" @click="close" :aria-label="T('app.keyClose')"><i class="bi bi-x-lg"></i></button>
-          </header>
-          <p class="tc-note"><i class="bi bi-shield-lock"></i> {{ T('taskCenter.sessionOnly') }}</p>
+    <!-- 抽屉必须 Teleport 到 body：顶栏有 backdrop-filter，会为 fixed 后代创建包含块，
+         抽屉不逃离就会被压在 60px 高的顶栏里无法展开（任务中心积压在头部）。 -->
+    <Teleport to="body">
+      <transition name="tc">
+        <div v-if="open" class="tc-scrim" @click.self="close">
+          <aside class="tc-panel" role="dialog" :aria-label="T('taskCenter.title')">
+            <header class="tc-head">
+              <h2><i class="bi bi-list-task"></i> {{ T('taskCenter.title') }}</h2>
+              <button class="tc-x" type="button" @click="close" :aria-label="T('app.keyClose')"><i class="bi bi-x-lg"></i></button>
+            </header>
+            <p class="tc-note"><i class="bi bi-shield-lock"></i> {{ T('taskCenter.sessionOnly') }}</p>
 
-          <div class="tc-list">
-            <div v-if="!allTasks.length" class="tc-empty" data-testid="task-center-empty">
-              <i class="bi bi-inbox"></i>
-              <span>{{ T('taskCenter.empty') }}</span>
+            <div class="tc-list">
+              <div v-if="!allTasks.length" class="tc-empty" data-testid="task-center-empty">
+                <i class="bi bi-inbox"></i>
+                <span>{{ T('taskCenter.empty') }}</span>
+              </div>
+
+              <div v-for="t in allTasks" :key="t.id" class="tc-item" :class="statusOf(t.status).cls" :data-status="t.status">
+                <div class="tc-row">
+                  <span class="tc-status"><i class="bi" :class="statusOf(t.status).icon"></i> {{ T(statusOf(t.status).key) }}</span>
+                  <span class="tc-label">{{ t.label || t.tool }}</span>
+                  <span class="tc-files">{{ fileCount(t) }} {{ T(fileCount(t) === 1 ? 'taskCenter.file' : 'taskCenter.files') }}</span>
+                </div>
+
+                <div v-if="t.status === 'running' || t.status === 'queued'" class="tc-progress">
+                  <span :style="{ width: pct(t) + '%' }"></span>
+                </div>
+                <div v-if="t.status === 'error'" class="tc-error">{{ t.error }}</div>
+
+                <div class="tc-actions">
+                  <button
+                    v-if="t.status === 'queued' || t.status === 'running'"
+                    class="tc-btn" type="button" @click="requestCancel(t.id)"
+                  >{{ T('taskCenter.cancel') }}</button>
+                  <button
+                    v-if="t.status === 'error' || t.status === 'cancelled'"
+                    class="tc-btn" type="button" @click="retry(t.id)"
+                  >{{ T('taskCenter.retry') }}</button>
+                  <button
+                    v-if="t.status === 'done' && t.result"
+                    class="tc-btn primary" type="button" data-testid="task-center-download"
+                    @click="downloadOne(t)"
+                  ><i class="bi bi-download"></i> {{ T('taskCenter.download') }} · {{ resultSize(t) }}</button>
+                  <button
+                    v-if="t.status === 'done' && t.results"
+                    class="tc-btn primary" type="button" data-testid="task-center-download-multi"
+                    @click="downloadMulti(t)"
+                  ><i class="bi bi-download"></i> {{ T('taskCenter.download') }} ({{ t.results.length }})</button>
+                  <button
+                    v-if="t.status !== 'queued' && t.status !== 'running'"
+                    class="tc-btn ghost" type="button" @click="removeTask(t.id)"
+                  >{{ T('taskCenter.remove') }}</button>
+                </div>
+              </div>
             </div>
 
-            <div v-for="t in allTasks" :key="t.id" class="tc-item" :class="statusOf(t.status).cls" :data-status="t.status">
-              <div class="tc-row">
-                <span class="tc-status"><i class="bi" :class="statusOf(t.status).icon"></i> {{ T(statusOf(t.status).key) }}</span>
-                <span class="tc-label">{{ t.label || t.tool }}</span>
-                <span class="tc-files">{{ fileCount(t) }} {{ T(fileCount(t) === 1 ? 'taskCenter.file' : 'taskCenter.files') }}</span>
-              </div>
-
-              <div v-if="t.status === 'running' || t.status === 'queued'" class="tc-progress">
-                <span :style="{ width: pct(t) + '%' }"></span>
-              </div>
-              <div v-if="t.status === 'error'" class="tc-error">{{ t.error }}</div>
-
-              <div class="tc-actions">
-                <button
-                  v-if="t.status === 'queued' || t.status === 'running'"
-                  class="tc-btn" type="button" @click="requestCancel(t.id)"
-                >{{ T('taskCenter.cancel') }}</button>
-                <button
-                  v-if="t.status === 'error' || t.status === 'cancelled'"
-                  class="tc-btn" type="button" @click="retry(t.id)"
-                >{{ T('taskCenter.retry') }}</button>
-                <button
-                  v-if="t.status === 'done' && t.result"
-                  class="tc-btn primary" type="button" data-testid="task-center-download"
-                  @click="downloadOne(t)"
-                ><i class="bi bi-download"></i> {{ T('taskCenter.download') }} · {{ resultSize(t) }}</button>
-                <button
-                  v-if="t.status === 'done' && t.results"
-                  class="tc-btn primary" type="button" data-testid="task-center-download-multi"
-                  @click="downloadMulti(t)"
-                ><i class="bi bi-download"></i> {{ T('taskCenter.download') }} ({{ t.results.length }})</button>
-                <button
-                  v-if="t.status !== 'queued' && t.status !== 'running'"
-                  class="tc-btn ghost" type="button" @click="removeTask(t.id)"
-                >{{ T('taskCenter.remove') }}</button>
-              </div>
-            </div>
-          </div>
-
-          <footer v-if="hasFinished" class="tc-foot">
-            <button class="tc-btn ghost" type="button" @click="clearDone">{{ T('taskCenter.clearDone') }}</button>
-          </footer>
-        </aside>
-      </div>
-    </transition>
+            <footer v-if="hasFinished" class="tc-foot">
+              <button class="tc-btn ghost" type="button" @click="clearDone">{{ T('taskCenter.clearDone') }}</button>
+            </footer>
+          </aside>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
