@@ -77,6 +77,7 @@ const VIEW_ROUTES = [
   { path: '/wechat-search', file: 'WechatSearch.vue' },
   { path: '/share-files', file: 'ShareFiles.vue' },
   { path: '/password-recovery', file: 'PasswordRecovery.vue' },
+  { path: '/doc-unlock', file: 'DocUnlock.vue' },
   { path: '/repair', file: 'Repair.vue' },
   { path: '/qr-code', file: 'QrCode.vue' },
   { path: '/hash', file: 'HashTool.vue' },
