@@ -55,7 +55,7 @@ try {
   check('Ctrl+Enter 触发 window.open 一次', o1.length === 1, JSON.stringify(o1))
   check('Ctrl+Enter 新标签目标为 _blank', o1.length === 1 && o1[0].target === '_blank', JSON.stringify(o1[0] || {}))
   check('Ctrl+Enter 带 noopener/noreferrer', o1.length === 1 && /noopener/.test(o1[0].features || '') && /noreferrer/.test(o1[0].features || ''), JSON.stringify(o1[0] || {}))
-  check('Ctrl+Enter 路径同源相对且与命中项一致', o1.length === 1 && o1[0].url === '#' + firstPath && !/^https?:\/\//.test(o1[0].url), `expected=#${firstPath} got=${o1[0] && o1[0].url}`)
+  check('Ctrl+Enter 路径同源相对且与命中项一致', o1.length === 1 && o1[0].url === firstPath && !/^https?:\/\//.test(o1[0].url), `expected=${firstPath} got=${o1[0] && o1[0].url}`)
   check('Ctrl+Enter 后仍在当前页（未 router.push）', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
   check('Ctrl+Enter 后面板已关闭', !(await page.evaluate(() => !!document.querySelector('.palette'))))
 
@@ -70,7 +70,7 @@ try {
   await wait(250)
   const o2 = await opens()
   check('↗ 按钮触发 window.open 一次', o2.length === 1, JSON.stringify(o2))
-  check('↗ 按钮路径正确且同源', o2.length === 1 && o2[0].url === '#' + hashPath && !/^https?:\/\//.test(o2[0].url), `expected=#${hashPath} got=${o2[0] && o2[0].url}`)
+  check('↗ 按钮路径正确且同源', o2.length === 1 && o2[0].url === hashPath && !/^https?:\/\//.test(o2[0].url), `expected=${hashPath} got=${o2[0] && o2[0].url}`)
   check('↗ 按钮 @click.stop 未让当前页跳转', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
 
   // ---------- 命令面板：普通 Enter 回归 ----------

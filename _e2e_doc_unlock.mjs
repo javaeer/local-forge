@@ -32,7 +32,7 @@ try {
   })
 
   // 走 hash 深链
-  await page.goto(new URL('/#/doc-unlock', BASE).href, { waitUntil: 'networkidle0' })
+  await page.goto(new URL('/doc-unlock', BASE).href, { waitUntil: 'networkidle0' })
   const title = await page.title()
   check('文档解锁页可加载', /LocalForge/.test(title), title)
 

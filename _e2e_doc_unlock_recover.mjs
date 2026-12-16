@@ -28,7 +28,7 @@ try {
       if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin !== ORIGIN) external.push(req.url())
     } catch { /* data/blob 忽略 */ }
   })
-  await page.goto(new URL('/#/doc-unlock', BASE).href, { waitUntil: 'domcontentloaded' })
+  await page.goto(new URL('/doc-unlock', BASE).href, { waitUntil: 'domcontentloaded' })
 
   // 浏览器内：生成弱口令加密 ZIP → detect → 真实 Worker 恢复（COMMON 词表命中）
   const result = await page.evaluate(async () => {

@@ -4,7 +4,7 @@
 // 容易在协作中产生冲突。因此新功能词条按功能拆包（i18n.dev 通用 / i18n.svg / i18n.css /
 // i18n.home.* 首页卡片按语言分文件 / i18n.views 业务视图），由本模块统一查找，未命中自动回退主 i18n，
 // 行为与 t() 完全一致。待规模稳定后再合并回 i18n.js。
-import { t, locale } from './i18n.js'
+import { t, locale, tAt } from './i18n.js'
 import { SVG_MESSAGES } from './i18n.svg.js'
 import { CSS_MESSAGES } from './i18n.css.js'
 import { HOME_ZH } from './i18n.home.zh.js'
@@ -78,4 +78,11 @@ export function tDev(key, loc, fallbackT = t, params) {
 
 export function T(key, params) {
   return tDev(key, locale.value, t, params)
+}
+
+// 按指定语言查词条：先查功能分包，未命中回退主 i18n 的 tAt（供 seo.js 构建期/运行时共用）
+export function tFor(key, loc) {
+  if (!key) return ''
+  const v = lookup(PACKS, loc, key)
+  return v != null ? v : tAt(key, loc)
 }

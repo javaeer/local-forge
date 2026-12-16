@@ -1,0 +1,7 @@
+# LocalForge · 本地工坊 —— 纯浏览器端本地文件与知识工具箱
+# 全站页面均可抓取；静态资源（/assets、内核 WASM）体积大，抓取无意义但不拦截。
+User-agent: *
+Allow: /
+
+# 站点地图（构建时由 scripts/generate-seo.mjs 生成，覆盖全部 37 个路由）
+Sitemap: https://lf.yunlou.net.cn/sitemap.xml

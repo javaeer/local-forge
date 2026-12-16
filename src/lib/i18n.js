@@ -439,6 +439,13 @@ export const t = (key, params) => {
 
 export const tr = (key, params) => computed(() => t(key, params))
 
+// 按指定语言取词条（不依赖全局 locale）：供 SEO 静态生成 / 多语言元数据使用
+export function tAt(key, loc) {
+  const get = (l) => key.split('.').reduce((o, k) => (o == null ? o : o[k]), messages[l])
+  const s = get(loc) != null ? get(loc) : get('zh-CN')
+  return s == null ? key : s
+}
+
 export function setLocale(loc) {
   if (!messages[loc]) return
   locale.value = loc

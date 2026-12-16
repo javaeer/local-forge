@@ -5,6 +5,7 @@ import { bootstrapTheme } from './lib/theme.js'
 import { initCorePreference } from './lib/media.js'
 import { setRunner, installDispatcher } from './lib/task-dispatcher.js'
 import { run as taskRun } from './lib/task-runner.js'
+import { removeSeoShell } from './lib/seo.js'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 import './styles/main.css'
 
@@ -20,3 +21,6 @@ setRunner(taskRun)
 installDispatcher()
 
 createApp(App).use(router).mount('#app')
+
+// 构建期写入的静态 SEO 外壳（供无 JS 爬虫读取）在 Vue 挂载后移除，避免重复内容
+removeSeoShell()

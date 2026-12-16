@@ -30,10 +30,11 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-seo.mjs",
     "preview": "vite preview",
     "prebuild": "node scripts/fetch-wasm.mjs && node scripts/fetch-dict.mjs --if-missing && node scripts/fetch-classics.mjs --if-missing && node scripts/fetch-citunes.mjs --if-missing && node scripts/fetch-poems.mjs --if-missing && node scripts/fetch-tcmchants.mjs --if-missing && node scripts/fetch-bencao.mjs --if-missing && node scripts/fetch-tcmbooks.mjs --if-missing",
     "predev": "node scripts/fetch-wasm.mjs && node scripts/fetch-dict.mjs --if-missing && node scripts/fetch-classics.mjs --if-missing && node scripts/fetch-citunes.mjs --if-missing && node scripts/fetch-poems.mjs --if-missing && node scripts/fetch-tcmchants.mjs --if-missing && node scripts/fetch-bencao.mjs --if-missing && node scripts/fetch-tcmbooks.mjs --if-missing",
+    "check:seo": "node scripts/generate-seo.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "test": "node tests/run.mjs",

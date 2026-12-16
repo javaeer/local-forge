@@ -1,23 +1,19 @@
 import { watch } from 'vue'
 
-// hash 路由兼容层：历史深链 /xxx 自动转为 /#/xxx。
-// 作用：老书签、外部链接、以及 e2e 里 page.goto(BASE+'tool') 这类无 hash 深链，
-// 在带 SPA fallback 的主机（vite preview / Netlify 等）上仍能正确落到对应工具，
-// 而不是匹配到首页。纯前端处理，无需服务端参与。
-// 注意：若服务端对 /xxx 直接 404（如本项目的 nginx），此层救不了——那是切 hash 的根本原因，
-// 新标签统一走 /#/xxx 后服务端只收到 /，从源头规避。
-// 注意：createWebHashHistory 创建时会把空 hash 规范化成 '#/'，故 '#/' 也要当作「无有效 hash 路由」。
-// 只要 pathname 非根，且 hash 为空或 '#/'，就把历史深链规范成 /#/path 交给 router。
-// 必须在 createRouter 之前执行，否则 router 已锁定初始路由为 '/'，后续 replaceState 不会被识别。
-if (typeof window !== 'undefined' && window.location.pathname !== '/' && (!window.location.hash || window.location.hash === '#/')) {
-  const target = window.location.pathname + window.location.search
-  window.history.replaceState(null, '', '/#' + target)
+// 旧 hash 深链兼容：/#/zip-compress → /zip-compress。
+// SEO 需要每个工具拥有独立 URL（hash 片段不会被搜索引擎当作独立页面收录），
+// 因此全站改用 history 路由；旧书签、外部链接里的 #/ 形式在这里一次性纠正。
+// 必须在 createRouter 之前执行，否则 router 已按旧地址初始化。
+if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
+  const legacy = window.location.hash.slice(1)
+  window.history.replaceState(null, '', legacy || '/')
 }
 
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { getByRoute } from '../lib/tool-registry.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
+import { applySeo, buildSeoMeta } from '../lib/seo.js'
 
 // 路由级懒加载：各视图改为动态 import，首屏只加载 Home，
 // ffmpeg / OCR 等重量视图在用户真正进入时才按需拉取，显著降低首屏 JS 体积。
@@ -113,27 +109,25 @@ const routes = Object.entries(fileToPath).map(([file, path]) => ({
   meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '' },
 }))
 
-// 页面标题按「当前语言」实时生成：LocalForge · <本地化标题>
+// 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）
 export function pageTitle(routeLike) {
-  const n = navOf((routeLike && routeLike.path) || '/')
-  const label = n.titleKey ? T(n.titleKey) : (n.title || '')
-  return label ? `LocalForge · ${label}` : 'LocalForge'
+  return buildSeoMeta((routeLike && routeLike.path) || '/', locale.value).title
 }
 
 const router = createRouter({
-  history: createWebHashHistory('/'),
+  history: createWebHistory('/'),
   routes,
   scrollBehavior: () => ({ top: 0 }),
 })
 
-// 同步页面标题（导航时按当前语言渲染）
+// 每次导航同步标题 / 描述 / 关键词 / canonical / Open Graph / JSON-LD
 router.afterEach((to) => {
-  document.title = pageTitle(to)
+  applySeo(to.path)
 })
 
-// SPA 内切换语言不会触发导航，这里补一次标题同步（afterEach 只在路由变化时跑）
+// SPA 内切换语言不会触发导航，这里补一次元数据同步（afterEach 只在路由变化时跑）
 watch(locale, () => {
-  document.title = pageTitle(router.currentRoute.value)
+  applySeo(router.currentRoute.value.path)
 })
 
 export default router
