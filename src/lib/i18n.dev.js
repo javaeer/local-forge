@@ -29,33 +29,34 @@ import { TASKCENTER_MESSAGES } from './i18n.taskcenter.js'
 import { DOCUNLOCK_MESSAGES } from './i18n.docunlock.js'
 import { GRAMMAR_MESSAGES } from './i18n.grammar.js'
 import { ZH_GRAMMAR_MESSAGES } from './i18n.zh-grammar.js'
+import { GUWEN_MESSAGES } from './i18n.guwen.js'
 
 // 通用词条：导航项与分组名
 export const DEV_MESSAGES = {
   'zh-CN': {
-    nav: { svgTool: 'SVG 工具箱', svgToolShort: 'SVG', wechatSearch: '公众号文章检索', wechatSearchShort: '检索', cssReference: 'CSS 速查表', cssReferenceShort: 'CSS', dict: '离线词典', dictShort: '词典', mediaFetch: '媒体获取', mediaFetchShort: '获取', grammarWorkbench: '英语语法工作台', grammarWorkbenchShort: '语法', zhGrammarWorkbench: '汉语语法工作台', zhGrammarWorkbenchShort: '汉语语法',},
+    nav: { svgTool: 'SVG 工具箱', svgToolShort: 'SVG', wechatSearch: '公众号文章检索', wechatSearchShort: '检索', cssReference: 'CSS 速查表', cssReferenceShort: 'CSS', dict: '离线词典', dictShort: '词典', mediaFetch: '媒体获取', mediaFetchShort: '获取', grammarWorkbench: '英语语法工作台', grammarWorkbenchShort: '语法', zhGrammarWorkbench: '汉语语法工作台', zhGrammarWorkbenchShort: '汉语语法', guwenWorkbench: '古汉语工作台', guwenWorkbenchShort: '古汉语',},
     group: { dev: '开发者工序', lookup: '知识矿藏' },
   },
   en: {
-    nav: { svgTool: 'SVG Toolkit', svgToolShort: 'SVG', wechatSearch: 'WeChat Article Search', wechatSearchShort: 'Search', cssReference: 'CSS Reference', cssReferenceShort: 'CSS', dict: 'Offline Dictionary', dictShort: 'Dictionary', mediaFetch: 'Media Fetch', mediaFetchShort: 'Fetch', grammarWorkbench: 'English Grammar Workbench', grammarWorkbenchShort: 'Grammar', zhGrammarWorkbench: 'Chinese Grammar Workbench', zhGrammarWorkbenchShort: 'Chinese Grammar',},
+    nav: { svgTool: 'SVG Toolkit', svgToolShort: 'SVG', wechatSearch: 'WeChat Article Search', wechatSearchShort: 'Search', cssReference: 'CSS Reference', cssReferenceShort: 'CSS', dict: 'Offline Dictionary', dictShort: 'Dictionary', mediaFetch: 'Media Fetch', mediaFetchShort: 'Fetch', grammarWorkbench: 'English Grammar Workbench', grammarWorkbenchShort: 'Grammar', zhGrammarWorkbench: 'Chinese Grammar Workbench', zhGrammarWorkbenchShort: 'Chinese Grammar', guwenWorkbench: 'Classical Chinese Workbench', guwenWorkbenchShort: 'Classical Chinese',},
     group: { dev: 'Developer Workshop', lookup: 'Knowledge Vault' },
   },
   'ja-JP': {
-    nav: { svgTool: 'SVG ツール', svgToolShort: 'SVG', wechatSearch: '微信公衆号の記事検索', wechatSearchShort: '検索', cssReference: 'CSS リファレンス', cssReferenceShort: 'CSS', dict: 'オフライン辞書', dictShort: '辞書', mediaFetch: 'メディア取得', mediaFetchShort: '取得', grammarWorkbench: '英語文法ワークベンチ', grammarWorkbenchShort: '文法', zhGrammarWorkbench: '中国語文法ワークベンチ', zhGrammarWorkbenchShort: '中国語文法',},
+    nav: { svgTool: 'SVG ツール', svgToolShort: 'SVG', wechatSearch: '微信公衆号の記事検索', wechatSearchShort: '検索', cssReference: 'CSS リファレンス', cssReferenceShort: 'CSS', dict: 'オフライン辞書', dictShort: '辞書', mediaFetch: 'メディア取得', mediaFetchShort: '取得', grammarWorkbench: '英語文法ワークベンチ', grammarWorkbenchShort: '文法', zhGrammarWorkbench: '中国語文法ワークベンチ', zhGrammarWorkbenchShort: '中国語文法', guwenWorkbench: '古典中国語ワークベンチ', guwenWorkbenchShort: '古典中国語',},
     group: { dev: '開発者工程', lookup: '知識の鉱脈' },
   },
   'ko-KR': {
-    nav: { svgTool: 'SVG 도구', svgToolShort: 'SVG', wechatSearch: '위챗 공중호 글 검색', wechatSearchShort: '검색', cssReference: 'CSS 참조', cssReferenceShort: 'CSS', dict: '오프라인 사전', dictShort: '사전', mediaFetch: '미디어 가져오기', mediaFetchShort: '가져오기', grammarWorkbench: '영어 문법 워크벤치', grammarWorkbenchShort: '문법', zhGrammarWorkbench: '중국어 문법 워크벤치', zhGrammarWorkbenchShort: '중국어 문법',},
+    nav: { svgTool: 'SVG 도구', svgToolShort: 'SVG', wechatSearch: '위챗 공중호 글 검색', wechatSearchShort: '검색', cssReference: 'CSS 참조', cssReferenceShort: 'CSS', dict: '오프라인 사전', dictShort: '사전', mediaFetch: '미디어 가져오기', mediaFetchShort: '가져오기', grammarWorkbench: '영어 문법 워크벤치', grammarWorkbenchShort: '문법', zhGrammarWorkbench: '중국어 문법 워크벤치', zhGrammarWorkbenchShort: '중국어 문법', guwenWorkbench: '고전 중국어 워크벤치', guwenWorkbenchShort: '고전 중국어',},
     group: { dev: '개발자 공정', lookup: '지식 광맥' },
   },
   'es-ES': {
-    nav: { svgTool: 'Herramientas SVG', svgToolShort: 'SVG', wechatSearch: 'Búsqueda de artículos de WeChat', wechatSearchShort: 'Buscar', cssReference: 'Referencia CSS', cssReferenceShort: 'CSS', dict: 'Diccionario sin conexión', dictShort: 'Diccionario', mediaFetch: 'Obtener medios', mediaFetchShort: 'Obtener', grammarWorkbench: 'Taller de Gramática Inglesa', grammarWorkbenchShort: 'Gramática', zhGrammarWorkbench: 'Taller de Gramática China', zhGrammarWorkbenchShort: 'Gramática china',},
+    nav: { svgTool: 'Herramientas SVG', svgToolShort: 'SVG', wechatSearch: 'Búsqueda de artículos de WeChat', wechatSearchShort: 'Buscar', cssReference: 'Referencia CSS', cssReferenceShort: 'CSS', dict: 'Diccionario sin conexión', dictShort: 'Diccionario', mediaFetch: 'Obtener medios', mediaFetchShort: 'Obtener', grammarWorkbench: 'Taller de Gramática Inglesa', grammarWorkbenchShort: 'Gramática', zhGrammarWorkbench: 'Taller de Gramática China', zhGrammarWorkbenchShort: 'Gramática china', guwenWorkbench: 'Taller de Chino Clásico', guwenWorkbenchShort: 'Chino clásico',},
     group: { dev: 'Taller de desarrollo', lookup: 'Veta de conocimiento' },
   },
 }
 
 // 查找顺序：通用 → SVG → CSS → 古典文学 → 中医 → 任务入口 → 首页卡片（按语言）→ 视图（按语言）→ 主 i18n
-const PACKS = [DEV_MESSAGES, SVG_MESSAGES, CSS_MESSAGES, CLASSICS_MESSAGES, TCM_MESSAGES, BENCAO_MESSAGES, TCMBOOKS_MESSAGES, TASKS_MESSAGES, HOME_ZH, HOME_EN, HOME_JA, HOME_KO, HOME_ES, VIEW_MESSAGES, UI_QR_MESSAGES, UI_B_MESSAGES, UI_C_MESSAGES, UI_D_MESSAGES, UI_DOC_MESSAGES, PRO_PROMO_MESSAGES, VIDEO_PRIVACY_MESSAGES, TASKCENTER_MESSAGES, DOCUNLOCK_MESSAGES, GRAMMAR_MESSAGES, ZH_GRAMMAR_MESSAGES]
+const PACKS = [DEV_MESSAGES, SVG_MESSAGES, CSS_MESSAGES, CLASSICS_MESSAGES, TCM_MESSAGES, BENCAO_MESSAGES, TCMBOOKS_MESSAGES, TASKS_MESSAGES, HOME_ZH, HOME_EN, HOME_JA, HOME_KO, HOME_ES, VIEW_MESSAGES, UI_QR_MESSAGES, UI_B_MESSAGES, UI_C_MESSAGES, UI_D_MESSAGES, UI_DOC_MESSAGES, PRO_PROMO_MESSAGES, VIDEO_PRIVACY_MESSAGES, TASKCENTER_MESSAGES, DOCUNLOCK_MESSAGES, GRAMMAR_MESSAGES, ZH_GRAMMAR_MESSAGES, GUWEN_MESSAGES]
 
 function lookup(packs, loc, key) {
   for (const pack of packs) {

@@ -90,6 +90,7 @@ const VIEW_ROUTES = [
   { path: '/dictionary', file: 'Dictionary.vue' },
   { path: '/grammar-workbench', file: 'GrammarWorkbench.vue' },
   { path: '/zh-grammar-workbench', file: 'ChineseGrammarWorkbench.vue' },
+  { path: '/classical-chinese-workbench', file: 'ClassicalChineseWorkbench.vue' },
   { path: '/poem-meter', file: 'PoemMeter.vue' },
   { path: '/ci-meter', file: 'CiMeter.vue' },
   { path: '/classics', file: 'Classics.vue' },

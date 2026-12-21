@@ -32,6 +32,7 @@ export async function runAllSelfTests() {
     { id: 'cssref', load: () => import('./cssref.selftest.js'), fn: 'selfTest' },
     { id: 'english-verbs', load: () => import('./english-verbs.js'), fn: 'selfTest' },
     { id: 'zh-grammar', load: () => import('./zh-grammar.js'), fn: 'selfTest' },
+    { id: 'guwen', load: () => import('./guwen.js'), fn: 'selfTest' },
   ]
   const results = []
   for (const m of modules) {

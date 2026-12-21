@@ -113,6 +113,7 @@ export const TOOLS = [
       { to: '/dictionary', icon: 'bi-book', titleKey: 'home.t.dict', descKey: 'home.d.dict', title: '离线词典', desc: 'CC-CEDICT 汉英词库在浏览器内建索引，汉字/拼音/首字母/释义检索，纯本地' },
       { to: '/grammar-workbench', icon: 'bi-journal-code', titleKey: 'home.t.grammarWorkbench', descKey: 'home.d.grammarWorkbench', title: '英语语法工作台', desc: '16 时态矩阵 + 五层讲解 + 39 术语 + 30 句型 + 变位生成器，五个工位覆盖完整英语学习链，纯本地' },
       { to: '/zh-grammar-workbench', icon: 'bi-type', titleKey: 'home.t.zhGrammarWorkbench', descKey: 'home.d.zhGrammarWorkbench', title: '汉语语法工作台', desc: '12 词类 + 10 短语 + 500 词词性速查 + 句子成分与句式 + 复句关联词 + 36 病句 + 17 标点 + 闯关测验，五个工位，纯本地' },
+      { to: '/classical-chinese-workbench', icon: 'bi-brush', titleKey: 'home.t.guwenWorkbench', descKey: 'home.d.guwenWorkbench', title: '古汉语工作台', desc: '18 虚词 + 20 多义实词 + 18 通假 + 7 类活用 + 7 类句式 + 断句翻译 + 30 条名句与文化常识 + 32 题测验，五个工位，纯本地' },
       { to: '/poem-meter', icon: 'bi-rulers', titleKey: 'home.t.poemMeter', descKey: 'home.d.poemMeter', title: '近体诗格律', desc: '按平水韵 106 韵部逐字校勘平仄、粘对与押韵，指出出律、孤平、三平调' },
       { to: '/ci-meter', icon: 'bi-music-note-list', titleKey: 'home.t.ciMeter', descKey: 'home.d.ciMeter', title: '词牌格律', desc: '按钦定词谱 818 词牌 2475 体逐字校勘，词林正韵 19 部判韵，附带填词助手' },
       { to: '/classics', icon: 'bi-journal-bookmark', titleKey: 'home.t.classics', descKey: 'home.d.classics', title: '诗文精选', desc: '唐诗三百首、宋词三百首、古文观止共 868 篇，本地检索阅读，可导出竖排卡片' },
