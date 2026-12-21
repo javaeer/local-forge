@@ -159,7 +159,7 @@ export function parseTsv(text, { max = 0 } = {}) {
 // ECDICT（skywind3000/ECDICT，MIT）：英汉 + 英英双解大词库（约 77 万词条）。
 // CSV 带引号字段，必须按引号状态逐字符解析。
 // 列序：word,phonetic,definition,translation,pos,collins,oxford,tag,bnc,frq,exchange,detail,audio
-// 我们只取 word / phonetic / definition / translation 四列，其余不进内存。
+// word / phonetic / definition / translation 入内存；exchange（第 11 列）供词形增强保留，其余不进内存。
 // 字段内的行分隔符是字面 `\n`（反斜杠 + n）而非真换行，两种都接受。
 const ECDICT_LINE = /\r?\n|\\n/
 
@@ -189,7 +189,7 @@ export function parseEcdict(text, { max = 0 } = {}) {
       // 词频（COCA 优先，缺失时退 BNC）：排名越小越常用，0/缺失表示未收录。
       // 只用于同分时排序——查「无所不在」时 ubiquitous 应压过 immanence 这类低频词。
       const f = Number(row[9]) || Number(row[8]) || 0
-      out.push({ t: word, s: word, p: (row[1] || '').trim(), d, f })
+      out.push({ t: word, s: word, p: (row[1] || '').trim(), d, f, ex: (row[10] || '').trim() })
       if (max && out.length >= max) return true
     }
     row.length = 0
@@ -216,6 +216,28 @@ export function parseEcdict(text, { max = 0 } = {}) {
     cur.push(c)
   }
   if (cur.length || row.length) flushRow()
+  return out
+}
+
+// ECDICT exchange 字段 → 统一词形对象。
+// 原始格式（斜杠分隔的 key:value）：p:went/d:gone/i:going/3:goes/s:went
+//   p=过去式 d=过去分词 i=现在分词 3=三单 s=过去式(简写) r=比较级 j=最高级
+// 返回 { past, pp, ing, s3, ... }；语义与 english-verbs.js 的词形命名对齐。
+export function parseExchange(ex) {
+  const out = {}
+  if (!ex) return out
+  for (const seg of String(ex).split('/')) {
+    const i = seg.indexOf(':')
+    if (i < 0) continue
+    const k = seg.slice(0, i).trim()
+    const v = seg.slice(i + 1).trim()
+    if (!v) continue
+    if (k === 'p' || k === 's') out.past = v.split('|')[0]
+    else if (k === 'd') out.pp = v.split('|')[0]
+    else if (k === 'i') out.ing = v.split('|')[0]
+    else if (k === '3') out.s3 = v.split('|')[0]
+    else out[k] = v
+  }
   return out
 }
 
@@ -778,6 +800,21 @@ export async function selfTest() {
       throw new Error('单词判定错误')
     }
     return 'bicycle → 3 个读音 · green tea 不走音标'
+  })
+
+  await T('exchange', 'ECDICT exchange 词形解析', async () => {
+    const ecsv = 'word,phonetic,definition,translation,pos,collins,oxford,tag,bnc,frq,exchange,detail,audio\n' +
+      'write,/raɪt,write,写,v,,,,,,p:wrote/d:written/i:writing/3:writes,,\n' +
+      'go,/ɡoʊ,go,去,v,,,,,,p:went/d:gone/i:going/3:goes,,\n'
+    const list = parseEcdict(ecsv)
+    if (list.length !== 2 || !list[0].ex) throw new Error('exchange 字段未保留')
+    const w = parseExchange(list[0].ex)
+    if (w.past !== 'wrote' || w.pp !== 'written' || w.ing !== 'writing' || w.s3 !== 'writes') {
+      throw new Error('write 词形解析错误：' + JSON.stringify(w))
+    }
+    const g = parseExchange(list[1].ex)
+    if (g.past !== 'went' || g.pp !== 'gone') throw new Error('go 词形解析错误')
+    return 'write→wrote/written · go→went/gone'
   })
 
   return { module: '离线词典', items }

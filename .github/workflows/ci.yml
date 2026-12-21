@@ -41,6 +41,10 @@ jobs:
       - name: Consistency guardrails
         run: node scripts/check-consistency.mjs
 
+      # 页面规范护栏：新 view 不得写 data-theme/#hex、头部须含 page-title/sub（历史页白名单豁免）。
+      - name: View style guardrails
+        run: node scripts/check-view-style.mjs
+
       - name: Build
         run: pnpm build
 

@@ -88,6 +88,7 @@ const VIEW_ROUTES = [
   { path: '/svg-tool', file: 'SvgTool.vue' },
   { path: '/css-reference', file: 'CssReference.vue' },
   { path: '/dictionary', file: 'Dictionary.vue' },
+  { path: '/grammar-workbench', file: 'GrammarWorkbench.vue' },
   { path: '/poem-meter', file: 'PoemMeter.vue' },
   { path: '/ci-meter', file: 'CiMeter.vue' },
   { path: '/classics', file: 'Classics.vue' },

@@ -36,6 +36,7 @@
     "predev": "node scripts/fetch-wasm.mjs && node scripts/fetch-dict.mjs --if-missing && node scripts/fetch-classics.mjs --if-missing && node scripts/fetch-citunes.mjs --if-missing && node scripts/fetch-poems.mjs --if-missing && node scripts/fetch-tcmchants.mjs --if-missing && node scripts/fetch-bencao.mjs --if-missing && node scripts/fetch-tcmbooks.mjs --if-missing",
     "check:seo": "node scripts/generate-seo.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
+    "check:view-style": "node scripts/check-view-style.mjs",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "test": "node tests/run.mjs",
     "test:unit": "node tests/run.mjs unit",

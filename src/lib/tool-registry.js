@@ -1,7 +1,7 @@
 // LocalForge Tool Registry —— 工具事实来源（权威层）。
 //
 // 设计原则（对应《施工图-Tool Registry渐进迁移》R1/R2）：
-//   1. 不新建第二套独立对象：以「真实路由」为工具实体（34 条），nav.js / router /
+//   1. 不新建第二套独立对象：以「真实路由」为工具实体（35 条），nav.js / router /
 //      CommandPalette / offline 面板逐步由本模块派生或校验，而不是各存一份。
 //   2. 首页 55 张卡是这些路由的 query 变体呈现（见 formats.js），卡数 > 路由数属正常；
 //      一致性由护栏断言 J 校验（每张卡的 base path 必须能在 Registry 反查到）。
@@ -12,7 +12,7 @@
 // 额外兼容字段：path（= route，供命令面板/导航直接消费）、short / shortKey（导航短名）。
 //
 // status 取值：'stable' | 'beta' | 'pro'。
-//   - 'stable' / 'beta'：开源版工具（当前 34 条均为 stable/beta）。
+//   - 'stable' / 'beta'：开源版工具（当前 35 条均为 stable/beta）。
 //   - 'pro'：为私有 Pro 版预留的标记。私有版可按同样 14 字段结构注册 Pro 工具，
 //     标记 status:'pro' 后用 isProTool() 识别；开源版不注册任何 pro 工具，
 //     功能门默认实现见 src/lib/pro-gate.js（替换该文件即可接入授权）。
@@ -37,7 +37,7 @@ export const GROUP_ZH = {
 
 const ALL_BROWSERS = ['chromium', 'firefox', 'safari', 'edge']
 
-// 34 条真实路由，每行一条（护栏 J 按行静态解析，务必保持单行且 14 字段齐全）。
+// 35 条真实路由，每行一条（护栏 J 按行静态解析，务必保持单行且 14 字段齐全）。
 // title/keywords/short 保留原 nav.js 中文值（回退与命令面板匹配用）；i18n 显示走 titleKey。
 export const RAW_TOOLS = [
   { id: 'home', route: '/', path: '/', workspace: 'common', title: '首页', titleKey: 'nav.home', descKey: '', short: '', shortKey: '', icon: 'bi-house', keywords: 'home 首页 开始', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
@@ -67,6 +67,7 @@ export const RAW_TOOLS = [
   { id: 'svg-tool', route: '/svg-tool', path: '/svg-tool', workspace: 'dev', title: 'SVG 工具箱', titleKey: 'nav.svgTool', descKey: 'home.d.svgTool', short: 'SVG', shortKey: 'nav.svgToolShort', icon: 'bi-bounding-box', keywords: 'svg 压缩 格式化 缩放 重着色 base64 优化 图标 矢量', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'css-reference', route: '/css-reference', path: '/css-reference', workspace: 'dev', title: 'CSS 速查表', titleKey: 'nav.cssReference', descKey: 'home.d.cssRef', short: 'CSS', shortKey: 'nav.cssReferenceShort', icon: 'bi-palette', keywords: 'css 速查 属性 选择器 布局 盒模型 动画 参考', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'dictionary', route: '/dictionary', path: '/dictionary', workspace: 'lookup', title: '离线词典', titleKey: 'nav.dict', descKey: 'home.d.dict', short: '词典', shortKey: 'nav.dictShort', icon: 'bi-book', keywords: '词典 字典 查词 汉字 拼音 部首 释义 dictionary cedict 离线 cc-cedict 新华 英汉', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['dict', 'dict-en'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'grammar-workbench', route: '/grammar-workbench', path: '/grammar-workbench', workspace: 'lookup', title: '英语语法工作台', titleKey: 'nav.grammarWorkbench', descKey: 'home.d.grammarWorkbench', short: '语法工作台', shortKey: 'nav.grammarWorkbenchShort', icon: 'bi-journal-code', keywords: '英语 语法 时态 术语 句型 变位 不规则动词 动词形态 文法 grammar tense conjugation english', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'poem-meter', route: '/poem-meter', path: '/poem-meter', workspace: 'lookup', title: '近体诗格律', titleKey: 'nav.poemMeter', descKey: 'home.d.poemMeter', short: '格律', shortKey: 'nav.poemMeterShort', icon: 'bi-rulers', keywords: '诗 词 格律 平仄 押韵 平水韵 韵部 绝句 律诗 唐诗 宋词 近体诗 孤平 三平调 拗救 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'ci-meter', route: '/ci-meter', path: '/ci-meter', workspace: 'lookup', title: '词牌格律', titleKey: 'nav.ciMeter', descKey: 'home.d.ciMeter', short: '词律', shortKey: 'nav.ciMeterShort', icon: 'bi-music-note-list', keywords: '词 词牌 词谱 填词 平仄 押韵 词林正韵 宋词 水调歌头 念奴娇 如梦令 钦定词谱 格律 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'classics', route: '/classics', path: '/classics', workspace: 'lookup', title: '诗文精选', titleKey: 'nav.classics', descKey: 'home.d.classics', short: '诗文', shortKey: 'nav.classicsShort', icon: 'bi-journal-bookmark', keywords: '唐诗 宋词 古文观止 唐诗三百首 宋词三百首 古诗 古文 选集 竖排 卡片 阅读 检索 名篇 静夜思 春望 岳阳楼记', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },

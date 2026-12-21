@@ -30,6 +30,7 @@ export async function runAllSelfTests() {
     // 本次合并进来的 SVG 工具箱 / CSS 速查表：selfTest 内联于各自模块
     { id: 'svgtool', load: () => import('./svgtool.js'), fn: 'selfTest' },
     { id: 'cssref', load: () => import('./cssref.selftest.js'), fn: 'selfTest' },
+    { id: 'english-verbs', load: () => import('./english-verbs.js'), fn: 'selfTest' },
   ]
   const results = []
   for (const m of modules) {
