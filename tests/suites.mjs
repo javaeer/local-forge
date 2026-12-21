@@ -32,6 +32,7 @@ export const SUITES = [
   { id: 'mediafetch', file: '_e2e_media_fetch.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '媒体获取（直链解析 · 桥接拼接 · 空输入拦截 · 合并门槛 · 首页卡片 · 零外发请求）' },
   { id: 'batch', file: '_e2e_batch.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '批处理队列' },
   { id: 'batchCrop', file: '_e2e_batch_crop.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '批量裁剪（比例预设 · 预览墙画框 · 1:1 裁剪闭环 · ZIP · 零跨域）' },
+  { id: 'batchCropManual', file: '_e2e_batch_crop_manual.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '批量裁剪手动框选（拖框→产物全红，验证手动框真实裁剪非中心）' },
   { id: 'imagepro', file: '_e2e_imagepro.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '音视频进阶（GIF/抽帧/裁剪）' },
   { id: 'offline', file: '_e2e_offline.mjs', server: 'preview', group: 'core', timeout: 300000, desc: '离线内核预缓存' },
   { id: 'videoPrivacy', file: '_e2e_video_privacy.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '视频隐私清理页（可视化选区 · L3 工作流级门控：开源版锁定且零模型请求 · 零跨域）' },
