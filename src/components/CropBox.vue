@@ -14,7 +14,7 @@ const props = defineProps({
 const emit = defineEmits(['update:rect'])
 
 const canvas = ref(null)
-const drag = ref(null) // { mode:'move'|'nw'|'ne'|'sw'|'se', startX, startY, rect0 }
+const drag = ref(null) // { mode:'move'|'nw'|'ne'|'sw'|'se'|'draw', start, rect0 }
 
 const ratioVal = () => {
   const m = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(props.ratio)
@@ -77,8 +77,15 @@ function emitRect(r) {
   if (pxWidth / pxHeight > ar) pxHeight = pxWidth / ar
   else pxWidth = pxHeight * ar
   w = Math.min(1, pxWidth / pxW); h = Math.min(1, pxHeight / pxH)
-  let x = Math.max(0, Math.min(1 - w, r.x))
-  let y = Math.max(0, Math.min(1 - h, r.y))
+  // [B] move 模式：当 rect 覆盖整图（w≈1 或 h≈1）时，1-w=0 会让 x 被钳死为 0，
+  // 整框无法移动。仅在此情形放宽钳制上限到 1（越界由 crop.js 的 manual 分支 clamp 兜底）；
+  // 框小于整图时仍用 1-w 钳制，避免预览框越界。draw 模式从零画框，左上角本就落在 0..1。
+  const relaxing = drag.value && (drag.value.mode === 'draw'
+    || (drag.value.mode === 'move' && w >= 0.999))
+  const maxX = relaxing ? 1 : 1 - w
+  const maxY = relaxing ? 1 : 1 - h
+  let x = Math.max(0, Math.min(maxX, r.x))
+  let y = Math.max(0, Math.min(maxY, r.y))
   emit('update:rect', { x, y, w, h })
 }
 
@@ -101,8 +108,9 @@ function onDown(e) {
   else if (Math.abs(p.x - x) < tol && Math.abs(p.y - (y + h)) < tol) mode = 'sw'
   else if (Math.abs(p.x - (x + w)) < tol && Math.abs(p.y - (y + h)) < tol) mode = 'se'
   else if (p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h) mode = 'move'
-  if (!mode) return
-  drag.value = { mode, start: p, rect0: { x, y, w, h } }
+  // [B] 框外空白：进入 draw 模式，从按下点拖出一个全新的框（不再直接 return）
+  if (!mode) mode = 'draw'
+  drag.value = { mode, start: p, rect0: { x, y, w, h }, canvas: canvas.value }
   e.preventDefault()
 }
 
@@ -111,7 +119,14 @@ function onMove(e) {
   const p = point(e)
   const { mode, start, rect0 } = drag.value
   const dx = p.x - start.x, dy = p.y - start.y
-  if (mode === 'move') {
+  if (mode === 'draw') {
+    // [B] 框外拖新框：以按下点为左上角，拖到当前点形成新框，交 emitRect 锁比例
+    let nx = Math.min(start.x, p.x), ny = Math.min(start.y, p.y)
+    let nw = Math.abs(dx), nh = Math.abs(dy)
+    // 拖动距离过小视为误点，忽略
+    if (nw * (canvas.value?.width || 1) < 8 && nh * (canvas.value?.height || 1) < 8) return
+    emitRect({ x: nx, y: ny, w: nw, h: nh })
+  } else if (mode === 'move') {
     emitRect({ ...rect0, x: rect0.x + dx, y: rect0.y + dy })
   } else {
     // 角点缩放：以对角为锚，改 w/h，再由 emitRect 锁定比例

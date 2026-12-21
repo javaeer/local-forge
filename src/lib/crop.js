@@ -79,6 +79,19 @@ export function computeCropRect(src, opts = {}) {
   winW = Math.max(1, Math.round(winW))
   winH = Math.max(1, Math.round(winH))
 
+  // [A] 同源比例修正：当源比例≈目标比例时最大内接窗口会占满整图（winW≈sw && winH≈sh），
+  // 导致默认裁剪框与图片边缘重合——看不见、也拖不动，用户体感"根本没法裁剪"。
+  // 这里把默认窗口按 inset 系数收一圈（默认 0.9，即四周各留 5%），仍保持精确比例并居中。
+  // 仅作用于默认框（smart/anchor）；manual 分支在下方用 opts.rect 自行求解，不受影响。
+  const inset = opts.inset != null ? opts.inset : 0.9
+  if (inset > 0 && inset < 1 && winW >= sw * 0.999 && winH >= sh * 0.999) {
+    const iw = Math.max(1, Math.round(winW * inset))
+    const ih = Math.max(1, Math.round(winH * inset))
+    // 以收窄后的宽度为准重算高度，保持 ar 精确
+    if (iw / ih > ar) { winH = Math.max(1, Math.round(iw / ar)); winW = iw }
+    else { winW = Math.max(1, Math.round(ih * ar)); winH = ih }
+  }
+
   let loc = opts.location || 'center'
   let cx = 0.5, cy = 0.5
 
@@ -336,7 +349,11 @@ export function planCrop(imageData, opts = {}) {
     }
   }
 
-  const plan = computeCropRect(imageData, { ...opts, subject, ratio })
+  // [BUGFIX] computeCropRect 期望 ratio 为「字符串」（它内部自行 parseRatio）。
+  // 早期这里误把上面 parseRatio 解析出的对象 {w,h} 传回去，导致 computeCropRect
+  // 二次解析时判为非法 → 回退 1:1 —— 所有非 1:1 比例（2:3 / 9:16 / 16:9…）实际
+  // 都按 1:1 裁剪，且带一条 ratio-invalid 警告。这里必须传原始 opts.ratio。
+  const plan = computeCropRect(imageData, { ...opts, subject, ratio: opts.ratio })
   issues.push(...plan.issues)
   return {
     rect: plan.rect,

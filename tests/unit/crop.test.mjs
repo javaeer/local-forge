@@ -51,6 +51,33 @@ test('computeCropRect：1:1 在宽图上取最大正方形，不越界', () => {
   assert.ok(p.rect.y + p.rect.h <= 200)
 })
 
+test('computeCropRect：[A] 同源比例默认框留边距，不满图', () => {
+  // 2:3 源图 + 2:3 目标：最大内接窗口本会占满整图导致看不见/拖不动框，
+  // 修正后默认框应约 90%（四周留白），且仍精确 2:3 并居中。
+  const p = computeCropRect({ width: 600, height: 900 }, { ratio: '2:3', location: 'anchor', anchor: 'center' })
+  assert.ok(p.rect.w < 600 * 0.95 && p.rect.h < 900 * 0.95, '默认框不应占满整图')
+  assert.ok(p.rect.w >= 600 * 0.85 && p.rect.h >= 900 * 0.85, '默认框应约 90%')
+  assert.ok(Math.abs(p.rect.w / p.rect.h - 2 / 3) < 0.02, '比例仍应精确 2:3')
+  // 居中
+  assert.ok(Math.abs(p.rect.x - (600 - p.rect.w) / 2) <= 1)
+  assert.ok(Math.abs(p.rect.y - (900 - p.rect.h) / 2) <= 1)
+})
+
+test('computeCropRect：[A] manual 框不受同源边距修正影响', () => {
+  const p = computeCropRect({ width: 600, height: 900 }, {
+    ratio: '2:3', location: 'manual', rect: { x: 0, y: 0, w: 0.5, h: 0.5 },
+  })
+  // 手动框归一化 0.5*600=300 宽，按 2:3 内接 → 300x450，占源图 50%
+  assert.ok(Math.abs(p.rect.w - 300) <= 1, `manual 框宽应约 300，实际 ${p.rect.w}`)
+  assert.ok(Math.abs(p.rect.h - 450) <= 1, `manual 框高应约 450，实际 ${p.rect.h}`)
+})
+
+test('computeCropRect：[A] inset=0 可关闭边距修正', () => {
+  const p = computeCropRect({ width: 600, height: 900 }, { ratio: '2:3', location: 'anchor', anchor: 'center', inset: 0 })
+  assert.equal(p.rect.w, 600)
+  assert.equal(p.rect.h, 900)
+})
+
 test('computeCropRect：9:16 在横图上取竖条，比例精确', () => {
   const p = computeCropRect({ width: 400, height: 300 }, { ratio: '9:16', location: 'anchor', anchor: 'center' })
   assert.ok(p.rect.w < p.rect.h, '竖图窗口应是竖条')
@@ -104,6 +131,21 @@ test('detectSalientRegion：能定位到浅色背景上的深色主体块', () =
   const cx = s.x + s.w / 2, cy = s.y + s.h / 2
   assert.ok(Math.abs(cx - 0.5) < 0.15, `检测中心 x 应接近 0.5，实际 ${cx}`)
   assert.ok(Math.abs(cy - 0.5) < 0.15, `检测中心 y 应接近 0.5，实际 ${cy}`)
+})
+
+test('planCrop：[BUGFIX] 非 1:1 比例不再被二次解析回退为 1:1', () => {
+  // 曾存在严重 bug：planCrop 把 parseRatio 的对象结果传给 computeCropRect，
+  // 后者期望字符串 → 判非法回退 1:1，导致所有 2:3/9:16 等比例实际都按 1:1 裁剪。
+  const src = img(300, 450)
+  for (const [ratio, expW, expH] of [['2:3', 270, 405], ['9:16', 253, 450], ['16:9', 300, 169]]) {
+    const p = planCrop(src, { ratio, location: 'anchor', anchor: 'center' })
+    assert.ok(!p.issues.some((i) => i.code === 'ratio-invalid'), `${ratio} 不应产生 ratio-invalid`)
+    assert.ok(Math.abs(p.rect.w / p.rect.h - expW / expH) < 0.03,
+      `${ratio} 比例应精确，实际 ${p.rect.w}x${p.rect.h}`)
+  }
+  // target 也应跟随 2:3（A 留边后约 270x405），绝非 300x300 正方形
+  const p = planCrop(src, { ratio: '2:3', location: 'anchor', anchor: 'center' })
+  assert.ok(p.target.h > p.target.w * 1.4, `2:3 target 应为竖框，实际 ${p.target.w}x${p.target.h}`)
 })
 
 test('planCrop：subjectHints 优先于内置检测（Pro 接缝）', () => {
