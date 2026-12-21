@@ -71,7 +71,7 @@ export const TASKS = [
     ],
     children: [
       { id: 'knowledge-meter', steps: ['/ci-meter'] },
-      { id: 'knowledge-grammar', steps: ['/grammar-workbench'] },
+      { id: 'knowledge-grammar', steps: ['/grammar-workbench', '/zh-grammar-workbench'] },
       { id: 'knowledge-tcm', steps: ['/tcmbooks'] },
       { id: 'knowledge-bencao', steps: ['/bencao'] },
     ],

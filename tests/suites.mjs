@@ -45,6 +45,7 @@ export const SUITES = [
   { id: 'taskCenter', file: '_e2e_task_center.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '后台任务中心（加入队列 · 切页不中断 · 进度/下载 · 清空 · 刷新即清空 · 五语 · 零跨域）' },
   { id: 'seo', file: '_e2e_seo.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'SEO（逐路由静态 HTML · robots/sitemap/llms · 运行时 TDK/canonical/JSON-LD · 旧 #/ 兼容）' },
   { id: 'grammarWorkbench', file: '_e2e_grammar_workbench.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '英语语法工作台（五工位 · 16 时态矩阵五层讲解 · 变位/反查 · 术语/句型/测验 · 首页 1 卡 · SEO · 移动端 375px · 零跨域）' },
+  { id: 'zhGrammarWorkbench', file: '_e2e_zh_grammar_workbench.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '汉语语法工作台（五工位 · 词类/短语/量词查词 · 成分标注与缩句 · 关联词配对 · 病句与扫描器 · 标点/测验 · 首页 1 卡 · SEO · 移动端）' },
 
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },
