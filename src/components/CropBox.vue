@@ -25,6 +25,12 @@ const displayH = () => {
   return Math.round(props.displayW * props.imageData.height / props.imageData.width)
 }
 
+function cssVar(name, fallback) {
+  try {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+  } catch { return fallback }
+}
+
 function draw() {
   const c = canvas.value
   if (!c || !props.imageData) return
@@ -45,8 +51,9 @@ function draw() {
   ctx.fillRect(0, ry + rh, W, H - ry - rh)
   ctx.fillRect(0, ry, rx, rh)
   ctx.fillRect(rx + rw, ry, W - rx - rw, rh)
+  const accent = cssVar('--accent', 'rgb(180, 85, 31)')
   // 裁剪框
-  ctx.strokeStyle = '#38bdf8'
+  ctx.strokeStyle = accent
   ctx.lineWidth = 2
   ctx.strokeRect(rx, ry, rw, rh)
   // 三分线
@@ -57,7 +64,7 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(rx, ry + (rh * i) / 3); ctx.lineTo(rx + rw, ry + (rh * i) / 3); ctx.stroke()
   }
   if (!props.readonly) {
-    ctx.fillStyle = '#38bdf8'
+    ctx.fillStyle = accent
     const hs = 7
     for (const [hx, hy] of [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]]) {
       ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs)
@@ -189,5 +196,5 @@ onMounted(draw)
   max-width: 100%;
 }
 .crop-box:not(.readonly) { cursor: crosshair; }
-.crop-box:focus-visible { outline: 2px solid var(--accent, #38bdf8); outline-offset: 2px; }
+.crop-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

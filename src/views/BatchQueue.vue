@@ -366,10 +366,10 @@ watch(opId, (v) => {
 .qname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qsize { color: var(--faint); font-size: 12px; flex: none; font-variant-numeric: tabular-nums; }
 .qstate { color: var(--muted); font-size: 12px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qitem.error .qstate { color: #fca5a5; }
+.qitem.error .qstate { color: var(--danger); }
 .qbar { width: 70px; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; flex: none; }
 .qbar i { display: block; height: 100%; background: var(--grad); }
-.qwarn { color: var(--warn, #fbbf24); flex: none; font-size: 13px; }
+.qwarn { color: var(--warn); flex: none; font-size: 13px; }
 .btn.sm { padding: 5px 9px; }
 .actions { margin-top: 14px; }
 /* 裁剪参数 */
@@ -379,19 +379,19 @@ watch(opId, (v) => {
   border: 1px solid var(--line, rgba(120,150,200,.24));
   background: var(--panel-2, rgba(28,37,60,.55));
 }
-.anchor-cell.on { border-color: var(--accent, #38bdf8); background: var(--accent, #38bdf8); }
-.target-size { display: inline-flex; align-items: center; gap: 5px; color: var(--muted, #93a2bd); }
+.anchor-cell.on { border-color: var(--accent); background: var(--accent); }
+.target-size { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
 /* 裁剪预览墙 */
 .crop-wall { margin: 14px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.4)); }
-.crop-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--txt, #e8edf7); }
-.crop-hint { font-size: 12px; color: var(--muted, #93a2bd); margin: 6px 0; }
+.crop-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--txt); }
+.crop-hint { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .crop-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .crop-cell { position: relative; padding: 6px; border-radius: 10px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel, rgba(20,28,48,.6)); }
-.crop-cell.warn { border-color: var(--warn, #fbbf24); }
+.crop-cell.warn { border-color: var(--warn); }
 .crop-thumb { cursor: pointer; line-height: 0; border-radius: 8px; overflow: hidden; }
-.crop-thumb:hover { outline: 2px solid var(--accent, #38bdf8); outline-offset: 1px; }
-.crop-fail { width: 200px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted, #93a2bd); line-height: 1.4; text-align: center; padding: 8px; }
-.crop-cell-name { font-size: 11px; color: var(--muted, #93a2bd); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 5px; }
-.crop-tag { position: absolute; top: 10px; left: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--accent, #38bdf8); color: #fff; }
-.crop-warn { position: absolute; top: 10px; right: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--warn, #fbbf24); color: #1a1a1a; display: flex; align-items: center; gap: 3px; }
+.crop-thumb:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.crop-fail { width: 200px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); line-height: 1.4; text-align: center; padding: 8px; }
+.crop-cell-name { font-size: 11px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 5px; }
+.crop-tag { position: absolute; top: 10px; left: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.crop-warn { position: absolute; top: 10px; right: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--warn); color: var(--on-accent); display: flex; align-items: center; gap: 3px; }
 </style>
