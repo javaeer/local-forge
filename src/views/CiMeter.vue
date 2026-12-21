@@ -442,15 +442,15 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
 }
 .head h1 i {
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .sub {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.8;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   margin: 0 0 18px;
   max-width: 78ch;
 }
@@ -463,18 +463,18 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: 14px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   cursor: pointer;
 }
 .tab.active {
   background: rgba(232, 149, 74, 0.14);
   border-color: rgba(232, 149, 74, 0.4);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
   font-weight: 600;
 }
 .tune-field {
@@ -490,9 +490,9 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  font-size: 13.5px;
+  font-size: 14px;
   padding: 11px 14px;
-  border-radius: 11px;
+  border-radius: 10px;
   margin: 16px 0 12px;
 }
 .verdict.pass {
@@ -508,14 +508,14 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 }
 .verdict .muted,
 .muted {
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
 }
 .sketch-line {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
-  color: var(--muted, #93a2bd);
+  font-size: 13px;
+  color: var(--muted);
   line-height: 1.7;
 }
 .auto-tag {
@@ -524,11 +524,11 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   padding: 1px 8px;
   border-radius: 999px;
   background: rgba(232, 149, 74, 0.12);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .fmt-desc {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   line-height: 1.7;
   margin: 6px 0 0;
 }
@@ -538,20 +538,20 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   gap: 8px;
   flex-wrap: wrap;
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .rl-label {
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 .tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 8px;
-  background: var(--panel-2, rgba(28, 37, 60, 0.7));
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.16));
-  color: var(--txt, #e8edf7);
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--txt);
 }
 .tag.accent {
   border-color: rgba(232, 149, 74, 0.35);
@@ -561,15 +561,15 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 }
 .tag .part {
   font-style: normal;
-  font-size: 10.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 11px;
+  color: var(--faint);
 }
 .meter {
   margin-top: 14px;
 }
 .meter-head {
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
   margin-bottom: 8px;
 }
 .mline {
@@ -581,7 +581,7 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 .ln-no {
   flex: 0 0 22px;
   font-size: 11px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   text-align: right;
 }
 .cells {
@@ -597,24 +597,24 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   width: 30px;
   padding: 2px 0 3px;
   border-radius: 6px;
-  background: var(--panel-2, rgba(28, 37, 60, 0.5));
+  background: var(--panel-2);
   border: 1px solid transparent;
   line-height: 1.1;
 }
 .cell b {
   font-size: 15px;
   font-weight: 500;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   font-family: var(--serif, 'Noto Serif SC', serif);
 }
 .cell .spec {
-  font-size: 9.5px;
-  color: var(--faint, #7c8aa6);
+  font-size: 10px;
+  color: var(--faint);
   line-height: 1;
 }
 .cell .mk {
-  font-size: 9px;
-  color: var(--accent, #38bdf8);
+  font-size: 10px;
+  color: var(--accent);
   line-height: 1.2;
   height: 11px;
 }
@@ -652,8 +652,8 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 12px;
-  font-size: 11.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 12px;
+  color: var(--faint);
 }
 .lg {
   display: inline-flex;
@@ -663,23 +663,23 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 .lg i {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 6px;
   display: inline-block;
 }
 .lg.ok i {
   background: rgba(52, 211, 153, 0.7);
 }
 .lg.off i {
-  background: #fbbf24;
+  background: var(--warn);
 }
 .lg.err i {
-  background: #fb7185;
+  background: var(--danger);
 }
 .lg.multi i {
   background: #e8954a;
 }
 .lg.unknown i {
-  border: 1px dashed var(--line-strong, #4a5a78);
+  border: 1px dashed var(--line-strong);
 }
 .issues {
   margin-top: 18px;
@@ -687,7 +687,7 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 .issues-head {
   font-size: 13px;
   font-weight: 600;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   margin-bottom: 9px;
 }
 .issue-list {
@@ -705,23 +705,23 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   font-size: 13px;
   line-height: 1.65;
   padding: 9px 12px;
-  border-radius: 9px;
+  border-radius: 10px;
   border-left: 3px solid transparent;
 }
 .it.error {
   background: rgba(251, 113, 133, 0.09);
-  border-left-color: #fb7185;
+  border-left-color: var(--danger);
   color: #ffc4cf;
 }
 .it.warn {
   background: rgba(251, 191, 36, 0.09);
-  border-left-color: #fbbf24;
+  border-left-color: var(--warn);
   color: #f3d08a;
 }
 .it.info {
-  background: rgba(120, 150, 200, 0.08);
-  border-left-color: var(--line-strong, #4a5a78);
-  color: var(--muted, #93a2bd);
+  background: var(--line);
+  border-left-color: var(--line-strong);
+  color: var(--muted);
 }
 .it span {
   flex: 1;
@@ -735,8 +735,8 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
   margin-top: 16px;
 }
 .alt-head {
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
   margin-bottom: 8px;
 }
 .alt-list {
@@ -747,19 +747,19 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 .chip.on {
   background: rgba(232, 149, 74, 0.16);
   border-color: rgba(232, 149, 74, 0.45);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .rate {
   font-size: 13px;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   margin-left: auto;
 }
 .rate b {
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .disclaimer {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   line-height: 1.7;
   margin: 14px 0 0;
 }

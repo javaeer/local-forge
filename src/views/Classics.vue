@@ -566,25 +566,25 @@ function flash(msg) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: 14px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   cursor: pointer;
 }
 .tabs button.active {
   background: rgba(232, 149, 74, 0.14);
   border-color: rgba(232, 149, 74, 0.4);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .tabs .cnt {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 0 5px;
   border-radius: 6px;
-  background: rgba(120, 150, 200, 0.16);
-  color: var(--faint, #6b7a96);
+  background: var(--line);
+  color: var(--faint);
 }
 
 .search-row {
@@ -598,8 +598,8 @@ function flash(msg) {
   min-width: 200px;
 }
 .meta-note {
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
 }
 
 .reader {
@@ -618,22 +618,22 @@ function flash(msg) {
 }
 
 .toc {
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 8px;
   max-height: 72vh;
   overflow: auto;
-  background: rgba(120, 150, 200, 0.04);
+  background: var(--line);
 }
 .toc-hit {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   padding: 4px 8px 8px;
 }
 .toc-group-name {
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
   padding: 10px 8px 6px;
   letter-spacing: 0.04em;
 }
@@ -646,19 +646,23 @@ function flash(msg) {
   text-align: left;
   padding: 6px 9px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   font-size: 13px;
   cursor: pointer;
   line-height: 1.5;
 }
 .toc-item:hover {
-  background: rgba(120, 150, 200, 0.1);
+  background: var(--line);
+}
+@media (max-width: 600px) {
+  .toc-item { min-height: 40px; padding: 8px 10px; }
+  .tabs button { min-height: 40px; }
 }
 .toc-item.active {
   background: rgba(232, 149, 74, 0.16);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .toc-title {
   overflow: hidden;
@@ -667,34 +671,34 @@ function flash(msg) {
 }
 .toc-author {
   flex: none;
-  font-size: 11.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 12px;
+  color: var(--faint);
 }
 .toc-empty {
   padding: 20px 10px;
   font-size: 13px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 
 .piece {
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 22px 24px 16px;
-  background: rgba(120, 150, 200, 0.04);
+  background: var(--line);
   min-height: 320px;
 }
 .piece.empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   font-size: 13px;
 }
 .piece-title {
   font-family: var(--serif, 'Noto Serif SC', serif);
   font-size: 24px;
   margin: 0 0 8px;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   letter-spacing: 0.03em;
 }
 .piece-meta {
@@ -703,22 +707,22 @@ function flash(msg) {
   flex-wrap: wrap;
   align-items: baseline;
   font-size: 13px;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   margin-bottom: 16px;
 }
 .piece-meta .src {
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 .piece-meta .chars {
   margin-left: auto;
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 .piece-body {
   font-family: var(--serif, 'Noto Serif SC', serif);
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 2.1;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   padding-bottom: 14px;
 }
 .piece-body p {
@@ -734,7 +738,7 @@ function flash(msg) {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  border-top: 1px solid var(--line, rgba(120, 150, 200, 0.14));
+  border-top: 1px solid var(--line);
   padding-top: 12px;
 }
 .piece-actions .spacer {
@@ -759,8 +763,8 @@ function flash(msg) {
   width: min(560px, 100%);
   max-height: 92vh;
   overflow: auto;
-  background: var(--bg-elev, #141c2b);
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.2));
+  background: var(--bg-elev, var(--panel-solid));
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 16px;
 }
@@ -769,7 +773,7 @@ function flash(msg) {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   font-size: 14px;
 }
 .card-stage {
@@ -796,7 +800,7 @@ function flash(msg) {
 }
 .ctl-label {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   margin-right: 2px;
 }
 .chip.scheme {
@@ -804,7 +808,7 @@ function flash(msg) {
   border-style: solid;
 }
 .chip.active {
-  outline: 2px solid var(--accent, #38bdf8);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 .modal-foot {
@@ -815,7 +819,7 @@ function flash(msg) {
 .modal-hint {
   font-size: 12px;
   line-height: 1.7;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   margin: 10px 0 0;
 }
 .toast {
@@ -824,8 +828,8 @@ function flash(msg) {
   bottom: 32px;
   transform: translateX(-50%);
   background: rgba(20, 28, 43, 0.96);
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.24));
-  color: var(--txt, #e8edf7);
+  border: 1px solid var(--line);
+  color: var(--txt);
   font-size: 13px;
   padding: 9px 16px;
   border-radius: 10px;
@@ -834,19 +838,19 @@ function flash(msg) {
 mark {
   background: rgba(251, 191, 36, 0.3);
   color: inherit;
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 /* 主 tab 分隔与全量库 */
 .tab-sep {
   width: 1px;
   height: 22px;
-  background: var(--line, rgba(120, 150, 200, 0.22));
+  background: var(--line);
   margin: 0 4px;
   align-self: center;
 }
 .full-off {
-  border: 1px dashed var(--line, rgba(120, 150, 200, 0.24));
+  border: 1px dashed var(--line);
   border-radius: 14px;
   padding: 36px 24px;
   text-align: center;
@@ -855,23 +859,23 @@ mark {
 }
 .big-icon {
   font-size: 40px;
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .full-off h3 {
   margin: 12px 0 6px;
   font-size: 17px;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
 }
 .full-desc {
   font-size: 13px;
   line-height: 1.8;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   margin: 0 auto 16px;
   max-width: 44ch;
 }
 .full-foot {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   margin: 14px 0 0;
 }
 .dl-progress {
@@ -885,13 +889,13 @@ mark {
   width: 220px;
   height: 8px;
   border-radius: 6px;
-  background: rgba(120, 150, 200, 0.16);
+  background: var(--line);
   overflow: hidden;
 }
 .dl-bar i {
   display: block;
   height: 100%;
-  background: var(--accent, #38bdf8);
+  background: var(--accent);
   transition: width 0.2s;
 }
 .select {
@@ -910,12 +914,12 @@ mark {
   gap: 4px;
   text-align: left;
   padding: 11px 14px;
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.16));
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(120, 150, 200, 0.04);
-  color: var(--txt, #e8edf7);
+  background: var(--line);
+  color: var(--txt);
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .full-hit:hover {
   border-color: rgba(232, 149, 74, 0.4);
@@ -928,16 +932,16 @@ mark {
 }
 .fh-head b {
   font-family: var(--serif, 'Noto Serif SC', serif);
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .fh-author {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 .fh-snippet {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
 }
 .full-empty {
   padding: 26px 10px;
@@ -947,6 +951,6 @@ mark {
   margin-top: 4px;
 }
 .btn.danger {
-  color: #fb7185;
+  color: var(--danger);
 }
 </style>

@@ -37,7 +37,7 @@ import { T } from '../lib/i18n.dev.js'
   align-items: flex-start;
   gap: 9px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--txt);

@@ -83,7 +83,7 @@ const messages = {
       note: { lookup: '词典、格律、诗文与中医经典——都是可离线检索的本地知识原料，随时取用、不联网也能查。' },
       badge: '纯浏览器端 · 原料零外流',
       title: '你的本地工坊',
-      sub: '一座装在你浏览器里的本地工坊。文件、数据与知识都是原料，58 道工序在本地锤炼成可用成果——原料进、成品出，全程不出本机。',
+      sub: '一座装在你浏览器里的本地工坊。文件、数据与知识都是原料，{n} 道工序在本地锤炼成可用成果——原料进、成品出，全程不出本机。',
       pillLocal: '零上传 · 纯本地',
       pillThread: '多线程锻造',
       pillFormats: '200+ 归档格式',
@@ -131,6 +131,8 @@ const messages = {
       proOnly: '仅 Pro', proOnlyHint: '此内核仅 Pro 工作流可用，当前版本下载后无法使用。',
       done: '已缓存 {n} 个文件（{size}）。',
       failed: '预缓存未完成，请检查网络后重试。',
+      gPack: '压缩 / 解压', gMedia: '媒体', gDoc: '文档', gKnow: '知识', gPro: 'Pro 专属',
+      rec: '下载推荐核心（约 {size}）',
     },
   },
 
@@ -209,7 +211,7 @@ const messages = {
       note: { lookup: 'Dictionaries, verse meters, poetry and TCM classics — offline-searchable local knowledge, always at hand and usable without a network.' },
       badge: 'Runs entirely in your browser · Nothing leaves',
       title: 'Your Local Workshop',
-      sub: 'A workshop inside your browser. Files, data and knowledge are raw materials — 58 local processes forge them into usable results. Materials in, finished work out, nothing ever leaves your device.',
+      sub: 'A workshop inside your browser. Files, data and knowledge are raw materials — {n} local processes forge them into usable results. Materials in, finished work out, nothing ever leaves your device.',
       pillLocal: 'Zero upload · Fully local',
       pillThread: 'Multi-threaded forging',
       pillFormats: '200+ archive formats',
@@ -257,6 +259,8 @@ const messages = {
       proOnly: 'Pro only', proOnlyHint: 'This core works with Pro workflows only; downloading it in this edition will not enable it.',
       done: 'Cached {n} files ({size}).',
       failed: 'Precache did not finish. Check your network and retry.',
+      gPack: 'Archive', gMedia: 'Media', gDoc: 'Documents', gKnow: 'Knowledge', gPro: 'Pro only',
+      rec: 'Download recommended cores (~{size})',
     },
   },
 
@@ -289,7 +293,7 @@ const messages = {
     },
     home: {
       note: { lookup: '辞書・格律・詩文・中医古典——すべてオフライン检索できるローカル知識の原料です。ネットワークなしでもいつでも調べられます。' },
-      badge: 'ブラウザ完結 · 素材は外に出ません', title: 'あなたのローカル工房', sub: 'ブラウザの中にあるローカル工房。ファイル・データ・知識はすべて素材で、58 の工程がローカルで鍛え上げて使える成果にします。素材を入れて成品を出す、すべて端末内で完結。',
+      badge: 'ブラウザ完結 · 素材は外に出ません', title: 'あなたのローカル工房', sub: 'ブラウザの中にあるローカル工房。ファイル・データ・知識はすべて素材で、{n} の工程がローカルで鍛え上げて使える成果にします。素材を入れて成品を出す、すべて端末内で完結。',
       pillLocal: 'アップロードなし · 完全ローカル', pillThread: 'マルチスレッド鍛造', pillFormats: '200+ アーカイブ形式', pillP2p: 'P2P 直接転送',
       howtoTitle: '鍛造のはじめ方は 3 ステップ', howto1: '下から工程を選びます（例：ZIP に圧縮、画像ツール）。', howto2: '素材を投入エリアにドラッグ、または選択（アップロードされません）。', howto3: 'オプションを設定して「鍛造を開始」をクリックし、完成品をダウンロード。',
       howtoNote: 'すべてローカルで実行されます。下部の「セルフテスト」で各機能を一括検証できます。',
@@ -306,6 +310,8 @@ const messages = {
       fetch: 'ダウンロード', fetchAll: 'すべてダウンロード', cached: '準備完了', ready: 'オフライン可', clear: 'キャッシュ削除', cleared: 'コアキャッシュを削除しました。',
       proOnly: 'Pro のみ', proOnlyHint: 'このコアは Pro ワークフロー専用です。現行版ではダウンロードしても利用できません。',
       done: '{n} 個のファイルをキャッシュしました（{size}）。', failed: '事前キャッシュが完了しませんでした。ネットワークを確認して再試行してください。',
+      gPack: '圧縮 / 展開', gMedia: 'メディア', gDoc: '文書', gKnow: '知識', gPro: 'Pro 限定',
+      rec: '推奨コアをダウンロード（約 {size}）',
     },
   },
 
@@ -338,7 +344,7 @@ const messages = {
     },
     home: {
       note: { lookup: '사전·격률·시문·한의학 고전 — 모두 오프라인에서 검색할 수 있는 로컬 지식 재료입니다. 네트워크 없이도 언제든 조회할 수 있습니다.' },
-      badge: '브라우저 전용 · 재료는 밖으로 나가지 않음', title: '당신의 로컬 공방', sub: '브라우저 안에 들어 있는 로컬 공방입니다. 파일·데이터·지식은 모두 재료이고, 57개의 공정이 로컬에서 단련해 쓸 수 있는 결과로 만듭니다. 재료를 넣고 결과물을 꺼내며, 모든 일은 기기 안에서 끝납니다.',
+      badge: '브라우저 전용 · 재료는 밖으로 나가지 않음', title: '당신의 로컬 공방', sub: '브라우저 안에 들어 있는 로컬 공방입니다. 파일·데이터·지식은 모두 재료이고, {n}개의 공정이 로컬에서 단련해 쓸 수 있는 결과로 만듭니다. 재료를 넣고 결과물을 꺼내며, 모든 일은 기기 안에서 끝납니다.',
       pillLocal: '업로드 없음 · 완전 로컬', pillThread: '멀티스레드 단조', pillFormats: '200+ 아카이브 형식', pillP2p: 'P2P 직접 전송',
       howtoTitle: '단조 시작하기 3단계', howto1: '아래에서 공정을 선택합니다(예: ZIP 압축, 이미지 도구).', howto2: '재료를 투입 영역에 끌어다 놓거나 선택하세요(업로드되지 않습니다).', howto3: '옵션을 설정하고 "단조 시작"을 누른 뒤 완성품을 다운로드하세요.',
       howtoNote: '모든 작업은 로컬에서 실행됩니다. 하단의 "자체 테스트"로 각 기능을 한 번에 검증할 수 있습니다.',
@@ -355,6 +361,8 @@ const messages = {
       fetch: '다운로드', fetchAll: '전체 다운로드', cached: '준비됨', ready: '오프라인 가능', clear: '캐시 삭제', cleared: '코어 캐시를 삭제했습니다.',
       proOnly: 'Pro 전용', proOnlyHint: '이 코어는 Pro 워크플로 전용입니다. 현재 버전에서는 다운로드해도 사용할 수 없습니다.',
       done: '{n}개 파일을 캐시했습니다({size}).', failed: '사전 캐시가 완료되지 않았습니다. 네트워크를 확인 후 다시 시도하세요.',
+      gPack: '압축 / 해제', gMedia: '미디어', gDoc: '문서', gKnow: '지식', gPro: 'Pro 전용',
+      rec: '권장 코어 다운로드 (약 {size})',
     },
   },
 
@@ -387,7 +395,7 @@ const messages = {
     },
     home: {
       note: { lookup: 'Diccionarios, métrica poética, poesía y clásicos de TCM: conocimiento local que se puede buscar sin conexión, siempre a mano y sin red.' },
-      badge: 'Solo navegador · nada sale de tu equipo', title: 'Tu taller local', sub: 'Un taller dentro de tu navegador. Archivos, datos y conocimiento son la materia prima: 58 procesos locales los forjan en resultados útiles. Entra la materia, sale la pieza terminada, y nada abandona tu dispositivo.',
+      badge: 'Solo navegador · nada sale de tu equipo', title: 'Tu taller local', sub: 'Un taller dentro de tu navegador. Archivos, datos y conocimiento son la materia prima: {n} procesos locales los forjan en resultados útiles. Entra la materia, sale la pieza terminada, y nada abandona tu dispositivo.',
       pillLocal: 'Sin subidas · 100% local', pillThread: 'Forjado multihilo', pillFormats: 'Más de 200 formatos', pillP2p: 'Transferencia P2P',
       howtoTitle: '¿Listo para forjar? 3 pasos', howto1: 'Elige un proceso abajo (p. ej. "Comprimir a ZIP", "Imagen").', howto2: 'Arrastra la materia al área de carga o selecciónala (no se sube).', howto3: 'Configura las opciones, pulsa "Iniciar forjado" y descarga la pieza terminada.',
       howtoNote: 'Todo se ejecuta localmente; el "panel de autocomprobación" inferior verifica cada módulo con un clic.',
@@ -404,6 +412,8 @@ const messages = {
       fetch: 'Descargar', fetchAll: 'Descargar todo', cached: 'Listo', ready: 'Sin conexión', clear: 'Borrar caché', cleared: 'Caché de núcleos borrada.',
       proOnly: 'Solo Pro', proOnlyHint: 'Este núcleo solo funciona con flujos Pro; descargarlo en esta edición no lo habilitará.',
       done: 'Se almacenaron {n} archivos ({size}).', failed: 'La precarga no finalizó. Comprueba la red y reinténtalo.',
+      gPack: 'Compresión', gMedia: 'Medios', gDoc: 'Documentos', gKnow: 'Conocimiento', gPro: 'Solo Pro',
+      rec: 'Descargar núcleos recomendados (~{size})',
     },
   },
 }

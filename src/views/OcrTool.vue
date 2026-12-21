@@ -375,7 +375,7 @@ function sendToText() {
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #0b1220;
+  background: var(--bg);
   display: flex;
   justify-content: center;
   margin-bottom: 12px;

@@ -45,6 +45,10 @@ jobs:
       - name: View style guardrails
         run: node scripts/check-view-style.mjs
 
+      # 设计护栏：令牌对比度 / 工序数字单一来源 / 卡片唯一性 / 硬编码色只减不增。
+      - name: Design guardrails
+        run: node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs
+
       - name: Build
         run: pnpm build
 

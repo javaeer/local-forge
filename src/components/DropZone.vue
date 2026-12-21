@@ -135,11 +135,11 @@ function pickDir() { dirInputRef.value && dirInputRef.value.click() }
 
 <style scoped>
 .dropzone { cursor: pointer; user-select: none; }
-.dropzone:focus-visible { outline: 2px solid var(--accent, #38bdf8); outline-offset: 3px; }
-.dz-main { margin: 0; font-size: 14.5px; color: var(--txt, #e8edf7); }
-.dz-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted, #93a2bd); }
-.dz-sub .link { color: var(--accent, #38bdf8); font-weight: 600; }
-.dropzone.drag .dz-main { color: var(--accent, #38bdf8); }
+.dropzone:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dz-main { margin: 0; font-size: 15px; color: var(--txt); }
+.dz-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.dz-sub .link { color: var(--accent); font-weight: 600; }
+.dropzone.drag .dz-main { color: var(--accent); }
 .dz-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .dz-actions .btn { pointer-events: auto; }
 </style>

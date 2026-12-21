@@ -42,10 +42,6 @@ export const TOOLS = [
     group: '解压 / 提取', groupKey: 'home.g.extract',
     items: [
       { to: '/archive?mode=extract', icon: 'bi-archive', titleKey: 'home.t.extractMulti', descKey: 'home.d.extractMulti', title: '多格式解压', desc: 'RAR/7Z/TAR/ISO/DNG/WIM/APK/IPSW… 200+ 格式' },
-      { to: '/archive?mode=extract', icon: 'bi-file-earmark-zip', titleKey: 'home.t.extractEncrypted', descKey: 'home.d.extractEncrypted', title: '打开加密 ZIP', desc: '输入密码解密解压' },
-      { to: '/zip-extract', icon: 'bi-collection', titleKey: 'home.t.extractSplit', descKey: 'home.d.extractSplit', title: '解压分卷 ZIP', desc: '一次拖入全部分卷自动合并解压' },
-      { to: '/archive?mode=extract', icon: 'bi-phone', titleKey: 'home.t.extractApk', descKey: 'home.d.extractApk', title: '提取 APK/JAR', desc: 'Android / Java 包解包' },
-      { to: '/archive?mode=extract', icon: 'bi-apple', titleKey: 'home.t.extractDmg', descKey: 'home.d.extractDmg', title: '提取 DMG/IPSW', desc: 'macOS / iOS 镜像提取' },
     ],
   },
   {
@@ -137,6 +133,8 @@ export const TOOLS = [
 
 // 工具总数单一事实来源：由 TOOLS 实际条目数推导，不再手工维护文案里的数字。
 export const TOOL_COUNT = TOOLS.reduce((n, g) => n + g.items.length, 0)
+// 对外宣传统一称「工序数」，与卡片数同源（旧称 TOOL_COUNT 保留兼容）。
+export const PROCESS_COUNT = TOOL_COUNT
 
 // R3/R4：卡片的呈现层字段（query 变体、中文标题/描述、i18n key）保留在本文件，
 // 而 engine / status / networkPolicy / offlineLevel / resourceIds / workspace 等

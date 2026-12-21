@@ -238,15 +238,15 @@ function enqueueTask() {
 }
 .pdf-pages figure {
   margin: 0;
-  border: 1px solid var(--line, #eee);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 8px;
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 .pdf-pages figcaption {
   font-size: 12px;
-  color: #888;
+  color: var(--muted);
   text-align: center;
   margin-top: 6px;
 }

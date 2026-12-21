@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import {
   SITE_ORIGIN, buildSeoMeta, renderSeoHead, renderSeoShell, seoRoutes, normalizePath, escapeHtml,
 } from '../src/lib/seo.js'
+import { PROCESS_COUNT } from '../src/lib/formats.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -93,7 +94,7 @@ const toolLines = allRoutes
 const llms = [
   '# LocalForge · 本地工坊',
   '',
-  '> 纯浏览器端的本地文件与知识工具箱：压缩、解压、格式转换、PDF、图片、OCR、离线词典、诗词格律、中医经典等 57 道工序全部在设备本地完成，文件不上传服务器，可离线使用。',
+  `> 纯浏览器端的本地文件与知识工具箱：压缩、解压、格式转换、PDF、图片、OCR、离线词典、诗词格律、中医经典等 ${PROCESS_COUNT} 道工序全部在设备本地完成，文件不上传服务器，可离线使用。`,
   '',
   `站点地址：${SITE_ORIGIN}/`,
   `站点地图：${SITE_ORIGIN}/sitemap.xml`,

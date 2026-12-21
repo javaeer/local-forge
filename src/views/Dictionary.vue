@@ -511,7 +511,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .samples { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px;
-  font-size: 12.5px; cursor: pointer; color: var(--muted);
+  font-size: 13px; cursor: pointer; color: var(--muted);
   border: 1px solid var(--line-strong); background: var(--panel-2); transition: .15s;
 }
 .chip:hover { color: var(--accent); border-color: var(--accent); background: rgba(232,149,74,.08); }
@@ -530,10 +530,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .ipa-row { display: flex; align-items: center; gap: 10px; }
 .ipa-tag {
   font-size: 11px; padding: 1px 7px; border-radius: 999px;
-  border: 1px solid rgba(52, 211, 153, .5); color: var(--accent-2, #34d399);
+  border: 1px solid rgba(52, 211, 153, .5); color: var(--accent-2);
 }
 .ipa-val { font-family: var(--mono); font-size: 15px; color: var(--txt); letter-spacing: .3px; }
-.ipa-alt { font-size: 11.5px; color: var(--faint); cursor: help; }
+.ipa-alt { font-size: 12px; color: var(--faint); cursor: help; }
 .ipa-play {
   margin-left: auto; border: none; background: none; cursor: pointer;
   color: var(--accent); font-size: 15px; padding: 2px 6px;
@@ -548,27 +548,27 @@ onBeforeUnmount(() => clearTimeout(timer))
   border: none; background: none; cursor: pointer; padding: 2px 4px;
   color: var(--faint); font-size: 13px; line-height: 1;
 }
-.saved-del:hover { color: #f87171; }
+.saved-del:hover { color: var(--danger); }
 
 .result-bar {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  margin: 16px 2px 8px; font-size: 12.5px; color: var(--muted);
+  margin: 16px 2px 8px; font-size: 13px; color: var(--muted);
 }
 .result-bar b { color: var(--accent); }
 .mono-note { font-family: var(--mono); color: var(--faint); }
 
 /* 空结果面板：说明 + 相近词 + 下一步动作 */
 .empty-state {
-  margin: 16px 0 8px; padding: 16px 18px; border-radius: 12px;
+  margin: 16px 0 8px; padding: 16px 18px; border-radius: 10px;
   border: 1px dashed var(--line-strong); background: var(--panel-2);
 }
-.es-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--txt); }
-.es-title i { color: var(--warn, #f59e0b); }
+.es-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--txt); }
+.es-title i { color: var(--warn); }
 .es-block { margin-top: 12px; }
 .es-label { font-size: 12px; color: var(--faint); margin-bottom: 6px; }
 .es-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.es-trad { color: var(--faint); margin-left: 4px; font-size: 11.5px; }
-.es-tips { margin: 12px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.85; color: var(--muted); }
+.es-trad { color: var(--faint); margin-left: 4px; font-size: 12px; }
+.es-tips { margin: 12px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.85; color: var(--muted); }
 .es-tips a { color: var(--accent); text-decoration: none; border-bottom: 1px dashed currentColor; }
 .es-tips a:hover { border-bottom-style: solid; }
 .es-muted { font-size: 12px; color: var(--faint); }
@@ -584,15 +584,15 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 .di-word { font-size: 18px; font-weight: 700; color: var(--txt); letter-spacing: .5px; }
 .di-trad { font-size: 13px; color: var(--faint); }
-.di-py { font-family: var(--mono); font-size: 13px; color: var(--accent-2, #34d399); margin-left: 2px; }
+.di-py { font-family: var(--mono); font-size: 13px; color: var(--accent-2); margin-left: 2px; }
 .di-hit {
   margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px;
   border: 1px solid var(--line-strong); color: var(--faint);
 }
 .di-hit[data-hit="exact"] { color: var(--accent); border-color: rgba(232,149,74,.5); }
-.di-hit[data-hit="fuzzy"] { color: #fbbf24; border-color: rgba(251,191,36,.45); }
+.di-hit[data-hit="fuzzy"] { color: var(--warn); border-color: rgba(251,191,36,.45); }
 .di-caret { color: var(--faint); font-size: 12px; }
-.di-def { padding: 0 14px 11px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.di-def { padding: 0 14px 11px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .di-more { padding: 0 14px 12px; border-top: 1px dashed var(--line); }
 .di-more ol { margin: 10px 0 0; padding-left: 22px; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .di-more code { font-family: var(--mono); color: var(--accent); }

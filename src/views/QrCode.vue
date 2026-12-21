@@ -687,12 +687,12 @@ onMounted(() => {
 .sec-title {
   margin: 14px 0 10px;
   font-size: 14px;
-  color: var(--txt, #e6ebf2);
+  color: var(--txt);
   display: flex;
   align-items: center;
   gap: 7px;
 }
-.sec-title i { color: var(--accent, #38bdf8); }
+.sec-title i { color: var(--accent); }
 .type-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -704,19 +704,19 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 12px 6px;
-  border-radius: 12px;
-  border: 1px solid var(--line, rgba(120,150,200,.16));
-  background: var(--panel-2, rgba(28,37,60,.55));
-  color: var(--muted, #93a2bd);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
   cursor: pointer;
   transition: .15s;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .type-card i { font-size: 20px; }
-.type-card:hover { border-color: rgba(232,149,74,.45); color: var(--txt, #e6ebf2); }
+.type-card:hover { border-color: rgba(232,149,74,.45); color: var(--txt); }
 .type-card.active {
-  color: var(--accent, #38bdf8);
-  border-color: var(--accent, #38bdf8);
+  color: var(--accent);
+  border-color: var(--accent);
   background: rgba(232,149,74,.1);
   box-shadow: 0 0 14px rgba(232,149,74,.22);
 }
@@ -726,25 +726,25 @@ onMounted(() => {
   gap: 10px;
 }
 .form-grid .full { grid-column: 1 / -1; }
-.tip-inline { color: var(--muted, #93a2bd); font-size: 11.5px; font-weight: 400; }
+.tip-inline { color: var(--muted); font-size: 12px; font-weight: 400; }
 .payload-box {
   display: block;
   margin-top: 6px;
   padding: 8px 10px;
-  border-radius: 9px;
-  background: rgba(120,150,200,.1);
-  font-family: var(--mono, monospace);
+  border-radius: 10px;
+  background: var(--line);
+  font-family: var(--mono);
   font-size: 12px;
   word-break: break-all;
   white-space: pre-wrap;
   max-height: 92px;
   overflow: auto;
-  color: var(--txt, #e6ebf2);
+  color: var(--txt);
 }
 .opts summary {
   cursor: pointer;
-  color: var(--accent, #38bdf8);
-  font-size: 13.5px;
+  color: var(--accent);
+  font-size: 14px;
   padding: 6px 0;
 }
 .opts summary i { margin-right: 6px; }
@@ -762,20 +762,20 @@ onMounted(() => {
 .cam {
   width: 100%;
   margin-top: 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #000;
-  border: 1px solid var(--line, rgba(120,150,200,.16));
+  border: 1px solid var(--line);
 }
-.tag.live { color: var(--accent-2, #34d399); border-color: rgba(52,211,153,.45); }
+.tag.live { color: var(--accent-2); border-color: rgba(52,211,153,.45); }
 .spin-inline { display: inline-block; animation: sp2 .9s linear infinite; }
 @keyframes sp2 { to { transform: rotate(360deg); } }
-.split { border: none; border-top: 1px solid var(--line, rgba(120,150,200,.16)); margin: 18px 0; }
+.split { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
 .hit {
   margin-top: 12px;
   padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line, rgba(120,150,200,.16));
-  background: var(--panel-2, rgba(28,37,60,.5));
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
 }
 .hit-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .hit-field {
@@ -783,27 +783,27 @@ onMounted(() => {
   gap: 10px;
   font-size: 13px;
   padding: 3px 0;
-  border-bottom: 1px dashed rgba(120,150,200,.12);
+  border-bottom: 1px dashed var(--line);
 }
-.hit-field .k { flex: none; width: 84px; color: var(--muted, #93a2bd); }
-.hit-field .v { color: var(--txt, #e6ebf2); word-break: break-all; }
-.raw summary { cursor: pointer; font-size: 12.5px; color: var(--muted, #93a2bd); margin-top: 8px; }
+.hit-field .k { flex: none; width: 84px; color: var(--muted); }
+.hit-field .v { color: var(--txt); word-break: break-all; }
+.raw summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .raw pre {
   margin: 6px 0 0;
   padding: 8px;
-  border-radius: 8px;
-  background: rgba(120,150,200,.1);
-  font-size: 11.5px;
+  border-radius: 10px;
+  background: var(--line);
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;
   max-height: 120px;
   overflow: auto;
-  color: var(--txt, #e6ebf2);
+  color: var(--txt);
 }
 textarea {
   width: 100%;
   box-sizing: border-box;
-  font-family: var(--mono, monospace);
+  font-family: var(--mono);
   font-size: 13px;
 }
 </style>

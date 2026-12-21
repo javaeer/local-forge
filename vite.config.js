@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
@@ -8,8 +10,42 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'require-corp'
 }
 
+// 工序数单一来源：index.html 与 manifest 里的 %PROCESS_COUNT% 由 formats.js 派生，
+// 禁止在静态模板里手写数字（改卡片数自动同步，避免 56/57/58 三套口径漂移）。
+let processCount = 0
+const processCountPlugin = () => ({
+  name: 'lf-process-count',
+  async configResolved() {
+    try {
+      const mod = await import('./src/lib/formats.js')
+      processCount = mod.PROCESS_COUNT
+    } catch { processCount = 0 }
+  },
+  transformIndexHtml(html) {
+    return html.replaceAll('%PROCESS_COUNT%', String(processCount))
+  },
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (!req.url || !req.url.startsWith('/manifest.webmanifest')) return next()
+      try {
+        const f = path.resolve(server.config.publicDir, 'manifest.webmanifest')
+        const body = fs.readFileSync(f, 'utf8').replaceAll('%PROCESS_COUNT%', String(processCount))
+        res.setHeader('Content-Type', 'application/manifest+json')
+        res.end(body)
+      } catch { next() }
+    })
+  },
+  closeBundle() {
+    try {
+      const f = path.resolve(process.cwd(), 'dist/manifest.webmanifest')
+      const body = fs.readFileSync(f, 'utf8').replaceAll('%PROCESS_COUNT%', String(processCount))
+      fs.writeFileSync(f, body)
+    } catch { /* 非构建场景忽略 */ }
+  },
+})
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), processCountPlugin()],
   worker: { format: 'es' },
   // libarchive.js 自带 .wasm，避免被预打包破坏相对路径
   optimizeDeps: { exclude: ['libarchive.js'] },

@@ -118,6 +118,7 @@ export const VIEW_MESSAGES = {
         title: '关于 LocalForge',
         sub: '一座 100% 运行在你浏览器里的本地工坊。',
         adTop: 'About 顶部广告位',
+        diagTitle: '诊断与自检',
         whyTitle: '为什么叫「本地工坊」',
         whyBody: 'Forge 意为锻造。这里把你的文件、数据与知识都视作原料，用一道道工序在本地锤炼成可用成品——原料进、成品出，全程不出本机。首页的「知识矿藏」里，词典、诗词与中医经典也是可离线取用的原料；「离线内核」则是这座工坊的炉火，备好料，断网也能开工。',
         whatTitle: '我们做什么',
@@ -443,6 +444,7 @@ export const VIEW_MESSAGES = {
         title: 'About LocalForge',
         sub: 'A local workshop that runs 100% inside your browser.',
         adTop: 'About top ad slot',
+        diagTitle: 'Diagnostics & self-test',
         whyTitle: 'Why "Local Workshop"',
         whyBody: 'Forge means to hammer out. Here, your files, data and knowledge are raw materials, shaped into usable work by local processes — materials in, finished work out, nothing ever leaves your device. The "Knowledge Vault" on the home page holds dictionaries, poetry and TCM classics you can search offline; "Offline Cores" are the workshop furnace — stock it once and keep working without a network.',
         whatTitle: 'What we do',
@@ -744,6 +746,7 @@ export const VIEW_MESSAGES = {
       about: {
         title: 'LocalForge について', sub: '100% ブラウザ内で動作するローカル工房。',
         adTop: 'About 上部広告枠',
+        diagTitle: '診断とセルフテスト',
         whyTitle: '「ローカル工房」の由来',
         whyBody: 'Forge は鍛造の意味です。ここではファイル・データ・知識をすべて素材として扱い、工程ごとにローカルで鍛え上げて使える成果にします。素材を入れて成品を出す、すべて端末内で完結。ホームの「知識の鉱脈」にはオフラインで調べられる辞書・詩文・中医古典があり、「オフラインコア」は工房の炉火です。いったん準備すれば、ネットワークなしでも作業を始められます。',
         whatTitle: '私たちがすること',
@@ -1024,6 +1027,7 @@ export const VIEW_MESSAGES = {
       about: {
         title: 'LocalForge 소개', sub: '100% 브라우저 안에서 실행되는 로컬 공방.',
         adTop: 'About 상단 광고 영역',
+        diagTitle: '진단 및 자가 점검',
         whyTitle: '왜 "로컬 공방"인가',
         whyBody: 'Forge는 단조를 뜻합니다. 여기서는 파일·데이터·지식을 모두 재료로 보고, 공정마다 로컬에서 단련해 쓸 수 있는 결과로 만듭니다. 재료를 넣고 결과물을 꺼내며, 모든 일은 기기 안에서 끝납니다. 홈의 "지식 광맥"에는 오프라인으로 검색할 수 있는 사전·시문·한의학 고전이 있고, "오프라인 코어"는 공방의 화로입니다. 한 번 준비하면 네트워크 없이도 작업할 수 있습니다.',
         whatTitle: '우리가 하는 일',
@@ -1304,6 +1308,7 @@ export const VIEW_MESSAGES = {
       about: {
         title: 'Acerca de LocalForge', sub: 'Un taller local que funciona 100% dentro de tu navegador.',
         adTop: 'Anuncio superior de About',
+        diagTitle: 'Diagnóstico y autoprueba',
         whyTitle: '¿Por qué "Taller local"',
         whyBody: 'Forge significa forjar. Aquí, tus archivos, datos y conocimientos son la materia prima, y cada proceso los forja localmente en piezas útiles. Entra la materia, sale la pieza terminada, y nada abandona tu dispositivo. La "Veta de conocimiento" de la portada reúne diccionarios, poesía y clásicos de TCM que se pueden consultar sin conexión; los "Núcleos sin conexión" son el horno del taller: prepáralos una vez y sigue trabajando sin red.',
         whatTitle: 'Qué hacemos',

@@ -34,7 +34,7 @@ defineProps({
   align-items: center;
   gap: 9px;
   padding: 6px 16px 6px 0;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   font-size: 13px;
   flex: 0 0 auto;
 }
@@ -47,10 +47,10 @@ defineProps({
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  border: 1px solid var(--line-strong, rgba(120,150,200,.32));
-  background: var(--panel-solid, #121a2c);
-  color: var(--muted, #93a2bd);
-  font-family: var(--mono, monospace);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--muted);
+  font-family: var(--mono);
   z-index: 1;
 }
 .bar {
@@ -59,25 +59,25 @@ defineProps({
   top: 50%;
   width: 16px;
   height: 2px;
-  background: var(--line, rgba(120,150,200,.16));
+  background: var(--line);
   transform: translateY(-50%);
 }
-.step.active { color: var(--txt, #e6ebf2); }
+.step.active { color: var(--txt); }
 .step.active .dot {
-  border-color: var(--accent, #38bdf8);
-  color: var(--accent, #38bdf8);
+  border-color: var(--accent);
+  color: var(--accent);
   box-shadow: 0 0 12px rgba(232,149,74,.4);
 }
 .step.done .dot {
-  border-color: var(--accent-2, #34d399);
-  background: linear-gradient(120deg, #34d399, #22d3ee);
-  color: #04121f;
+  border-color: var(--accent-2);
+  background: linear-gradient(120deg, var(--accent-2), #22d3ee);
+  color: var(--on-accent);
 }
-.step.done .bar { background: var(--accent-2, #34d399); }
+.step.done .bar { background: var(--accent-2); }
 .step.error .dot {
-  border-color: var(--danger, #fb7185);
-  color: var(--danger, #fb7185);
+  border-color: var(--danger);
+  color: var(--danger);
 }
-.step.error { color: var(--danger, #fb7185); }
+.step.error { color: var(--danger); }
 .lbl { white-space: nowrap; }
 </style>

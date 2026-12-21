@@ -132,15 +132,15 @@ function preview() {
 </template>
 
 <style scoped>
-.lbl { display: block; font-size: 12.5px; color: var(--muted, #93a2bd); margin: 8px 0 6px; }
+.lbl { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 6px; }
 .md-input {
   width: 100%; min-height: 280px; resize: vertical; padding: 14px; border-radius: 10px;
-  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.7;
-  background: var(--panel-2, rgba(28,37,60,.55)); color: var(--txt, #e8edf7);
-  border: 1px solid var(--line, rgba(120,150,200,.16));
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7;
+  background: var(--panel-2); color: var(--txt);
+  border: 1px solid var(--line);
 }
 .md-input:focus { outline: none; border-color: rgba(232,149,74,.5); }
-.tag.warn { color: #fbbf24; border-color: rgba(251,191,36,.4); }
-.preview { width: 100%; height: 420px; margin-top: 14px; border: 1px solid var(--line, rgba(120,150,200,.16)); border-radius: 10px; background: #fff; }
+.tag.warn { color: var(--warn); border-color: rgba(251,191,36,.4); }
+.preview { width: 100%; height: 420px; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

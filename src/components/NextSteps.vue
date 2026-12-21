@@ -54,22 +54,22 @@ async function go(flow) {
 <style scoped>
 .next-steps {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
-  border: 1px dashed var(--line-strong, rgba(120,150,200,.32));
-  background: var(--panel-2, rgba(28,37,60,.4));
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+  border: 1px dashed var(--line-strong);
+  background: var(--panel-2);
 }
 .ns-label {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
-  color: var(--muted, #93a2bd); font-size: 12.5px;
+  color: var(--muted); font-size: 13px;
 }
-.ns-label i { color: var(--accent, #38bdf8); }
+.ns-label i { color: var(--accent); }
 .ns-btns { display: flex; flex-wrap: wrap; gap: 7px; }
 .ns-btn {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 12.5px;
-  border: 1px solid rgba(232,149,74,.35); color: var(--accent, #38bdf8);
-  background: var(--grad-soft, rgba(232,149,74,.1)); transition: .15s;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
+  border: 1px solid rgba(232,149,74,.35); color: var(--accent);
+  background: var(--grad-soft); transition: .15s;
 }
-.ns-btn:hover { border-color: var(--accent, #38bdf8); background: rgba(232,149,74,.18); }
+.ns-btn:hover { border-color: var(--accent); background: rgba(232,149,74,.18); }
 .ns-btn i { font-size: 15px; }
 </style>

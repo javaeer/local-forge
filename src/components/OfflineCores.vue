@@ -7,6 +7,18 @@ import { swSupported, precacheCores, coreStatus, clearCores, CORE_GROUPS_META, C
 import { proActive } from '../lib/pro-status.js'
 import { t } from '../lib/i18n.js'
 
+// 按使用场景分五组，默认收起，避免 12 张卡把首页撑到 900px+。
+const GROUP_DEFS = [
+  { id: 'pack', icon: 'bi-file-earmark-zip', labelKey: 'offline.gPack', ids: ['archive'] },
+  { id: 'media', icon: 'bi-film', labelKey: 'offline.gMedia', ids: ['media', 'media-st'] },
+  { id: 'doc', icon: 'bi-file-earmark-text', labelKey: 'offline.gDoc', ids: ['pdf', 'ocr', 'ocr-lang'] },
+  { id: 'know', icon: 'bi-journal-bookmark', labelKey: 'offline.gKnow', ids: ['dict', 'dict-en', 'classics', 'classics-full', 'tcm'] },
+  { id: 'pro', icon: 'bi-stars', labelKey: 'offline.gPro', ids: ['mediapipe'] },
+]
+
+// 推荐核心：覆盖最常用工具的离线组合（不含重型媒体与 Pro 内核）。
+const RECOMMENDED = ['archive', 'dict', 'dict-en', 'pdf', 'ocr', 'classics', 'tcm']
+
 const supported = swSupported()
 const status = ref(null)          // { groupId: { cached, total, ready } }
 const busy = ref(false)
@@ -19,38 +31,40 @@ const groups = computed(() =>
     locked: !!g.proOnly && !proActive.value,
     st: (status.value || {})[g.id] || { cached: 0, total: 0, ready: false },
   })))
-
+const byId = computed(() => Object.fromEntries(groups.value.map((g) => [g.id, g])))
+const grouped = computed(() => GROUP_DEFS.map((def) => {
+  const items = def.ids.map((id) => byId.value[id]).filter(Boolean)
+  return { ...def, items, ready: items.filter((x) => x.st.ready).length }
+}))
 const readyCount = computed(() => groups.value.filter((g) => g.st.ready).length)
 const pct = computed(() => (progress.value.total ? Math.round((progress.value.done / progress.value.total) * 100) : 0))
 const human = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB')
+const recSize = computed(() => {
+  const mb = RECOMMENDED.reduce((n, id) => n + (CORE_GROUPS_META.find((g) => g.id === id)?.mb || 0), 0)
+  return `${Math.round(mb)} MB`
+})
 
 async function refresh() {
   if (!supported) return
   status.value = await coreStatus()
 }
-async function fetchGroup(id) {
+async function fetchIds(ids) {
   if (busy.value || !supported) return
   busy.value = true
   progress.value = { done: 0, total: 0, bytes: 0 }
   note.value = ''
-  const res = await precacheCores([id], (p) => { progress.value = p })
-  await refresh()
-  busy.value = false
-  note.value = res && !res.error ? t('offline.done', { n: res.done, size: human(res.bytes || 0) }) : t('offline.failed')
-}
-async function fetchAll() {
-  if (busy.value || !supported) return
-  busy.value = true
-  progress.value = { done: 0, total: 0, bytes: 0 }
-  note.value = ''
-  // 未授权时跳过 Pro 专属组，避免免费用户白下载无法使用的内核。
-  const ids = proActive.value ? CORE_GROUP_IDS : CORE_GROUP_IDS.filter((id) =>
-    !CORE_GROUPS_META.find((g) => g.id === id)?.proOnly)
   const res = await precacheCores(ids, (p) => { progress.value = p })
   await refresh()
   busy.value = false
   note.value = res && !res.error ? t('offline.done', { n: res.done, size: human(res.bytes || 0) }) : t('offline.failed')
 }
+function fetchGroup(id) { return fetchIds([id]) }
+// 未授权时跳过 Pro 专属组，避免免费用户白下载无法使用的内核。
+function allowed(ids) {
+  return proActive.value ? ids : ids.filter((id) => !CORE_GROUPS_META.find((g) => g.id === id)?.proOnly)
+}
+function fetchRecommended() { return fetchIds(allowed(RECOMMENDED)) }
+function fetchAll() { return fetchIds(allowed(CORE_GROUP_IDS)) }
 async function wipe() {
   if (busy.value || !supported) return
   busy.value = true
@@ -77,72 +91,108 @@ onMounted(refresh)
 
     <p v-if="!supported" class="offline-warn"><i class="bi bi-exclamation-triangle"></i> {{ t('offline.unsupported') }}</p>
 
-    <div v-else class="grid">
-      <div v-for="g in groups" :key="g.id" class="card" :class="{ ready: g.st.ready, locked: g.locked }">
-        <div class="card-main">
-          <span class="name">{{ g.label }} <span v-if="g.locked" class="pro-tag">{{ t('offline.proOnly') }}</span></span>
-          <span class="size">{{ g.size }}<template v-if="g.locked"> · {{ t('offline.proOnlyHint') }}</template></span>
-        </div>
-        <span class="state" :class="{ ready: g.st.ready }">
-          <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-circle-fill' : 'bi-download')"></i>
-          <template v-if="g.locked">{{ t('offline.proOnly') }}</template>
-          <template v-else-if="g.st.ready">{{ t('offline.ready') }}</template>
-          <template v-else>{{ g.st.cached }}/{{ g.st.total }}</template>
-        </span>
-        <button class="btn ghost sm" :disabled="busy || g.st.ready || g.locked" @click="fetchGroup(g.id)">
-          <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-lg' : 'bi-cloud-download')"></i>
-          {{ g.locked ? t('offline.proOnly') : (g.st.ready ? t('offline.cached') : t('offline.fetch')) }}
+    <template v-else>
+      <div class="actions">
+        <button class="btn ghost sm rec-btn" :disabled="busy" @click="fetchRecommended">
+          <i class="bi bi-cloud-download"></i> {{ t('offline.rec', { size: recSize }) }}
+        </button>
+        <button class="btn ghost sm" :disabled="busy" @click="fetchAll">
+          <i class="bi bi-box-seam"></i> {{ t('offline.fetchAll') }}
+        </button>
+        <button class="btn ghost sm" :disabled="busy || readyCount === 0" @click="wipe">
+          <i class="bi bi-trash3"></i> {{ t('offline.clear') }}
         </button>
       </div>
-    </div>
 
-    <div v-if="busy" class="prog">
-      <div class="prog-bar"><span :style="{ width: pct + '%' }"></span></div>
-      <span class="prog-txt">{{ progress.done }}/{{ progress.total }} · {{ pct }}% · {{ human(progress.bytes || 0) }}</span>
-    </div>
+      <div class="groups">
+        <details v-for="grp in grouped" :key="grp.id" class="ogroup" :data-group="grp.id">
+          <summary>
+            <i class="bi" :class="grp.icon"></i>
+            <span class="glabel">{{ t(grp.labelKey) }}</span>
+            <span class="gcount">{{ grp.ready }}/{{ grp.items.length }}</span>
+            <i class="bi bi-chevron-down chev"></i>
+          </summary>
+          <div class="grid">
+            <div v-for="g in grp.items" :key="g.id" class="card" :class="{ ready: g.st.ready, locked: g.locked }" :title="g.locked ? t('offline.proOnlyHint') : undefined">
+              <div class="card-row1">
+                <span class="name">{{ g.label }}</span>
+                <span class="state" :class="{ ready: g.st.ready }">
+                  <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-circle-fill' : 'bi-download')"></i>
+                  <template v-if="g.locked">{{ t('offline.proOnly') }}</template>
+                  <template v-else-if="g.st.ready">{{ t('offline.ready') }}</template>
+                  <template v-else>{{ g.st.cached }}/{{ g.st.total }}</template>
+                </span>
+              </div>
+              <div class="card-row2">
+                <span class="size">{{ g.size }}</span>
+                <button class="btn ghost sm" :disabled="busy || g.st.ready || g.locked" @click="fetchGroup(g.id)">
+                  <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-lg' : 'bi-cloud-download')"></i>
+                  {{ g.locked ? t('offline.proOnly') : (g.st.ready ? t('offline.cached') : t('offline.fetch')) }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
 
-    <p v-if="note" class="note">{{ note }}</p>
+      <div v-if="busy" class="prog">
+        <div class="prog-bar"><span :style="{ width: pct + '%' }"></span></div>
+        <span class="prog-txt">{{ progress.done }}/{{ progress.total }} · {{ pct }}% · {{ human(progress.bytes || 0) }}</span>
+      </div>
 
-    <div v-if="supported" class="actions">
-      <button class="btn sm" :disabled="busy" @click="fetchAll">
-        <i class="bi bi-cloud-download"></i> {{ t('offline.fetchAll') }}
-      </button>
-      <button class="btn ghost sm" :disabled="busy || readyCount === 0" @click="wipe">
-        <i class="bi bi-trash3"></i> {{ t('offline.clear') }}
-      </button>
-    </div>
+      <p v-if="note" class="note">{{ note }}</p>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .offline-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .offline-head h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
-.offline-head h3 i { color: var(--accent, #38bdf8); }
+.offline-head h3 i { color: var(--accent); }
 .badge {
   display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 10px;
-  border-radius: 999px; border: 1px solid var(--line, rgba(120,150,200,.16)); color: var(--muted, #93a2bd);
+  border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
 }
-.badge.ok { color: var(--accent-2, #34d399); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
-.offline-desc { color: var(--muted, #93a2bd); font-size: 13px; line-height: 1.7; margin: 0 0 14px; }
-.offline-warn { color: #fbbf24; font-size: 13px; margin: 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.badge.ok { color: var(--accent-2); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+.offline-desc { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0 0 12px; }
+.offline-warn { color: var(--warn); font-size: 13px; margin: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.rec-btn { color: var(--accent-ink, #a84e1b); border-color: var(--accent); }
+.rec-btn:hover { background: var(--grad-soft); color: var(--accent-ink, #a84e1b); }
+.btn.sm { padding: 6px 11px; font-size: 13px; }
+.groups { display: flex; flex-wrap: wrap; gap: 8px; }
+.ogroup { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px; background: rgba(127,127,127,.04); }
+.ogroup[open] { flex-basis: 100%; border-radius: 10px; }
+.ogroup > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 8px 13px; font-size: 12.5px; color: var(--txt); min-height: 40px;
+}
+.ogroup > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
+.ogroup > summary::-webkit-details-marker { display: none; }
+.ogroup > summary:hover { color: var(--accent); }
+.ogroup > summary > i:first-child { color: var(--accent); }
+.glabel { font-weight: 600; }
+.gcount { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.chev { color: var(--faint); transition: transform .15s; }
+.ogroup[open] .chev { transform: rotate(180deg); }
+.ogroup[open] > summary { border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 10px 12px; align-items: stretch; }
 .card {
-  display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 11px;
-  border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.55));
+  display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel-2);
+  min-width: 0;
 }
 .card.ready { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.06); }
 .card.locked { opacity: .72; }
-.pro-tag { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; color: #fff; background: var(--grad, linear-gradient(120deg,#e8954a,#b8462e)); vertical-align: middle; }
-.card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.name { font-size: 13px; font-weight: 600; color: var(--txt, #e8edf7); }
-.size { font-size: 11.5px; color: var(--faint, #6b7a96); }
-.state { font-size: 12px; color: var(--muted, #93a2bd); display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.state.ready { color: var(--accent-2, #34d399); }
-.btn.sm { padding: 5px 10px; font-size: 12px; flex: none; }
+.card-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.card-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.name { font-size: 13px; font-weight: 600; color: var(--txt); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.size { font-size: 12px; color: var(--faint); white-space: nowrap; }
+.state { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; }
+.state.ready { color: var(--accent-2); }
 .prog { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.prog-bar { height: 6px; border-radius: 999px; background: rgba(120,150,200,.18); overflow: hidden; }
-.prog-bar span { display: block; height: 100%; background: var(--grad, linear-gradient(90deg,#38bdf8,#a78bfa)); transition: width .2s; }
-.prog-txt { font-size: 12px; color: var(--muted, #93a2bd); font-variant-numeric: tabular-nums; }
-.note { margin: 12px 0 0; font-size: 12.5px; color: var(--accent-2, #34d399); }
-.actions { display: flex; gap: 9px; margin-top: 14px; flex-wrap: wrap; }
+.prog-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.prog-bar span { display: block; height: 100%; background: var(--grad); transition: width .2s; }
+.prog-txt { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note { margin: 12px 0 0; font-size: 13px; color: var(--accent-2); }
 </style>

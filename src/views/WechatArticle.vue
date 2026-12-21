@@ -527,43 +527,43 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.lbl { display: block; font-size: 12.5px; color: var(--muted, #93a2bd); margin: 8px 0 6px; }
+.lbl { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 6px; }
 .md-input {
   width: 100%; min-height: 420px; resize: vertical; padding: 14px; border-radius: 10px;
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.7;
-  background: var(--panel-2, rgba(28,37,60,.55)); color: var(--txt, #e8edf7);
-  border: 1px solid var(--line, rgba(120,150,200,.16));
+  background: var(--panel-2); color: var(--txt);
+  border: 1px solid var(--line);
 }
 .md-input:focus { outline: none; border-color: rgba(232,149,74,.5); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
 .pane { min-width: 0; }
-.preview { width: 100%; height: 460px; border: 1px solid var(--line, rgba(120,150,200,.16)); border-radius: 10px; background: #fff; }
-.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted, #93a2bd); }
+.preview { width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
 .chk input { accent-color: #e8954a; }
 .field input[type=range] { width: 110px; vertical-align: middle; }
-.tag.warn { color: #fbbf24; border-color: rgba(251,191,36,.4); }
+.tag.warn { color: var(--warn); border-color: rgba(251,191,36,.4); }
 .toolbar-sub { margin-top: 8px; gap: 10px; }
-.sec-label { font-size: 12.5px; color: var(--muted, #93a2bd); font-weight: 600; }
-.assets, .report { margin-top: 16px; padding: 14px; border: 1px dashed var(--line, rgba(120,150,200,.28)); border-radius: 10px; }
+.sec-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.assets, .report { margin-top: 16px; padding: 14px; border: 1px dashed var(--line); border-radius: 10px; }
 .assets-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-.assets-head small { color: var(--muted, #93a2bd); font-weight: 400; }
-.hint { color: var(--muted, #93a2bd); font-size: 12px; }
-.tiny-hint { color: var(--muted, #93a2bd); font-size: 11.5px; margin: 6px 0 0; }
+.assets-head small { color: var(--muted); font-weight: 400; }
+.hint { color: var(--muted); font-size: 12px; }
+.tiny-hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 20px; background: var(--panel-2, rgba(28,37,60,.55)); font-size: 12px; }
-.chip small { color: var(--muted, #93a2bd); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 14px; background: var(--panel-2); font-size: 12px; }
+.chip small { color: var(--muted); }
 .chip-x { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 2px; }
 .meta-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-.meta-title { font-size: 12px; color: var(--muted, #93a2bd); }
+.meta-title { font-size: 12px; color: var(--muted); }
 .draft-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.draft-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.draft-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .draft-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btn.mini { padding: 2px 8px; font-size: 11.5px; }
-.issue-list { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+.btn.mini { padding: 2px 8px; font-size: 12px; }
+.issue-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 .issue-list li { margin: 4px 0; }
-.issue-list li.error { color: #f87171; }
-.issue-list li.warning { color: #fbbf24; }
-.ok-line { color: #4ade80; font-size: 12.5px; margin: 8px 0 0; }
+.issue-list li.error { color: var(--danger); }
+.issue-list li.warning { color: var(--warn); }
+.ok-line { color: var(--accent-2); font-size: 13px; margin: 8px 0 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 900px) { .split { grid-template-columns: 1fr; } .preview { height: 380px; } }
 </style>

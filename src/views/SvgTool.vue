@@ -7,8 +7,8 @@ const SAMPLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" wi
   <!-- 示例图标 -->
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#a78bfa"/>
+      <stop offset="0" stop-color="var(--accent)"/>
+      <stop offset="1" stop-color="var(--accent-3)"/>
     </linearGradient>
   </defs>
   <circle cx="50" cy="50" r="44" fill="url(#g)" opacity="0.9"/>
@@ -43,8 +43,8 @@ watch(
 onBeforeUnmount(revokePreview)
 
 const colors = computed(() => (source.value ? SVGTool.extractColors(source.value) : []))
-const selColor = ref('#38bdf8')
-const newColor = ref('#34d399')
+const selColor = ref('var(--accent)')
+const newColor = ref('var(--accent-2)')
 
 const resizeMode = ref('width')
 const dimW = ref(64)
@@ -314,21 +314,21 @@ function downloadOutput() {
 
 <style scoped>
 .svg-preview { margin-top: 14px; }
-.svg-preview-label { font-size: 11px; color: var(--faint, #6b7a96); margin-bottom: 6px; }
+.svg-preview-label { font-size: 11px; color: var(--faint); margin-bottom: 6px; }
 .svg-preview-box {
-  background: var(--panel-solid, #121a2c); border: 1px solid var(--line, rgba(120,150,200,.16));
+  background: var(--panel-solid); border: 1px solid var(--line);
   border-radius: 10px; padding: 16px; text-align: center; min-height: 80px;
   display: flex; align-items: center; justify-content: center;
 }
 .svg-preview-box img { max-width: 100%; height: auto; }
 textarea {
-  width: 100%; background: var(--panel-solid, #121a2c); border: 1px solid var(--line-strong, rgba(120,150,200,.32));
-  color: var(--txt, #e8edf7); border-radius: 10px; padding: 11px; font-size: 12.5px;
-  font-family: var(--mono, monospace); line-height: 1.6; resize: vertical; outline: none; transition: .15s;
+  width: 100%; background: var(--panel-solid); border: 1px solid var(--line-strong);
+  color: var(--txt); border-radius: 10px; padding: 11px; font-size: 13px;
+  font-family: var(--mono); line-height: 1.6; resize: vertical; outline: none; transition: .15s;
 }
 .out-area { margin-top: 10px; }
-textarea:focus { border-color: var(--accent, #38bdf8); box-shadow: 0 0 0 3px rgba(232,149,74,.15); }
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,149,74,.15); }
 .palette { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.swatch { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line-strong, rgba(120,150,200,.32)); cursor: pointer; }
-.btn.sm { padding: 7px 12px; font-size: 12.5px; }
+.swatch { width: 26px; height: 26px; border-radius: 10px; border: 1px solid var(--line-strong); cursor: pointer; }
+.btn.sm { padding: 7px 12px; font-size: 13px; }
 </style>

@@ -334,18 +334,18 @@ function openUrl(u) { window.open(u, '_blank', 'noopener') }
 </template>
 
 <style scoped>
-textarea { width: 100%; font-family: var(--mono, monospace); font-size: 12.5px; }
-select { background: var(--panel-2, #16203a); color: var(--txt, #e6edf7); border: 1px solid var(--line-strong, rgba(120,150,200,.32)); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
-.hint { color: var(--muted, #93a2bd); font-size: 12px; }
+textarea { width: 100%; font-family: var(--mono); font-size: 13px; }
+select { background: var(--panel-2); color: var(--txt); border: 1px solid var(--line-strong); border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.hint { color: var(--muted); font-size: 12px; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
-  font-size: 12px; color: var(--muted, #93a2bd); background: var(--panel-2, rgba(28,37,60,.6));
-  border: 1px solid var(--line-strong, rgba(120,150,200,.28)); cursor: pointer;
+  font-size: 12px; color: var(--muted); background: var(--panel-2);
+  border: 1px solid var(--line-strong); cursor: pointer;
 }
-.chip:hover { color: var(--accent, #38bdf8); border-color: var(--accent, #38bdf8); }
-.chip b { color: var(--accent, #38bdf8); font-weight: 600; }
+.chip:hover { color: var(--accent); border-color: var(--accent); }
+.chip b { color: var(--accent); font-weight: 600; }
 .chip.sm { padding: 1px 7px; font-size: 11px; cursor: default; margin-right: 3px; }
 .img-list { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin-top: 8px; }
-.img-list code { font-size: 11px; color: var(--muted, #93a2bd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.img-list code { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn.sm { padding: 3px 8px; font-size: 12px; }
 </style>

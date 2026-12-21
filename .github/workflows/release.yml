@@ -46,6 +46,8 @@ jobs:
         run: node scripts/prepare-e2e-data.mjs
       - name: Build
         run: pnpm build
+      - name: Design guardrails
+        run: node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs
       - name: Bundle size budget
         run: node scripts/check-bundle-size.mjs
 

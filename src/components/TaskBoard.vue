@@ -80,9 +80,6 @@ onMounted(() => {
       <a class="quick" href="#recent" data-cta="recent">
         <i class="bi bi-clock-history"></i> {{ T('task.recentCta') }}
       </a>
-      <a class="quick" href="#all-tools" data-cta="all">
-        <i class="bi bi-grid"></i> {{ T('task.allTools') }}
-      </a>
     </div>
   </section>
 </template>
@@ -96,10 +93,10 @@ onMounted(() => {
   align-items: start;
 }
 .task-card {
-  border: 1px solid var(--line, rgba(120,150,200,.16));
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 15px 15px 12px;
-  background: linear-gradient(155deg, var(--panel-2, rgba(28,37,60,.55)), var(--panel, rgba(20,27,45,.7)));
+  background: linear-gradient(155deg, var(--panel-2), var(--panel));
   box-shadow: 0 6px 18px rgba(0,0,0,.08);
   transition: border-color .15s, transform .15s;
 }
@@ -110,83 +107,91 @@ onMounted(() => {
 .task-icon {
   flex: none; width: 36px; height: 36px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--accent, #e8954a);
-  background: var(--grad-soft, rgba(232,149,74,.12));
+  color: var(--accent);
+  background: var(--grad-soft);
   border: 1px solid rgba(232,149,74,.28);
   font-size: 18px;
 }
 .task-head h2 { font-size: 15px; line-height: 1.3; margin: 1px 0 3px; font-weight: 700; }
 .resume-dot {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--accent, #e8954a); margin-left: 7px; vertical-align: middle;
+  background: var(--accent); margin-left: 7px; vertical-align: middle;
   box-shadow: 0 0 0 3px rgba(232,149,74,.18);
 }
-.task-head p { font-size: 12px; line-height: 1.5; color: var(--muted, #93a2bd); margin: 0; }
+.task-head p { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0; }
 .task-steps { display: flex; flex-direction: column; gap: 5px; }
 .task-step {
   display: flex; align-items: center; gap: 8px;
-  padding: 7px 9px; border-radius: 9px; font-size: 12.5px;
-  color: var(--txt, #e8edf7); text-decoration: none;
+  padding: 7px 9px; border-radius: 10px; font-size: 13px;
+  color: var(--txt); text-decoration: none;
   background: rgba(127,127,127,.06);
   border: 1px solid transparent;
   transition: .14s;
 }
 .task-step:hover {
-  background: var(--grad-soft, rgba(232,149,74,.1));
+  background: var(--grad-soft);
   border-color: rgba(232,149,74,.35);
-  color: var(--accent, #e8954a);
+  color: var(--accent);
 }
-.task-step > i:first-child { width: 16px; text-align: center; color: var(--accent, #e8954a); }
+.task-step > i:first-child { width: 16px; text-align: center; color: var(--accent); }
 .task-step span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.step-arrow { margin-left: auto; color: var(--faint, #6b7a96); }
+.step-arrow { margin-left: auto; color: var(--faint); }
 
 .more-toggle {
   margin-top: 9px; width: 100%;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 6px 9px; border-radius: 9px; cursor: pointer;
-  font-size: 11.5px; color: var(--muted, #93a2bd);
-  background: transparent; border: 1px dashed var(--line, rgba(120,150,200,.16));
+  padding: 6px 9px; border-radius: 10px; cursor: pointer;
+  font-size: 12px; color: var(--muted);
+  background: transparent; border: 1px dashed var(--line);
   transition: .14s;
 }
-.more-toggle:hover { color: var(--accent, #e8954a); border-color: rgba(232,149,74,.4); }
+.more-toggle:hover { color: var(--accent); border-color: rgba(232,149,74,.4); }
 .task-children {
   margin-top: 9px; padding-top: 9px;
-  border-top: 1px solid var(--line, rgba(120,150,200,.12));
+  border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 10px;
 }
 .child-title {
   font-size: 11px; font-weight: 700; letter-spacing: .3px;
-  color: var(--accent, #e8954a); margin: 0 0 5px;
+  color: var(--accent); margin: 0 0 5px;
 }
 .child-steps { display: flex; flex-direction: column; gap: 3px; }
 .child-step {
   display: flex; align-items: center; gap: 7px;
-  padding: 5px 8px; border-radius: 7px; font-size: 11.5px;
-  color: var(--muted, #93a2bd); text-decoration: none;
+  padding: 5px 8px; border-radius: 10px; font-size: 12px;
+  color: var(--muted); text-decoration: none;
   transition: .14s;
 }
-.child-step i { width: 14px; text-align: center; color: var(--faint, #6b7a96); }
+.child-step i { width: 14px; text-align: center; color: var(--faint); }
 .child-step span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.child-step:hover { color: var(--accent, #e8954a); background: var(--grad-soft, rgba(232,149,74,.08)); }
+.child-step:hover { color: var(--accent); background: var(--grad-soft); }
 
 .task-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .quick {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 7px 12px; border-radius: 999px; cursor: pointer;
   font-size: 12px; text-decoration: none;
-  color: var(--muted, #93a2bd);
-  background: var(--panel-2, rgba(28,37,60,.55));
-  border: 1px solid var(--line, rgba(120,150,200,.16));
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
   transition: .15s;
 }
-.quick:hover { color: var(--accent, #e8954a); border-color: rgba(232,149,74,.45); }
-.quick i { color: var(--accent, #e8954a); }
+.quick:hover { color: var(--accent); border-color: rgba(232,149,74,.45); }
+.quick i { color: var(--accent); }
+@media (max-width: 600px) {
+  .taskboard { margin: 10px 0 12px; }
+  .task-card { padding: 11px 12px 9px; }
+  .task-head { margin-bottom: 7px; }
+  .task-head p { display: none; }
+  .task-quick { margin-top: 8px; }
+  .task-steps { gap: 4px; }
+}
 /* 键盘焦点不能只依赖 :hover */
 .task-step:focus-visible,
 .child-step:focus-visible,
 .more-toggle:focus-visible,
 .quick:focus-visible {
-  outline: 2px solid var(--accent, #e8954a);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 </style>

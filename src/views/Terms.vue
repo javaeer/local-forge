@@ -67,10 +67,10 @@ import { RouterLink } from 'vue-router'
 <style scoped>
 .terms { max-width: 820px; margin: 0 auto; padding: 8px 4px 40px; }
 .page-title { font-size: 28px; margin: 12px 0 4px; }
-.page-sub { color: var(--muted, #888); margin: 0 0 20px; font-size: 14px; }
-.panel { background: var(--panel, rgba(255,255,255,0.04)); border: 1px solid var(--line, rgba(120,150,200,0.16)); border-radius: 12px; padding: 16px 20px; margin: 14px 0; }
+.page-sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
 .panel h3 { font-size: 16px; margin-bottom: 8px; }
-.panel p { color: var(--muted, #aaa); line-height: 1.8; margin: 0; font-size: 14px; }
+.panel p { color: var(--muted); line-height: 1.8; margin: 0; font-size: 14px; }
 .row { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
-a { color: var(--accent, #e8954a); }
+a { color: var(--accent); }
 </style>

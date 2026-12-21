@@ -400,37 +400,37 @@ function applyCandidates() {
 <style scoped>
 .info-box { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
 .kpi {
-  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; text-align: center;
-  background: var(--panel-2, rgba(28,37,60,.55)); border: 1px solid var(--line, rgba(120,150,200,.16));
+  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px; text-align: center;
+  background: var(--panel-2); border: 1px solid var(--line);
 }
-.kpi .num { display: block; font-size: 15px; font-weight: 700; color: var(--txt, #e6ebf2); }
-.kpi .lbl { display: block; font-size: 11.5px; color: var(--muted, #93a2bd); margin-top: 2px; }
+.kpi .num { display: block; font-size: 15px; font-weight: 700; color: var(--txt); }
+.kpi .lbl { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .region-list { display: flex; flex-direction: column; gap: 10px; }
 .region-advanced { margin: 10px 0; }
-.region-advanced summary { cursor: pointer; font-size: 12.5px; color: var(--muted, #93a2bd); }
+.region-advanced summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .region-card {
   padding: 10px 12px; border-radius: 10px;
-  background: var(--panel-2, rgba(28,37,60,.45)); border: 1px solid var(--line, rgba(120,150,200,.16));
+  background: var(--panel-2); border: 1px solid var(--line);
 }
 .region-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .btn.tiny { padding: 2px 8px; font-size: 11px; }
 .cmd { margin-top: 12px; }
-.cmd summary { cursor: pointer; font-size: 12.5px; color: var(--muted, #93a2bd); }
+.cmd summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .cmd code {
-  display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px;
-  background: rgba(120,150,200,.1); color: var(--txt, #e6ebf2); word-break: break-all; white-space: pre-wrap;
+  display: block; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 12px;
+  background: var(--line); color: var(--txt); word-break: break-all; white-space: pre-wrap;
 }
 .upgrade-card {
   padding: 20px; border-radius: 14px; text-align: center;
   background: linear-gradient(145deg, rgba(120,90,200,.12), rgba(60,180,150,.10));
   border: 1px solid rgba(150,120,220,.3);
 }
-.upgrade-card h3 { margin: 8px 0; color: var(--txt, #e6ebf2); }
-.upgrade-card p { color: var(--muted, #93a2bd); margin: 6px 0; }
+.upgrade-card h3 { margin: 8px 0; color: var(--txt); }
+.upgrade-card p { color: var(--muted); margin: 6px 0; }
 .upgrade-card .howto { text-align: left; max-width: 460px; margin: 12px auto; }
 .cand-list {
   margin-top: 14px; padding: 12px; border-radius: 10px;
-  background: var(--panel-2, rgba(28,37,60,.45)); border: 1px solid var(--line, rgba(120,150,200,.16));
+  background: var(--panel-2); border: 1px solid var(--line);
 }
 .cand.check { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; }
 .cand.unpicked { opacity: .45; text-decoration: line-through; }

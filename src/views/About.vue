@@ -1,6 +1,7 @@
 <script setup>
 import { RouterLink } from 'vue-router'
 import AdSlot from '../components/AdSlot.vue'
+import SelfTestPanel from '../components/SelfTestPanel.vue'
 import { T } from '../lib/i18n.dev.js'
 </script>
 
@@ -53,6 +54,11 @@ import { T } from '../lib/i18n.dev.js'
       服务条款见 <RouterLink to="/terms">/terms</RouterLink>，隐私政策见 <RouterLink to="/privacy">/privacy</RouterLink>。
     </p>
   </div>
+
+  <section id="diagnostics" class="diagnostics">
+    <h2 class="diag-title"><i class="bi bi-activity"></i> {{ T('views.about.diagTitle') }}</h2>
+    <SelfTestPanel />
+  </section>
 
   <div class="row">
     <RouterLink to="/" class="btn"><i class="bi bi-arrow-left"></i> {{ T('views.about.backBtn') }}</RouterLink>

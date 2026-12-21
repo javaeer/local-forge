@@ -49,17 +49,17 @@ const label = computed(() => props.progress.activeLabel.value || (pct.value >= 1
 .segs { display: flex; gap: 4px; height: 8px; }
 .seg {
   position: relative; border-radius: 999px; overflow: hidden;
-  background: rgba(120,150,200,.18); min-width: 24px;
+  background: var(--line); min-width: 24px;
 }
 .fill {
   position: absolute; inset: 0 auto 0 0; height: 100%;
-  background: var(--grad, linear-gradient(90deg,#38bdf8,#a78bfa)); transition: width .25s;
+  background: var(--grad); transition: width .25s;
 }
-.fill.done { background: var(--accent-2, #34d399); }
+.fill.done { background: var(--accent-2); }
 .seg-label {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; color: #0b1220; font-weight: 700; letter-spacing: .3px; pointer-events: none;
+  font-size: 10px; color: var(--bg); font-weight: 700; letter-spacing: .3px; pointer-events: none;
 }
-.meta { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--muted, #93a2bd); }
-.num { font-variant-numeric: tabular-nums; color: var(--accent, #38bdf8); font-weight: 600; }
+.meta { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
 </style>

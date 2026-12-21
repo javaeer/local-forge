@@ -322,9 +322,9 @@ function flash(msg) {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
-  color: #d9a13c;
+  color: var(--warn);
   background: rgba(217, 161, 60, 0.1);
   border: 1px solid rgba(217, 161, 60, 0.3);
   border-radius: 10px;
@@ -340,7 +340,7 @@ function flash(msg) {
   gap: 10px;
   align-items: center;
   font-size: 13px;
-  color: var(--tx2, #666);
+  color: var(--tx2, var(--muted));
   background: var(--bg2, rgba(0, 0, 0, 0.03));
   border: 1px dashed var(--bd, rgba(0, 0, 0, 0.15));
   border-radius: 10px;
@@ -348,7 +348,7 @@ function flash(msg) {
   margin-bottom: 12px;
 }
 .lib-bar.on {
-  color: #3d8f5f;
+  color: var(--accent-2);
   border-style: solid;
   border-color: rgba(61, 143, 95, 0.35);
   background: rgba(61, 143, 95, 0.08);
@@ -362,20 +362,20 @@ function flash(msg) {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .bar {
   display: inline-block;
   width: 90px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.12);
   overflow: hidden;
 }
 .fill {
   display: block;
   height: 100%;
-  background: #3d8f5f;
+  background: var(--accent-2);
   transition: width 0.2s;
 }
 
@@ -390,16 +390,16 @@ function flash(msg) {
 }
 .meta-note {
   font-size: 12px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
   white-space: nowrap;
 }
 .hit-note {
-  font-size: 12.5px;
-  color: #3d8f5f;
+  font-size: 13px;
+  color: var(--accent-2);
   margin-bottom: 8px;
 }
 .dim {
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
 }
 
 .reader {
@@ -419,7 +419,7 @@ function flash(msg) {
   max-height: 66vh;
   overflow: auto;
   border: 1px solid var(--bd, rgba(0, 0, 0, 0.1));
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 8px;
 }
 @media (max-width: 760px) {
@@ -439,7 +439,7 @@ function flash(msg) {
   padding: 7px 8px;
   border: 0;
   background: transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
@@ -452,18 +452,18 @@ function flash(msg) {
 .chev {
   transition: transform 0.15s;
   font-size: 12px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
 }
 .toc-bu-head.open .chev {
   transform: rotate(90deg);
 }
 .cnt {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
   background: rgba(0, 0, 0, 0.06);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 1px 7px;
 }
 .toc-juans {
@@ -474,7 +474,7 @@ function flash(msg) {
 }
 .toc-juan-name {
   font-size: 12px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
   padding: 3px 8px;
 }
 .toc-item {
@@ -483,9 +483,9 @@ function flash(msg) {
   padding: 6px 9px;
   border: 0;
   background: transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--tx, inherit);
   text-align: left;
   line-height: 1.5;
@@ -495,20 +495,20 @@ function flash(msg) {
 }
 .toc-item.active {
   background: rgba(61, 143, 95, 0.14);
-  color: #2c7a4f;
+  color: var(--accent-2);
 }
 .toc-item.hit {
   padding-bottom: 8px;
 }
 .toc-meta {
   display: block;
-  font-size: 11.5px;
-  color: var(--tx2, #888);
+  font-size: 12px;
+  color: var(--tx2, var(--muted));
 }
 .toc-ex {
   display: block;
   font-size: 12px;
-  color: var(--tx2, #999);
+  color: var(--tx2, var(--muted));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -516,7 +516,7 @@ function flash(msg) {
 .toc-empty {
   padding: 14px 8px;
   font-size: 13px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
   text-align: center;
 }
 
@@ -524,14 +524,14 @@ function flash(msg) {
   flex: 1;
   min-width: 0;
   border: 1px solid var(--bd, rgba(0, 0, 0, 0.1));
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 18px 20px;
 }
 .piece.empty {
   display: grid;
   place-items: center;
   min-height: 300px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
   font-size: 14px;
 }
 .piece-head {
@@ -545,7 +545,7 @@ function flash(msg) {
 .piece-meta {
   margin-top: 5px;
   font-size: 13px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
 }
 
 .sec-nav {
@@ -559,7 +559,7 @@ function flash(msg) {
   background: transparent;
   border-radius: 14px;
   padding: 2px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   color: var(--tx, inherit);
 }
@@ -568,7 +568,7 @@ function flash(msg) {
 }
 
 .piece-body {
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.85;
   max-height: 62vh;
   overflow: auto;
@@ -581,7 +581,7 @@ function flash(msg) {
 .sec-tag {
   font-weight: 700;
   font-size: 14px;
-  color: #2c7a4f;
+  color: var(--accent-2);
   margin-bottom: 4px;
 }
 .piece-body p {
@@ -596,7 +596,7 @@ function flash(msg) {
   padding-top: 12px;
   border-top: 1px dashed var(--bd, rgba(0, 0, 0, 0.15));
   font-size: 13px;
-  color: var(--tx2, #888);
+  color: var(--tx2, var(--muted));
 }
 
 .piece-actions {
@@ -611,8 +611,8 @@ function flash(msg) {
 
 .src-note {
   margin-top: 16px;
-  font-size: 12.5px;
-  color: var(--tx2, #888);
+  font-size: 13px;
+  color: var(--tx2, var(--muted));
 }
 .src-note summary {
   cursor: pointer;
@@ -641,7 +641,7 @@ function flash(msg) {
 mark {
   background: rgba(255, 213, 79, 0.55);
   color: inherit;
-  border-radius: 2px;
+  border-radius: 6px;
   padding: 0 1px;
 }
 </style>

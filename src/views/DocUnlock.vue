@@ -291,9 +291,9 @@ async function runDecrypt() {
 </template>
 
 <style scoped>
-.du-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line, rgba(120,150,200,.16)); }
-.du-section h3 { margin: 0 0 6px; font-size: 15px; color: var(--txt, #e6ebf2); }
+.du-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.du-section h3 { margin: 0 0 6px; font-size: 15px; color: var(--txt); }
 .row.wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted, #93a2bd); cursor: pointer; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .field label { font-size: 12px; }
 </style>

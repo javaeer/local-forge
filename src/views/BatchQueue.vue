@@ -355,20 +355,20 @@ watch(opId, (v) => {
 .queue { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .qitem {
   display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px;
-  border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.55));
-  font-size: 13px; color: var(--txt, #e8edf7);
+  border: 1px solid var(--line); background: var(--panel-2);
+  font-size: 13px; color: var(--txt);
 }
-.qitem > i { color: var(--muted, #93a2bd); width: 16px; text-align: center; flex: none; }
-.qitem.running > i { color: var(--accent, #38bdf8); animation: spin 1s linear infinite; }
-.qitem.done > i { color: var(--accent-2, #34d399); }
-.qitem.error > i { color: #f87171; }
+.qitem > i { color: var(--muted); width: 16px; text-align: center; flex: none; }
+.qitem.running > i { color: var(--accent); animation: spin 1s linear infinite; }
+.qitem.done > i { color: var(--accent-2); }
+.qitem.error > i { color: var(--danger); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .qname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qsize { color: var(--faint, #6b7a96); font-size: 12px; flex: none; font-variant-numeric: tabular-nums; }
-.qstate { color: var(--muted, #93a2bd); font-size: 12px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qsize { color: var(--faint); font-size: 12px; flex: none; font-variant-numeric: tabular-nums; }
+.qstate { color: var(--muted); font-size: 12px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qitem.error .qstate { color: #fca5a5; }
-.qbar { width: 70px; height: 5px; border-radius: 999px; background: rgba(120,150,200,.18); overflow: hidden; flex: none; }
-.qbar i { display: block; height: 100%; background: var(--grad, linear-gradient(90deg,#38bdf8,#a78bfa)); }
+.qbar { width: 70px; height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; flex: none; }
+.qbar i { display: block; height: 100%; background: var(--grad); }
 .qwarn { color: var(--warn, #fbbf24); flex: none; font-size: 13px; }
 .btn.sm { padding: 5px 9px; }
 .actions { margin-top: 14px; }

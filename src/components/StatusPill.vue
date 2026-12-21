@@ -23,17 +23,17 @@ defineProps({
   gap: 7px;
   padding: 5px 12px;
   border-radius: 999px;
-  font-size: 12.5px;
-  border: 1px solid var(--line-strong, rgba(120,150,200,.32));
-  background: var(--panel-2, rgba(28,37,60,.6));
-  color: var(--muted, #93a2bd);
-  font-family: var(--mono, monospace);
+  font-size: 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-family: var(--mono);
   letter-spacing: .2px;
 }
 .statuspill .spin { animation: spspin .9s linear infinite; }
 @keyframes spspin { to { transform: rotate(360deg); } }
-.statuspill.working { color: var(--accent, #38bdf8); border-color: rgba(232,149,74,.45); background: rgba(232,149,74,.1); }
-.statuspill.done { color: var(--accent-2, #34d399); border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.1); }
-.statuspill.error { color: var(--danger, #fb7185); border-color: rgba(251,113,133,.45); background: rgba(251,113,133,.1); }
-.statuspill.idle .dot-idle { font-size: 8px; }
+.statuspill.working { color: var(--accent); border-color: rgba(232,149,74,.45); background: rgba(232,149,74,.1); }
+.statuspill.done { color: var(--accent-2); border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.1); }
+.statuspill.error { color: var(--danger); border-color: rgba(251,113,133,.45); background: rgba(251,113,133,.1); }
+.statuspill.idle .dot-idle { font-size: 10px; }
 </style>

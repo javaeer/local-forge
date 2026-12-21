@@ -238,24 +238,24 @@ async function runDup() {
 </template>
 
 <style scoped>
-.sec-title { margin: 16px 0 8px; font-size: 14px; color: var(--txt, #e6ebf2); display: flex; align-items: center; gap: 7px; }
-.sec-title i { color: var(--accent, #38bdf8); }
+.sec-title { margin: 16px 0 8px; font-size: 14px; color: var(--txt); display: flex; align-items: center; gap: 7px; }
+.sec-title i { color: var(--accent); }
 .algo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
-.algo-grid em { display: block; font-style: normal; font-size: 11.5px; color: var(--muted, #93a2bd); margin-top: 2px; }
+.algo-grid em { display: block; font-style: normal; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .table-wrap { margin-top: 16px; overflow-x: auto; }
-table.kv { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-table.kv th, table.kv td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line, rgba(120,150,200,.16)); }
-table.kv th { color: var(--muted, #93a2bd); font-weight: 600; white-space: nowrap; }
-.fname { color: var(--txt, #e6ebf2); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mono { font-family: var(--mono, monospace); }
+table.kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.kv th, table.kv td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+table.kv th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.fname { color: var(--txt); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: var(--mono); }
 .cp {
   background: none; border: none; padding: 0; cursor: pointer;
-  color: var(--accent, #38bdf8); font-family: var(--mono, monospace); font-size: 12px; text-align: left;
+  color: var(--accent); font-family: var(--mono); font-size: 12px; text-align: left;
 }
 .cp:hover { text-decoration: underline; }
 .dup-list { margin-top: 16px; display: grid; gap: 12px; }
-.dup { border: 1px solid var(--line, rgba(120,150,200,.16)); border-radius: 12px; padding: 12px; background: var(--panel-2, rgba(28,37,60,.5)); }
+.dup { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel-2); }
 .dup-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.tag.warn { color: var(--warn, #fbbf24); border-color: rgba(251,191,36,.4); }
-.dup-head code { font-size: 11.5px; color: var(--muted, #93a2bd); }
+.tag.warn { color: var(--warn); border-color: rgba(251,191,36,.4); }
+.dup-head code { font-size: 12px; color: var(--muted); }
 </style>

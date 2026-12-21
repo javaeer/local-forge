@@ -119,7 +119,7 @@ export function pageTitle(routeLike) {
 const router = createRouter({
   history: createWebHistory('/'),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 12 } : { top: 0 }),
 })
 
 // 每次导航同步标题 / 描述 / 关键词 / canonical / Open Graph / JSON-LD

@@ -27,7 +27,7 @@ defineProps({
   margin: 18px 0;
   padding: 22px;
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--panel);
   text-align: center;
   color: var(--muted);

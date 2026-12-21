@@ -231,8 +231,8 @@ function clearErrors() {
 .selftest {
   margin: 28px 0;
   padding: 20px;
-  border: 1px solid var(--border, #2a2f3a);
-  border-radius: 12px;
+  border: 1px solid var(--border, var(--panel-solid));
+  border-radius: 10px;
 }
 .st-title {
   font-size: 18px;
@@ -242,7 +242,7 @@ function clearErrors() {
   gap: 8px;
 }
 .st-sub {
-  color: var(--muted, #9aa3b2);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
   margin: 0 0 14px;
@@ -264,7 +264,7 @@ function clearErrors() {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 12px;
-  background: #2a2f3a;
+  background: var(--panel-solid);
   color: #cdd3df;
 }
 .badge.ok {
@@ -282,7 +282,7 @@ function clearErrors() {
 .st-runtime {
   background: #2a1419;
   border: 1px solid #5a2330;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px;
   margin-bottom: 14px;
 }
@@ -318,8 +318,8 @@ function clearErrors() {
   gap: 12px;
 }
 .mod-card {
-  border: 1px solid var(--border, #2a2f3a);
-  border-radius: 8px;
+  border: 1px solid var(--border, var(--panel-solid));
+  border-radius: 10px;
   padding: 10px 12px;
 }
 .mod-head {
@@ -344,7 +344,7 @@ function clearErrors() {
 }
 .item-detail {
   font-size: 12px;
-  color: var(--muted, #9aa3b2);
+  color: var(--muted);
 }
 .st-views {
   margin-top: 16px;
@@ -355,7 +355,7 @@ function clearErrors() {
 }
 .btn.ghost {
   background: transparent;
-  border: 1px solid var(--border, #2a2f3a);
-  color: var(--muted, #9aa3b2);
+  border: 1px solid var(--border, var(--panel-solid));
+  color: var(--muted);
 }
 </style>

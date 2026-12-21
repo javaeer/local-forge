@@ -1,0 +1,20 @@
+{
+  "src/views/AppIcon.vue": 2,
+  "src/views/BatchQueue.vue": 1,
+  "src/views/Bencao.vue": 1,
+  "src/views/CiMeter.vue": 7,
+  "src/views/CssReference.vue": 6,
+  "src/views/DocConvert.vue": 1,
+  "src/views/ExifTool.vue": 1,
+  "src/views/PdfTools.vue": 1,
+  "src/views/PoemMeter.vue": 10,
+  "src/views/QrCode.vue": 4,
+  "src/views/SvgTool.vue": 1,
+  "src/views/TcmBooks.vue": 1,
+  "src/views/WechatArticle.vue": 3,
+  "src/components/OfflineCores.vue": 2,
+  "src/components/SelfTestPanel.vue": 14,
+  "src/components/StepBar.vue": 1,
+  "src/components/TaskCenter.vue": 1,
+  "src/components/VideoRegionEditor.vue": 5
+}

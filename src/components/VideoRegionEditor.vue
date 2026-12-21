@@ -243,7 +243,7 @@ defineExpose({ seek, removeSelected })
 .vre-stage {
   position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 460px;
   background: #000; border-radius: 10px; overflow: hidden; touch-action: none;
-  border: 1px solid var(--line, rgba(120,150,200,.16)); cursor: crosshair;
+  border: 1px solid var(--line); cursor: crosshair;
 }
 .vre-stage.readonly { cursor: default; }
 .vre-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
@@ -251,17 +251,17 @@ defineExpose({ seek, removeSelected })
 .vre-box {
   position: absolute; box-sizing: border-box;
   border: 2px solid rgba(255,196,64,.95); background: rgba(255,196,64,.14);
-  pointer-events: auto; cursor: move; border-radius: 3px;
+  pointer-events: auto; cursor: move; border-radius: 6px;
 }
 .vre-box.selected { border-color: #6cf; background: rgba(102,204,255,.16); }
 .vre-draft { border-style: dashed; cursor: default; }
 .vre-tag {
   position: absolute; top: -18px; left: -2px; font-size: 11px; line-height: 16px;
-  padding: 0 5px; border-radius: 4px; background: rgba(0,0,0,.7); color: #ffd166; white-space: nowrap;
+  padding: 0 5px; border-radius: 6px; background: rgba(0,0,0,.7); color: #ffd166; white-space: nowrap;
 }
 .vre-handle {
   position: absolute; width: 10px; height: 10px; background: #6cf; border: 1px solid #fff;
-  border-radius: 2px; transform: translate(-50%, -50%);
+  border-radius: 6px; transform: translate(-50%, -50%);
 }
 .hre-nw { left: 0; top: 0; cursor: nwse-resize; }
 .hre-n  { left: 50%; top: 0; cursor: ns-resize; }
@@ -273,7 +273,7 @@ defineExpose({ seek, removeSelected })
 .hre-w  { left: 0; top: 50%; cursor: ew-resize; }
 .vre-timeline { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .vre-seek { flex: 1; min-width: 160px; }
-.vre-time { font-size: 12px; color: var(--muted, #93a2bd); font-variant-numeric: tabular-nums; }
-.vre-hint { font-size: 11.5px; color: var(--muted, #93a2bd); }
+.vre-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vre-hint { font-size: 12px; color: var(--muted); }
 .btn.tiny { padding: 2px 8px; font-size: 11px; }
 </style>

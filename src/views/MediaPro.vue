@@ -179,15 +179,15 @@ async function doRun(fn) {
 <style scoped>
 .info-box { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
 .kpi {
-  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; text-align: center;
-  background: var(--panel-2, rgba(28,37,60,.55)); border: 1px solid var(--line, rgba(120,150,200,.16));
+  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px; text-align: center;
+  background: var(--panel-2); border: 1px solid var(--line);
 }
-.kpi .num { display: block; font-size: 15px; font-weight: 700; color: var(--txt, #e6ebf2); }
-.kpi .lbl { display: block; font-size: 11.5px; color: var(--muted, #93a2bd); margin-top: 2px; }
+.kpi .num { display: block; font-size: 15px; font-weight: 700; color: var(--txt); }
+.kpi .lbl { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .cmd { margin-top: 12px; }
-.cmd summary { cursor: pointer; font-size: 12.5px; color: var(--muted, #93a2bd); }
+.cmd summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .cmd code {
-  display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px;
-  background: rgba(120,150,200,.1); color: var(--txt, #e6ebf2); word-break: break-all; white-space: pre-wrap;
+  display: block; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 12px;
+  background: var(--line); color: var(--txt); word-break: break-all; white-space: pre-wrap;
 }
 </style>

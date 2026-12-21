@@ -330,8 +330,8 @@ function downloadText(t, name) {
 </template>
 
 <style scoped>
-.sec-title { margin: 16px 0 8px; font-size: 14px; color: var(--txt, #e6ebf2); display: flex; align-items: center; gap: 7px; }
-.sec-title i { color: var(--accent, #38bdf8); }
-.split { border: none; border-top: 1px solid var(--line, rgba(120,150,200,.16)); margin: 18px 0; }
-textarea { width: 100%; box-sizing: border-box; font-family: var(--mono, monospace); font-size: 12.5px; margin-top: 10px; }
+.sec-title { margin: 16px 0 8px; font-size: 14px; color: var(--txt); display: flex; align-items: center; gap: 7px; }
+.sec-title i { color: var(--accent); }
+.split { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
+textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 13px; margin-top: 10px; }
 </style>

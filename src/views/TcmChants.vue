@@ -409,9 +409,9 @@ function flash(msg) {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
-  color: #d9a13c;
+  color: var(--warn);
   background: rgba(217, 161, 60, 0.1);
   border: 1px solid rgba(217, 161, 60, 0.3);
   border-radius: 10px;
@@ -432,28 +432,28 @@ function flash(msg) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: 14px;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
   cursor: pointer;
 }
 .tabs button.active {
   background: rgba(232, 149, 74, 0.14);
   border-color: rgba(232, 149, 74, 0.4);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .tabs .cnt {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 0 5px;
   border-radius: 6px;
-  background: rgba(120, 150, 200, 0.16);
-  color: var(--faint, #6b7a96);
+  background: var(--line);
+  color: var(--faint);
 }
 .book-tabs button.active {
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 
 .search-row {
@@ -467,8 +467,8 @@ function flash(msg) {
   min-width: 200px;
 }
 .meta-note {
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
 }
 
 .reader {
@@ -487,22 +487,22 @@ function flash(msg) {
 }
 
 .toc {
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 8px;
   max-height: 72vh;
   overflow: auto;
-  background: rgba(120, 150, 200, 0.04);
+  background: var(--line);
 }
 .toc-hit {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   padding: 4px 8px 8px;
 }
 .toc-group-name {
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
   padding: 10px 8px 6px;
   letter-spacing: 0.04em;
 }
@@ -515,19 +515,23 @@ function flash(msg) {
   text-align: left;
   padding: 6px 9px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
   font-size: 13px;
   cursor: pointer;
   line-height: 1.5;
 }
+@media (max-width: 600px) {
+  .toc-item { min-height: 40px; padding: 8px 10px; }
+  .tabs button { min-height: 40px; }
+}
 .toc-item:hover {
-  background: rgba(120, 150, 200, 0.1);
+  background: var(--line);
 }
 .toc-item.active {
   background: rgba(232, 149, 74, 0.16);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .toc-title {
   overflow: hidden;
@@ -535,23 +539,23 @@ function flash(msg) {
   white-space: nowrap;
 }
 .toc-item .ok {
-  color: #4ade80;
+  color: var(--accent-2);
   flex: none;
 }
 .toc-empty {
   padding: 20px 10px;
   font-size: 13px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
 }
 
 .piece {
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.18));
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   padding: 18px 20px;
-  background: rgba(120, 150, 200, 0.04);
+  background: var(--line);
 }
 .piece.empty {
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   display: grid;
   place-items: center;
   min-height: 180px;
@@ -562,21 +566,21 @@ function flash(msg) {
 .piece-title {
   margin: 0;
   font-size: 20px;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
 }
 .piece-meta {
   margin-top: 4px;
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
 .piece-body {
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 2.1;
   letter-spacing: 0.06em;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
 }
 .piece-body p {
   margin: 0;
@@ -584,14 +588,14 @@ function flash(msg) {
 .piece-note {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed var(--line, rgba(120, 150, 200, 0.25));
+  border-top: 1px dashed var(--line);
   font-size: 13px;
   line-height: 1.8;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
 }
 .note-label {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   margin-bottom: 4px;
 }
 .piece-note p {
@@ -609,14 +613,14 @@ function flash(msg) {
   flex: 1;
 }
 .btn.ok {
-  color: #4ade80;
+  color: var(--accent-2);
   border-color: rgba(74, 222, 128, 0.4);
 }
 
 .src-note {
   margin-top: 16px;
-  font-size: 12.5px;
-  color: var(--faint, #6b7a96);
+  font-size: 13px;
+  color: var(--faint);
 }
 .src-note summary {
   cursor: pointer;
@@ -639,7 +643,7 @@ function flash(msg) {
   align-items: center;
   gap: 7px;
   font-size: 13px;
-  color: var(--muted, #93a2bd);
+  color: var(--muted);
 }
 .recite-bar .sel {
   width: auto;
@@ -648,25 +652,25 @@ function flash(msg) {
 }
 .seg {
   display: inline-flex;
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.25));
-  border-radius: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   overflow: hidden;
 }
 .seg button {
   border: 0;
   background: transparent;
-  color: var(--muted, #93a2bd);
-  font-size: 12.5px;
+  color: var(--muted);
+  font-size: 13px;
   padding: 6px 12px;
   cursor: pointer;
 }
 .seg button.on {
   background: rgba(232, 149, 74, 0.16);
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .prog {
-  font-size: 12.5px;
-  color: var(--muted, #93a2bd);
+  font-size: 13px;
+  color: var(--muted);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -674,19 +678,19 @@ function flash(msg) {
 .bar {
   width: 90px;
   height: 6px;
-  border-radius: 4px;
-  background: rgba(120, 150, 200, 0.18);
+  border-radius: 6px;
+  background: var(--line);
   overflow: hidden;
 }
 .fill {
   display: block;
   height: 100%;
-  background: var(--accent, #38bdf8);
+  background: var(--accent);
   transition: width 0.3s;
 }
 .hint {
   font-size: 12px;
-  color: var(--faint, #6b7a96);
+  color: var(--faint);
   margin: 0 0 12px;
 }
 .recite {
@@ -696,7 +700,7 @@ function flash(msg) {
   font-size: 17px;
   line-height: 2.3;
   letter-spacing: 0.08em;
-  color: var(--txt, #e8edf7);
+  color: var(--txt);
 }
 .mask-line {
   margin: 0;
@@ -707,12 +711,12 @@ function flash(msg) {
   text-align: center;
   color: rgba(232, 149, 74, 0.45);
   background: rgba(232, 149, 74, 0.1);
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   user-select: none;
 }
 .revealed {
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .dict {
   width: 100%;
@@ -727,10 +731,10 @@ function flash(msg) {
 .dict-score {
   margin: 0 0 6px;
   font-size: 13px;
-  color: var(--accent, #38bdf8);
+  color: var(--accent);
 }
 .dict-score.perfect {
-  color: #4ade80;
+  color: var(--accent-2);
 }
 .dict-marks {
   margin: 0;
@@ -740,9 +744,9 @@ function flash(msg) {
   word-break: break-all;
 }
 .dict-marks .bad {
-  color: #f87171;
+  color: var(--danger);
   background: rgba(248, 113, 113, 0.12);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 .toast {
   position: fixed;
@@ -750,8 +754,8 @@ function flash(msg) {
   bottom: 28px;
   transform: translateX(-50%);
   background: rgba(20, 28, 44, 0.95);
-  border: 1px solid var(--line, rgba(120, 150, 200, 0.3));
-  color: var(--txt, #e8edf7);
+  border: 1px solid var(--line);
+  color: var(--txt);
   font-size: 13px;
   padding: 9px 18px;
   border-radius: 10px;

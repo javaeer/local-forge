@@ -72,7 +72,12 @@
     "dict:fetch": "node scripts/fetch-dict.mjs",
     "dict:fetch:all": "node scripts/fetch-dict.mjs --all",
     "dict:check": "node scripts/fetch-dict.mjs --check",
-    "prune:infinityfree": "node scripts/prune-for-infinityfree.mjs"
+    "prune:infinityfree": "node scripts/prune-for-infinityfree.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:numbers": "node scripts/check-numbers.mjs",
+    "check:cards": "node scripts/check-cards.mjs",
+    "check:hex": "node scripts/check-hex.mjs",
+    "check:design": "node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",

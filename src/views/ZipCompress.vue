@@ -188,6 +188,6 @@ function enqueueTask() {
 </template>
 
 <style scoped>
-.file-count { font-size: 13px; color: var(--muted, #93a2bd); align-self: center; }
+.file-count { font-size: 13px; color: var(--muted); align-self: center; }
 .files .btn { margin-left: auto; }
 </style>

@@ -122,7 +122,7 @@ function onInput() {
   width: min(92vw, 560px);
   background: var(--panel-solid);
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--shadow);
   overflow: hidden;
 }
@@ -138,7 +138,7 @@ function onInput() {
 .p-esc { margin-left: auto; }
 .p-list { max-height: 52vh; overflow: auto; padding: 8px; }
 .p-group {
-  font-size: 11.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .6px;
+  font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .6px;
   padding: 10px 10px 4px;
 }
 .p-item {
@@ -151,7 +151,7 @@ function onInput() {
 .p-item .p-path { font-size: 12px; color: var(--faint); font-family: var(--mono); }
 .p-item .p-new {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 28px; height: 28px; margin-left: 4px; border-radius: 7px;
+  width: 28px; height: 28px; margin-left: 4px; border-radius: 10px;
   color: var(--faint); font-size: 14px; cursor: pointer; transition: .12s;
 }
 .p-item .p-new:hover { background: var(--panel-solid); color: var(--accent); }
@@ -163,7 +163,7 @@ function onInput() {
   font-size: 12px; color: var(--faint);
 }
 kbd {
-  font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 5px;
+  font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 6px;
   border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--muted);
 }
 .palette-enter-active, .palette-leave-active { transition: .16s ease; }

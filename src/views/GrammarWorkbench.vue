@@ -17,8 +17,11 @@ const STATIONS = [
   { id: 'exam', label: '闯关测验' },
 ]
 const active = ref('matrix')
+const stationIdx = computed(() => Math.max(0, STATIONS.findIndex((x) => x.id === active.value)))
+const gridOpen = ref(false)
 function go(id) {
   active.value = id
+  gridOpen.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -130,13 +133,25 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
       <span>{{ T('gw.dictOnDesc') }}</span>
     </div>
 
-    <!-- 五工位切换 -->
-    <nav class="stations" aria-label="工位切换">
-      <button v-for="(s, i) in STATIONS" :key="s.id"
-        :class="{ on: active === s.id }" @click="go(s.id)">
+    <!-- 五工位切换（窄屏横向滑动 + 计数/宫格） -->
+    <div class="st-bar">
+      <nav class="stations" aria-label="工位切换">
+        <button v-for="(s, i) in STATIONS" :key="s.id"
+          :class="{ on: active === s.id }" @click="go(s.id)">
+          <span class="sn">{{ '①②③④⑤'[i] }}</span>{{ s.label }}
+        </button>
+      </nav>
+      <button type="button" class="st-count" :aria-expanded="gridOpen" aria-label="工位导航"
+        @click="gridOpen = !gridOpen">
+        {{ stationIdx + 1 }}/{{ STATIONS.length }}
+        <i class="bi" :class="gridOpen ? 'bi-chevron-up' : 'bi-chevron-right'"></i>
+      </button>
+    </div>
+    <div v-if="gridOpen" class="st-grid">
+      <button v-for="(s, i) in STATIONS" :key="'g-' + s.id" :class="{ on: active === s.id }" @click="go(s.id)">
         <span class="sn">{{ '①②③④⑤'[i] }}</span>{{ s.label }}
       </button>
-    </nav>
+    </div>
 
     <!-- ===== 工位① 时态矩阵 ===== -->
     <div v-show="active === 'matrix'" class="station">
@@ -325,11 +340,13 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
 .dict-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 14px; margin: 0 0 14px; border: 1px solid var(--line);
   border-left: 3px solid var(--accent-2); border-radius: var(--radius-sm);
-  background: var(--panel-2); font-size: 12.5px; color: var(--muted); }
+  background: var(--panel-2); font-size: 13px; color: var(--muted); }
 .dict-bar b { color: var(--txt); }
 .db-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
 
 /* 工位切换 */
+.st-bar { display: contents; }
+.st-count { display: none; }
 .stations { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20;
   padding: 10px 0; margin-bottom: 10px; background: var(--bg); }
 .stations button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
@@ -349,12 +366,12 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
 .matrix-wrap { overflow-x: auto; }
 .matrix { display: grid; grid-template-columns: 46px repeat(4, minmax(120px, 1fr)); gap: 6px; min-width: 560px; }
 .matrix .hd { font-size: 12px; color: var(--muted); text-align: center; padding: 6px 0; font-weight: 600; }
-.matrix .mlabel { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; }
+.matrix .mlabel { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; }
 .matrix .cell { cursor: pointer; padding: 9px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--panel-2); transition: .15s; min-height: 54px; }
 .matrix .cell:hover { border-color: var(--accent); }
 .matrix .cell.sel { border-color: var(--accent); background: var(--grad-soft); box-shadow: var(--glow); }
-.matrix .cname { font-size: 10.5px; color: var(--faint); margin-bottom: 5px; }
+.matrix .cname { font-size: 11px; color: var(--faint); margin-bottom: 5px; }
 .matrix .cstruct { font-size: 12px; color: var(--txt); font-family: var(--mono); line-height: 1.35; }
 .matrix .cstruct :deep(b) { color: var(--accent); }
 
@@ -364,23 +381,23 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
 .lhead .lt { font-size: 15px; font-weight: 700; color: var(--txt); }
 .lhead .lf { font-family: var(--mono); color: var(--accent); font-size: 13px; }
 .ltabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 10px 16px 0; }
-.ltabs button { cursor: pointer; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px;
-  background: transparent; color: var(--muted); font-size: 12.5px; }
+.ltabs button { cursor: pointer; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: var(--muted); font-size: 13px; }
 .ltabs button:hover { color: var(--txt); }
 .ltabs button.on { background: var(--grad-soft); border-color: var(--line-strong); color: var(--accent); font-weight: 600; }
-.lbody { padding: 14px 16px 18px; font-size: 13.5px; line-height: 1.85; color: var(--txt); }
+.lbody { padding: 14px 16px 18px; font-size: 14px; line-height: 1.85; color: var(--txt); }
 .lbody :deep(.en) { color: var(--accent); font-family: var(--mono); }
 .lbody :deep(.zh) { color: var(--muted); }
 .lbody :deep(.bad) { color: var(--danger); }
 .lbody :deep(.good) { color: var(--accent-2); }
 .contrast { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .cbox { padding: 11px 13px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--panel-2); }
-.cbox b { display: block; color: var(--accent); margin-bottom: 4px; font-size: 12.5px; }
+.cbox b { display: block; color: var(--accent); margin-bottom: 4px; font-size: 13px; }
 .quiz-q { padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .quiz-q .q { margin-bottom: 7px; }
 .opts { display: flex; gap: 7px; flex-wrap: wrap; }
-.opts button { cursor: pointer; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 8px;
-  background: var(--panel); color: var(--txt); font-size: 12.5px; font-family: var(--mono); min-height: 34px; }
+.opts button { cursor: pointer; padding: 5px 12px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 10px;
+  background: var(--panel); color: var(--txt); font-size: 13px; font-family: var(--mono); min-height: 34px; }
 .opts button.ok { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52,211,153,.1); }
 .opts button.no { border-color: var(--danger); color: var(--danger); }
 .opts button:disabled { cursor: default; opacity: .78; }
@@ -412,7 +429,7 @@ input:focus, select:focus { border-color: var(--accent); }
 .irr-scroll { margin-top: 12px; max-height: 460px; overflow: auto; }
 .irr-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .irr-table th { position: sticky; top: 0; text-align: left; padding: 8px 10px; color: var(--muted);
-  font-size: 11.5px; font-weight: 600; background: var(--panel-solid); border-bottom: 1px solid var(--line-strong); }
+  font-size: 12px; font-weight: 600; background: var(--panel-solid); border-bottom: 1px solid var(--line-strong); }
 .irr-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); color: var(--txt); }
 .irr-table td[data-l="原形"] b { color: var(--accent); }
 .irr-table .ipa { color: var(--muted); font-family: var(--mono); font-size: 12px; }
@@ -426,7 +443,7 @@ input:focus, select:focus { border-color: var(--accent); }
 /* 术语 */
 .filters { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0 14px; }
 .filters button { cursor: pointer; padding: 6px 13px; border: 1px solid var(--line-strong); border-radius: 999px;
-  background: var(--panel); color: var(--muted); font-size: 12.5px; }
+  background: var(--panel); color: var(--muted); font-size: 13px; }
 .filters button.on { border-color: var(--accent); color: var(--accent); background: var(--grad-soft); }
 .term-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .term-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; }
@@ -434,7 +451,7 @@ input:focus, select:focus { border-color: var(--accent); }
 .term:hover { border-color: var(--accent); }
 .term.on { border-color: var(--accent); background: var(--grad-soft); }
 .term .tn { font-size: 13px; font-weight: 700; color: var(--txt); }
-.term .te { display: block; font-size: 10.5px; color: var(--faint); font-family: var(--mono); font-weight: 400; margin-top: 3px; }
+.term .te { display: block; font-size: 11px; color: var(--faint); font-family: var(--mono); font-weight: 400; margin-top: 3px; }
 .term-detail { padding: 16px; align-self: start; font-size: 13px; line-height: 1.8; }
 .term-detail h4 { margin: 0 0 12px; font-size: 16px; color: var(--txt); }
 .term-detail .te { color: var(--faint); font-family: var(--mono); font-size: 12px; font-weight: 400; }
@@ -442,10 +459,10 @@ input:focus, select:focus { border-color: var(--accent); }
 
 /* 句型 */
 .pat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.pat .pt { font-size: 13.5px; font-weight: 700; color: var(--txt); display: flex; justify-content: space-between; gap: 8px; }
-.pat .lv { font-size: 10.5px; color: var(--accent); font-weight: 400; }
+.pat .pt { font-size: 14px; font-weight: 700; color: var(--txt); display: flex; justify-content: space-between; gap: 8px; }
+.pat .lv { font-size: 11px; color: var(--accent); font-weight: 400; }
 .pat .pf { font-size: 12px; color: var(--muted); font-family: var(--mono); margin: 7px 0; }
-.pat .pe { font-size: 12.5px; color: var(--txt); line-height: 1.6; }
+.pat .pe { font-size: 13px; color: var(--txt); line-height: 1.6; }
 .pat :deep(.pe b) { color: var(--accent-2); }
 
 /* 测验 */
@@ -456,28 +473,48 @@ input:focus, select:focus { border-color: var(--accent); }
   padding: 3px 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); }
 .exam-q { margin-top: 10px; padding: 13px 15px; }
 .exam-q .num { font-size: 11px; color: var(--faint); }
-.exam-q .q { font-size: 13.5px; color: var(--txt); margin: 6px 0 10px; }
+.exam-q .q { font-size: 14px; color: var(--txt); margin: 6px 0 10px; }
 .exam-q .opts button { min-height: 36px; }
 
 /* ---------- 移动端 ---------- */
 @media (max-width: 760px) {
-  .stations { flex-wrap: nowrap; overflow-x: auto; margin: 0;
-    padding: 10px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .st-bar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 20;
+    background: var(--bg); padding: 8px 0; margin-bottom: 8px; }
+  .stations { flex-wrap: nowrap; overflow-x: auto; position: static; margin: 0; padding: 4px;
+    background: transparent; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    flex: 1; min-width: 0; scroll-snap-type: x mandatory;
+    -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%); }
   .stations::-webkit-scrollbar { display: none; }
+  .stations button { scroll-snap-align: start; min-height: 40px; padding: 9px 14px; }
+  .st-count { display: inline-flex; align-items: center; gap: 2px; flex: none; min-height: 40px;
+    padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer;
+    background: var(--panel); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .st-count i { font-size: 12px; }
+  .st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .st-grid button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+    padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--panel); color: var(--txt); font-size: 13px; cursor: pointer; }
+  .st-grid button.on { background: var(--grad); color: var(--on-accent); border-color: transparent; font-weight: 700; }
   .term-layout { grid-template-columns: 1fr; }
   .term-detail { order: -1; }
   .matrix { min-width: 480px; grid-template-columns: 34px repeat(4, minmax(96px, 1fr)); }
   .matrix .cell { padding: 6px 5px; min-height: 48px; }
-  .matrix .cname { font-size: 9.5px; }
-  .matrix .cstruct { font-size: 10.5px; }
-  .ltabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .matrix .cname { font-size: 10px; }
+  .matrix .cstruct { font-size: 11px; }
+  .ltabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; }
   .ltabs::-webkit-scrollbar { display: none; }
+  .ltabs button { flex: none; scroll-snap-align: start; min-height: 40px; padding: 8px 14px; }
   .irr-table thead { display: none; }
   .irr-table, .irr-table tbody, .irr-table tr, .irr-table td { display: block; width: 100%; }
   .irr-table tr { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 8px; padding: 6px 4px; }
   .irr-table td { border: none; padding: 3px 10px; display: flex; gap: 10px; }
   .irr-table td::before { content: attr(data-l) '：'; color: var(--muted); font-size: 11px; min-width: 68px; }
   .verbcard { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .opts button { min-height: 40px; }
 }
 @media (hover: none) {
   .stations button:hover, .chip:hover, .term:hover, .matrix .cell:hover { border-color: var(--line-strong); }

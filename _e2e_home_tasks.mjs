@@ -53,7 +53,7 @@ try {
   check('任务化：任务 id 顺序正确', board.ids.join(',') === 'pack,convert,extract,knowledge', board.ids.join(','))
   check('任务化：每张卡至少 3 道工序', board.steps.every((n) => n >= 3), board.steps.join('/'))
   check('任务化：任务标题非原始 key', board.titles.every((s) => !RE_KEY_LEAK.test(s)), board.titles.join(' | '))
-  check('任务化：3 个快捷入口存在', board.quicks === 3, `quicks=${board.quicks}`)
+  check('任务化：2 个快捷入口存在（命令面板 + 最近处理）', board.quicks === 2, `quicks=${board.quicks}`)
 
   /* 2) 工序区默认收起，展开后全部工序卡可见 */
   const details0 = await page.evaluate(() => {

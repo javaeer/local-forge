@@ -8,10 +8,11 @@
 import { getByRoute, RAW_TOOLS } from './tool-registry.js'
 import { tFor } from './i18n.dev.js'
 import { locale } from './i18n.js'
+import { PROCESS_COUNT } from './formats.js'
 
 export const SITE_ORIGIN = 'https://lf.yunlou.net.cn'
 export const SITE_NAME = 'LocalForge · 本地工坊'
-export const SITE_DESC = 'LocalForge · 纯浏览器端的本地工坊：文件、数据与知识皆是原料，57 道工序在本地锤炼成可用成果，全程不出设备。压缩、解压、转码、PDF、OCR、离线词典、诗词格律、中医经典一应俱全。'
+export const SITE_DESC = `LocalForge · 纯浏览器端的本地工坊：文件、数据与知识皆是原料，${PROCESS_COUNT} 道工序在本地锤炼成可用成果，全程不出设备。压缩、解压、转码、PDF、OCR、离线词典、诗词格律、中医经典一应俱全。`
 export const SITE_KEYWORDS = 'LocalForge,本地工坊,在线工具,本地处理,离线工具,文件压缩,解压,格式转换,PDF,图片压缩,OCR,二维码,哈希校验,离线词典,诗词格律,中医经典,隐私安全,零上传'
 export const SITE_IMAGE = SITE_ORIGIN + '/icons/icon-512.png'
 
@@ -29,7 +30,7 @@ const FALLBACK_DESC = {
     '/recipe-pro': '多工序流水线配方：把压缩、转换、OCR 等工具串联成可复用的本地自动化流程，全程在浏览器内执行。',
   },
   en: {
-    '/': 'LocalForge · a local workshop in your browser: 57 processes for compression, conversion, PDF, OCR, dictionaries, poetry and Chinese medicine — files never leave your device.',
+    '/': `LocalForge · a local workshop in your browser: ${PROCESS_COUNT} processes for compression, conversion, PDF, OCR, dictionaries, poetry and Chinese medicine — files never leave your device.`,
     '/batch': 'Batch queue for multiple files: drop several tasks at once and process them with presets locally.',
     '/doc-convert': 'Convert and export Markdown / HTML / PDF documents with local rendering.',
     '/wechat-search': 'Search WeChat official account articles and albums, filter and export locally.',
@@ -39,7 +40,7 @@ const FALLBACK_DESC = {
     '/recipe-pro': 'Multi-step recipe pipeline: chain compression, conversion, OCR and other tools into a reusable local automation flow.',
   },
   'ja-JP': {
-    '/': 'LocalForge · ブラウザ内で完結するローカル工房：圧縮・変換・PDF・OCR・辞書・詩詞・中医など 57 の工程を端末内で処理します。',
+    '/': `LocalForge · ブラウザ内で完結するローカル工房：圧縮・変換・PDF・OCR・辞書・詩詞・中医など ${PROCESS_COUNT} の工程を端末内で処理します。`,
     '/batch': '複数ファイルのバッチキュー。まとめて投入し、プリセットでローカル処理します。',
     '/doc-convert': 'Markdown / HTML / PDF 文書の相互変換と書き出しをローカルで実行します。',
     '/wechat-search': 'WeChat 公式アカウントの記事とアルバムを検索・整理・書き出しします。',
@@ -49,7 +50,7 @@ const FALLBACK_DESC = {
     '/recipe-pro': '複数工程のレシピパイプライン：圧縮・変換・OCR などを連結し、ブラウザ内で再利用できる自動フローにします。',
   },
   'ko-KR': {
-    '/': 'LocalForge · 브라우저 안에서 끝나는 로컬 공방: 압축·변환·PDF·OCR·사전·시·중의학 등 57개 공정을 기기 안에서 처리합니다.',
+    '/': `LocalForge · 브라우저 안에서 끝나는 로컬 공방: 압축·변환·PDF·OCR·사전·시·중의학 등 ${PROCESS_COUNT}개 공정을 기기 안에서 처리합니다.`,
     '/batch': '여러 파일을 한 번에 넣고 프리셋으로 로컬 일괄 처리하는 배치 큐.',
     '/doc-convert': 'Markdown / HTML / PDF 문서 변환과 내보내기를 로컬에서 처리합니다.',
     '/wechat-search': '위챗 공중호 글과 앨범을 검색·정리·내보내기 합니다.',
@@ -59,7 +60,7 @@ const FALLBACK_DESC = {
     '/recipe-pro': '다단계 레시피 파이프라인: 압축·변환·OCR 등을 연결해 브라우저 안에서 재사용 가능한 자동화 흐름을 만듭니다.',
   },
   'es-ES': {
-    '/': 'LocalForge · un taller local en tu navegador: 57 procesos de compresión, conversión, PDF, OCR, diccionarios, poesía y medicina china, sin subir archivos.',
+    '/': `LocalForge · un taller local en tu navegador: ${PROCESS_COUNT} procesos de compresión, conversión, PDF, OCR, diccionarios, poesía y medicina china, sin subir archivos.`,
     '/batch': 'Cola por lotes para varios archivos: suelta varias tareas y procésalas localmente con preajustes.',
     '/doc-convert': 'Convierte y exporta documentos Markdown / HTML / PDF con renderizado local.',
     '/wechat-search': 'Busca artículos y colecciones de cuentas oficiales de WeChat, filtra y exporta en local.',
@@ -71,11 +72,11 @@ const FALLBACK_DESC = {
 }
 
 const HOME_TITLE = {
-  'zh-CN': 'LocalForge 本地工坊 · 纯浏览器本地文件工具箱（57 道工序，零上传）',
-  en: 'LocalForge · 57 offline file & knowledge tools in your browser',
-  'ja-JP': 'LocalForge ローカル工房 · ブラウザ内で完結する 57 のオフラインツール',
-  'ko-KR': 'LocalForge · 브라우저에서 실행되는 57개 오프라인 도구',
-  'es-ES': 'LocalForge · 57 herramientas offline de archivos y conocimiento en tu navegador',
+  'zh-CN': `LocalForge 本地工坊 · 纯浏览器本地文件工具箱（${PROCESS_COUNT} 道工序，零上传）`,
+  en: `LocalForge · ${PROCESS_COUNT} offline file & knowledge tools in your browser`,
+  'ja-JP': `LocalForge ローカル工房 · ブラウザ内で完結する ${PROCESS_COUNT} のオフラインツール`,
+  'ko-KR': `LocalForge · 브라우저에서 실행되는 ${PROCESS_COUNT}개 오프라인 도구`,
+  'es-ES': `LocalForge · ${PROCESS_COUNT} herramientas offline de archivos y conocimiento en tu navegador`,
 }
 
 const TITLE_SUFFIX = {
