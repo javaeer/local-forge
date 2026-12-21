@@ -49,6 +49,23 @@ try {
   check('16 时态格子齐全', (await page.$$eval('.matrix .cell', (els) => els.length)) === 16)
   check('五层讲解 tab 齐全', (await page.$$eval('.ltabs button', (els) => els.length)) === 5)
 
+  // 时态小练习：不得预泄漏解析，每题至少 3 个完整选项，多空答案不可拆分。
+  await page.evaluate(() => [...document.querySelectorAll('.ltabs button')].find((b) => b.textContent.includes('梯度练习')).click())
+  await wait(120)
+  check('时态练习解析作答前隐藏', await page.$$eval('.quiz-q .exp', (els) => els.every((e) => getComputedStyle(e).display === 'none')))
+  check('时态练习每题至少 3 个选项', await page.$$eval('.quiz-q', (els) => els.every((q) => q.querySelectorAll('.opts button').length >= 3)))
+  check('多空答案是完整选项', await page.$$eval('.quiz-q', (els) => els.some((q) => [...q.querySelectorAll('.opts button')].some((b) => b.textContent === 'have / eaten'))))
+  await page.evaluate(() => {
+    const q = document.querySelector('.quiz-q')
+    const b = [...q.querySelectorAll('.opts button')].find((x) => x.textContent === 'have / eaten')
+    if (b) b.click()
+  })
+  await wait(120)
+  check('时态练习作答后显示解析并锁定', await page.$eval('.quiz-q', (q) => {
+    const exp = q.querySelector('.exp')
+    return getComputedStyle(exp).display === 'block' && [...q.querySelectorAll('.opts button')].every((b) => b.disabled)
+  }))
+
   // 点过去完成时格子 → 讲解标题更新
   await page.evaluate(() => {
     const cell = [...document.querySelectorAll('.matrix .cell')].find((c) => c.textContent.includes('过去 · 完成') && !c.textContent.includes('进行'))
@@ -83,6 +100,13 @@ try {
   await page.evaluate(() => document.querySelectorAll('.stations button')[4].click())
   await wait(120)
   check('测验 20 题渲染', (await page.$$eval('.exam-q', (els) => els.length)) === 20)
+  check('测验解析作答前隐藏', await page.$$eval('.exam-q .exp', (els) => els.every((e) => getComputedStyle(e).display === 'none')))
+  check('测验第 14 题至少 3 个选项', await page.$$eval('.exam-q', (els) => els[13].querySelectorAll('.opts button').length >= 3))
+  check('测验第 14 题正确选项为 knows', await page.$$eval('.exam-q', (els) => [...els[13].querySelectorAll('.opts button')].some((b) => b.textContent === 'knows')))
+  check('关卡得分有徽章样式', await page.$eval('.lv-score', (e) => {
+    const cs = getComputedStyle(e)
+    return cs.padding !== '0px' && cs.borderRadius !== '0px'
+  }))
   // 答对第一题（He ___ to school every day → goes）
   await page.evaluate(() => {
     const q = document.querySelector('.exam-q')

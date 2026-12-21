@@ -5,7 +5,7 @@ import { T } from '../lib/i18n.dev.js'
 import { coreStatus } from '../lib/offline.js'
 import { IRREG, conjugate, makeSentence, selfTest as verbsSelfTest } from '../lib/english-verbs.js'
 import { LEC, STRUCT, ASPECTS, TIMES, SIG, lectureOf, structOf, signalsFor } from '../lib/english-tenses-content.js'
-import { EXAM, CONTRASTS, examCount } from '../lib/tense-contrast.js'
+import { EXAM, CONTRASTS, examCount, practiceOptions } from '../lib/tense-contrast.js'
 import { TERMS, PATS, TERM_CATS, PAT_CATS, termsByCat, patsByCat } from '../lib/english-grammar-kb.js'
 
 /* ---------- 五工位 ---------- */
@@ -54,12 +54,13 @@ const MATERIALS = computed(() => {
     err: d.err,
     quiz: (d.quiz || []).map(q => ({
       q: q[0], base: q[1], ans: q[2],
-      opts: [...new Set([q[2], q[1]])],
+      opts: practiceOptions(q),
     })),
   }
 })
 const quizDone = ref({})
 function answerQuiz(qi, oi, ans) {
+  if (quizDone.value[qi]) return
   quizDone.value[qi] = { pick: oi, ans }
 }
 const signals = ref('')
@@ -98,15 +99,6 @@ const patList = computed(() => patsByCat(patCat.value))
 const examScore = ref(0)
 const examPicked = ref({})
 const examEntries = computed(() => Object.entries(EXAM))
-const _examOptCache = {}
-function examOptions(q, key) {
-  if (_examOptCache[key]) return _examOptCache[key]
-  const set = [...new Set([q[2], q[1]])]
-  // 用 key 的哈希做稳定伪随机，避免渲染期间 Math.random 导致选项抖动
-  let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  if (h % 2) set.reverse()
-  return (_examOptCache[key] = set)
-}
 function answerExam(li, qi, opt, ans) {
   const key = li + '-' + qi
   if (examPicked.value[key]) return
@@ -183,7 +175,7 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
               <div class="opts">
                 <button v-for="(o, oi) in q.opts" :key="oi"
                   :class="{ ok: quizDone[qi] && o === q.ans, no: quizDone[qi] && o !== q.ans && quizDone[qi].pick === oi }"
-                  @click="answerQuiz(qi, oi, q.ans)">{{ o }}</button>
+                  :disabled="!!quizDone[qi]" @click="answerQuiz(qi, oi, q.ans)">{{ o }}</button>
               </div>
               <div class="exp" :class="{ show: quizDone[qi] }">正确答案：<b>{{ q.ans }}</b>　原形：{{ q.base }}</div>
             </div>
@@ -312,9 +304,9 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
           <div class="num">{{ T('gw.q') + ' ' + (li * 5 + qi + 1) }}</div>
           <div class="q">{{ q[0] }}</div>
           <div class="opts">
-            <button v-for="(o, oi) in examOptions(q, li + '-' + qi)" :key="oi"
+            <button v-for="(o, oi) in practiceOptions(q)" :key="oi"
               :class="{ ok: examPicked[li+'-'+qi] && o === q[2], no: examPicked[li+'-'+qi] && examPicked[li+'-'+qi].opt === o && o !== q[2] }"
-              @click="answerExam(li, qi, o, q[2])">{{ o }}</button>
+              :disabled="!!examPicked[li+'-'+qi]" @click="answerExam(li, qi, o, q[2])">{{ o }}</button>
           </div>
           <div class="exp" :class="{ show: examPicked[li+'-'+qi] }">{{ T('gw.answer') }}：<b>{{ q[2] }}</b>　{{ T('gw.base') }}：{{ q[1] }}</div>
         </div>
@@ -391,8 +383,10 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
   background: var(--panel); color: var(--txt); font-size: 12.5px; font-family: var(--mono); min-height: 34px; }
 .opts button.ok { border-color: var(--accent-2); color: var(--accent-2); background: rgba(52,211,153,.1); }
 .opts button.no { border-color: var(--danger); color: var(--danger); }
+.opts button:disabled { cursor: default; opacity: .78; }
 .exp { font-size: 12px; color: var(--muted); margin-top: 7px; display: none; }
-.exp.show { display: block; }
+.quiz-q .exp { display: none; }
+.exp.show, .quiz-q .exp.show { display: block; }
 
 /* 标志词 */
 .chips { display: flex; gap: 7px; flex-wrap: wrap; }
@@ -458,7 +452,8 @@ input:focus, select:focus { border-color: var(--accent); }
 .exam-level { margin-top: 18px; }
 .level-title { display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 13px; font-weight: 700; }
 .level-title .bar { flex: 1; height: 1px; background: var(--line); }
-.level-title .lv-score { color: var(--muted); font-family: var(--mono); }
+.level-title .lv-score { color: var(--accent); font-family: var(--mono); font-size: 12px;
+  padding: 3px 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); }
 .exam-q { margin-top: 10px; padding: 13px 15px; }
 .exam-q .num { font-size: 11px; color: var(--faint); }
 .exam-q .q { font-size: 13.5px; color: var(--txt); margin: 6px 0 10px; }
