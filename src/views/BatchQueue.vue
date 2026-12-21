@@ -1,7 +1,7 @@
 <script setup>
 // 批处理队列（B-1）：一次拖入多份文件，套用同一操作 + 预设，串行处理。
 // 复用了图片/PDF/EXIF/压缩等既有引擎，无需为每个工具单独排队。
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import PhaseProgress from '../components/PhaseProgress.vue'
@@ -12,6 +12,9 @@ import { createZip } from '../lib/archive.js'
 import { pushToast } from '../lib/toast.js'
 import { t } from '../lib/i18n.js'
 import { T } from '../lib/i18n.dev.js'
+import { decodeToImageData } from '../lib/image.js'
+import { planCrop, anchorPoint } from '../lib/crop.js'
+import CropBox from '../components/CropBox.vue'
 
 const files = ref([])
 const opId = ref('image-compress')
@@ -20,6 +23,14 @@ const quality = ref(0.8)
 const maxEdge = ref(1600)
 const wmText = ref('LocalForge')
 const wmPos = ref('bottom-right')
+// 裁剪参数
+const cropRatio = ref('1:1')
+const cropLocation = ref('smart')        // smart | anchor | manual
+const cropAnchor = ref('center')
+const cropSafeArea = ref(0.08)
+const cropTargetW = ref(0)
+const cropTargetH = ref(0)
+const thumbs = ref([])                   // 预览墙：[{ name, imageData, rect, issues, manual }]
 const busy = ref(false)
 const cancelled = ref(false)
 const items = ref([])        // [{ name, status, progress, out, error }]
@@ -37,6 +48,51 @@ function onFiles(list) {
   files.value = [...list]
   items.value = list.map((f) => ({ name: f.name, size: f.size, status: 'idle', progress: 0, out: '', error: '' }))
   results.value = []
+  thumbs.value = []
+  // 裁剪预览墙：异步解码每张图并算出默认裁剪框（智能/锚点），失败则跳过该图缩略图
+  if (opId.value === 'image-crop') prepareThumbs()
+}
+
+async function prepareThumbs() {
+  const imgs = filterAcceptable(files.value, 'image-crop')
+  const out = []
+  for (const f of imgs) {
+    try {
+      const imageData = await decodeToImageData(f)
+      const plan = planCrop(imageData, {
+        ratio: cropRatio.value, location: cropLocation.value,
+        anchor: cropAnchor.value, safeArea: cropSafeArea.value,
+        targetW: cropTargetW.value, targetH: cropTargetH.value,
+      })
+      // plan.rect 是像素坐标，统一转成归一化（0..1）存储：CropBox 直接绑定，手动 rects 也用归一化
+      out.push({
+        name: f.name, imageData,
+        rect: {
+          x: plan.rect.x / imageData.width, y: plan.rect.y / imageData.height,
+          w: plan.rect.w / imageData.width, h: plan.rect.h / imageData.height,
+        },
+        issues: plan.issues, manual: false,
+      })
+    } catch (e) {
+      out.push({ name: f.name, imageData: null, rect: null, issues: [{ code: 'decode-failed', message: e.message }] })
+    }
+  }
+  thumbs.value = out
+}
+
+// 供 CropBox 双向绑定：把某张图的框写回预览墙（归一化），标记为手动覆盖
+function updateThumbRect(idx, r) {
+  if (thumbs.value[idx]) {
+    thumbs.value[idx].rect = r
+    thumbs.value[idx].manual = true
+  }
+}
+
+// 九宫格锚点批量套用：全批重算默认框
+function applyAnchorToAll() {
+  cropLocation.value = 'anchor'
+  prepareThumbs()
+  pushToast('ok', T('ui.batch.cropApplyAnchorAll'))
 }
 
 async function applyPreset() {
@@ -47,8 +103,17 @@ async function applyPreset() {
   if (p.params.maxEdge != null) maxEdge.value = p.params.maxEdge
   if (p.params.text != null) wmText.value = p.params.text
   if (p.params.position != null) wmPos.value = p.params.position
+  if (p.params.ratio != null) cropRatio.value = p.params.ratio
+  if (p.params.location != null) cropLocation.value = p.params.location
+  if (opId.value === 'image-crop' && files.value.length) prepareThumbs()
   pushToast('ok', T('ui.batch.toastPreset', { name: p.label }))
 }
+
+// 裁剪参数变化时重算预览框（防抖交给 watch 的调度，这里直接调用，帧数可控）
+function onCropParamChange() {
+  if (opId.value === 'image-crop' && files.value.length) prepareThumbs()
+}
+
 
 async function start() {
   if (busy.value || !files.value.length) return
@@ -64,6 +129,19 @@ async function start() {
   }
   if (opId.value === 'image-resize') params.maxEdge = Number(maxEdge.value)
   if (opId.value === 'image-watermark') { params.text = wmText.value; params.position = wmPos.value }
+  if (opId.value === 'image-crop') {
+    params.ratio = cropRatio.value
+    params.location = cropLocation.value
+    params.anchor = cropAnchor.value
+    params.safeArea = cropSafeArea.value
+    params.targetW = Number(cropTargetW.value)
+    params.targetH = Number(cropTargetH.value)
+    // 只把「手动覆盖过」的图按文件名注入 rects；其余走智能/锚点默认定位
+    params.rects = {}
+    for (const th of thumbs.value) {
+      if (th.manual && th.rect) params.rects[th.name] = th.rect
+    }
+  }
 
   phase.reset()
   await runBatch(eligible.value, opId.value, params, {
@@ -77,6 +155,11 @@ async function start() {
       if (error) it.error = error
       // 队列总进度：已完成数 + 当前项进度
       phase.set('queue', (index + (status === 'done' || status === 'error' ? 1 : progress || 0)) / total)
+    },
+    onIssue: ({ index, issue }) => {
+      const it = items.value[index]
+      if (it && issue.code === 'subject-out-of-bounds') it.warn = T('ui.batch.cropOutOfBounds')
+      else if (it && issue.code === 'upscale-suppressed') it.warn = T('ui.batch.cropNoUpscale')
     },
     onDone: ({ results: rs, cancelled: c }) => {
       results.value = rs.filter((r) => r.ok)
@@ -105,6 +188,11 @@ async function downloadZip() {
   } finally { busy.value = false }
 }
 const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQueued'), running: T('ui.batch.stRunning'), done: T('ui.batch.stDone'), error: T('ui.batch.stError') }[s] || s)
+
+// 切到裁剪操作时，若已拖入文件则生成预览墙
+watch(opId, (v) => {
+  if (v === 'image-crop' && files.value.length && !thumbs.value.length) prepareThumbs()
+})
 </script>
 
 <template>
@@ -158,6 +246,47 @@ const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQ
           <option value="tile">{{ T('ui.batch.posTile') }}</option>
         </select>
       </div>
+      <div class="field" v-if="opId === 'image-crop'">
+        <label>{{ T('ui.batch.cropRatioLabel') }}</label>
+        <select v-model="cropRatio" :disabled="busy" @change="onCropParamChange">
+          <option value="1:1">1:1</option>
+          <option value="4:3">4:3</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+          <option value="3:2">3:2</option>
+          <option value="2:3">2:3</option>
+        </select>
+      </div>
+      <div class="field" v-if="opId === 'image-crop'">
+        <label>{{ T('ui.batch.cropLocation') }}</label>
+        <select v-model="cropLocation" :disabled="busy" @change="onCropParamChange">
+          <option value="smart">{{ T('ui.batch.cropSmart') }}</option>
+          <option value="anchor">{{ T('ui.batch.cropAnchor') }}</option>
+          <option value="manual">{{ T('ui.batch.cropManual') }}</option>
+        </select>
+      </div>
+      <div class="field" v-if="opId === 'image-crop' && cropLocation === 'anchor'">
+        <label>{{ T('ui.batch.cropAnchorLabel') }}</label>
+        <div class="anchor-grid">
+          <button
+            v-for="a in ['top-left','top-center','top-right','middle-left','middle-center','middle-right','bottom-left','bottom-center','bottom-right']"
+            :key="a" type="button" class="anchor-cell" :class="{ on: cropAnchor === a }"
+            :title="T('ui.batch.' + a)" :disabled="busy" @click="cropAnchor = a; onCropParamChange()"
+          ></button>
+        </div>
+      </div>
+      <div class="field" v-if="opId === 'image-crop'">
+        <label>{{ T('ui.batch.cropSafeArea') }} {{ Math.round(cropSafeArea * 100) }}%</label>
+        <input type="range" min="0" max="0.2" step="0.01" v-model.number="cropSafeArea" :disabled="busy" @change="onCropParamChange" />
+      </div>
+      <div class="field" v-if="opId === 'image-crop'">
+        <label>{{ T('ui.batch.cropTarget') }}</label>
+        <span class="target-size">
+          <input type="number" min="0" max="8000" step="16" v-model.number="cropTargetW" :disabled="busy" style="width:78px" placeholder="W" />
+          ×
+          <input type="number" min="0" max="8000" step="16" v-model.number="cropTargetH" :disabled="busy" style="width:78px" placeholder="H" />
+        </span>
+      </div>
       <button class="btn" :disabled="busy || !eligible.length" @click="start">
         <i class="bi bi-play-fill"></i> {{ T('ui.batch.btnStart') }}
       </button>
@@ -168,6 +297,31 @@ const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQ
       {{ T('ui.batch.total') }} <b style="color:var(--txt)">{{ files.length }}</b> {{ T('ui.batch.files') }}
       · {{ T('ui.batch.eligible') }} <b style="color:var(--accent)">{{ eligible.length }}</b>
       <span v-if="skipped"> · {{ T('ui.batch.skipped') }} <b>{{ skipped }}</b></span>
+    </div>
+
+    <!-- 裁剪预览墙：每张画出裁剪框，主体越界/降采样异常高亮 -->
+    <div v-if="opId === 'image-crop' && thumbs.length" class="crop-wall">
+      <div class="crop-wall-head">
+        <span>{{ T('ui.batch.cropPreview') }}</span>
+        <button v-if="cropLocation === 'anchor'" class="btn ghost sm" :disabled="busy" @click="applyAnchorToAll">
+          <i class="bi bi-grid-3x3"></i> {{ T('ui.batch.cropApplyAnchorAll') }}
+        </button>
+      </div>
+      <p class="crop-hint">{{ T('ui.batch.cropHintSmart') }}</p>
+      <div class="crop-grid">
+        <div v-for="(th, i) in thumbs" :key="th.name" class="crop-cell" :class="{ warn: th.issues && th.issues.length }">
+          <div v-if="th.imageData" class="crop-thumb">
+            <CropBox :imageData="th.imageData" :rect="th.rect" :ratio="cropRatio" :displayW="200" @update:rect="(r) => updateThumbRect(i, r)" />
+          </div>
+          <div v-else class="crop-thumb crop-fail"><i class="bi bi-exclamation-triangle"></i> {{ th.name }}</div>
+          <div class="crop-cell-name" :title="th.name">{{ th.name }}</div>
+          <div v-if="th.manual" class="crop-tag">{{ T('ui.batch.cropManual') }}</div>
+          <div v-if="th.issues && th.issues.length" class="crop-warn" :title="th.issues.map(x => x.code).join(', ')">
+            <i class="bi bi-exclamation-circle-fill"></i> {{ T('ui.batch.cropOutOfBounds') }}
+          </div>
+        </div>
+      </div>
+      <p class="crop-hint">{{ T('ui.batch.cropManualHint') }}</p>
     </div>
 
     <PhaseProgress v-if="busy" :progress="phase" />
@@ -181,6 +335,7 @@ const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQ
           'bi-x-circle-fill': it.status === 'error',
         }"></i>
         <span class="qname">{{ it.name }}</span>
+        <span v-if="it.warn" class="qwarn" :title="it.warn"><i class="bi bi-exclamation-triangle-fill"></i></span>
         <span class="qsize">{{ formatSize(it.size) }}</span>
         <span class="qstate">{{ it.error || statusText(it.status) }}</span>
         <span class="qbar" v-if="it.status === 'running'"><i :style="{ width: Math.round((it.progress || 0) * 100) + '%' }"></i></span>
@@ -214,6 +369,29 @@ const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQ
 .qitem.error .qstate { color: #fca5a5; }
 .qbar { width: 70px; height: 5px; border-radius: 999px; background: rgba(120,150,200,.18); overflow: hidden; flex: none; }
 .qbar i { display: block; height: 100%; background: var(--grad, linear-gradient(90deg,#38bdf8,#a78bfa)); }
+.qwarn { color: var(--warn, #fbbf24); flex: none; font-size: 13px; }
 .btn.sm { padding: 5px 9px; }
 .actions { margin-top: 14px; }
+/* 裁剪参数 */
+.anchor-grid { display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; }
+.anchor-cell {
+  width: 20px; height: 20px; padding: 0; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--line, rgba(120,150,200,.24));
+  background: var(--panel-2, rgba(28,37,60,.55));
+}
+.anchor-cell.on { border-color: var(--accent, #38bdf8); background: var(--accent, #38bdf8); }
+.target-size { display: inline-flex; align-items: center; gap: 5px; color: var(--muted, #93a2bd); }
+/* 裁剪预览墙 */
+.crop-wall { margin: 14px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.4)); }
+.crop-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--txt, #e8edf7); }
+.crop-hint { font-size: 12px; color: var(--muted, #93a2bd); margin: 6px 0; }
+.crop-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.crop-cell { position: relative; padding: 6px; border-radius: 10px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel, rgba(20,28,48,.6)); }
+.crop-cell.warn { border-color: var(--warn, #fbbf24); }
+.crop-thumb { cursor: pointer; line-height: 0; border-radius: 8px; overflow: hidden; }
+.crop-thumb:hover { outline: 2px solid var(--accent, #38bdf8); outline-offset: 1px; }
+.crop-fail { width: 200px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted, #93a2bd); line-height: 1.4; text-align: center; padding: 8px; }
+.crop-cell-name { font-size: 11px; color: var(--muted, #93a2bd); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 5px; }
+.crop-tag { position: absolute; top: 10px; left: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--accent, #38bdf8); color: #fff; }
+.crop-warn { position: absolute; top: 10px; right: 10px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--warn, #fbbf24); color: #1a1a1a; display: flex; align-items: center; gap: 3px; }
 </style>

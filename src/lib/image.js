@@ -59,6 +59,12 @@ function canvasEncode(img, mime, quality) {
   })
 }
 
+// 供批处理裁剪等纯内核复用：把 ImageData / {data,width,height} 编码为 Blob。
+// 复用 canvasEncode（JPG 铺白底、PNG 无损、WEBP/AVIF 原生编码），不改其内部行为。
+export function encodeBlob(img, mime = 'image/png', quality) {
+  return canvasEncode(img, mime, quality)
+}
+
 // 类 TinyPNG 的 PNG 有损量化：把 24/32-bit 降为调色板索引 PNG，保留 alpha。
 // colors = 目标调色板色数(2~256)；0 表示不做调色板量化（truecolor，无损）。
 // 内部调用 upng.encode(bufs, w, h, ps, dels, forbidPlte)，ps 即 pngquant 的「色数」旋钮。

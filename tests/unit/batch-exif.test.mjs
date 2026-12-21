@@ -31,3 +31,25 @@ test('exif-clean 成果可安全包装成下游 File（不会退化为 "[object 
   const nextBytes = new Uint8Array(await next.arrayBuffer())
   assert.equal(nextBytes[0], 0x89, '下游 File 应保留 PNG 魔数，不是被字符串化的对象')
 })
+
+// image-crop 接线护栏：OP 必须存在、默认参数齐全、match 正确识别图片。
+// 完整 run 依赖 DOM 解码（Image/canvas），在浏览器 e2e 覆盖；此处只验证注册契约。
+test('image-crop：OP 注册契约齐全', () => {
+  const op = OPS['image-crop']
+  assert.ok(op, 'image-crop 应已注册')
+  assert.equal(op.id, 'image-crop')
+  assert.equal(op.accept, 'image/*')
+  assert.equal(op.label, '批量裁剪')
+  assert.equal(typeof op.run, 'function')
+  assert.equal(op.defaults.ratio, '1:1')
+  assert.equal(op.defaults.location, 'smart')
+  assert.equal(op.defaults.safeArea, 0.08)
+})
+
+test('image-crop：match 识别图片后缀', () => {
+  const op = OPS['image-crop']
+  assert.equal(op.match({ name: 'photo.jpg' }), true)
+  assert.equal(op.match({ name: 'photo.PNG' }), true)
+  assert.equal(op.match({ name: 'photo.webp' }), true)
+  assert.equal(op.match({ name: 'doc.pdf' }), false)
+})

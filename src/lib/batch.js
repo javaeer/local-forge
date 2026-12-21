@@ -9,7 +9,8 @@
 //   - 复用既有引擎（image/archive/pdf/pdfpro/exif），不新增依赖
 //
 // 预设（PRESETS）是"操作 + 一组参数"的命名组合，方便一键套用。
-import { compressImage, resizeImage, watermarkImage } from './image.js'
+import { compressImage, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from './image.js'
+import { planCrop, cropImageData, ratioSlug } from './crop.js'
 import { compressPdf } from './pdf.js'
 import { createZip } from './archive.js'
 import { stripMetadata } from './exif.js'
@@ -81,6 +82,40 @@ export const OPS = {
       return { name: file.name.replace(/\.[^.]+$/, '') + '-wm.' + ext, blob }
     },
   },
+  'image-crop': {
+    id: 'image-crop',
+    label: '批量裁剪',
+    accept: 'image/*',
+    match: (f) => IMG_RE.test(f.name),
+    // location: smart（显著性主体，默认）| anchor（九宫格锚点）| manual（手动框）
+    // rects: { [文件名]: {x,y,w,h} } —— 手动框选按文件名注入，未命中的图走默认定位
+    defaults: {
+      ratio: '1:1', location: 'smart', anchor: 'center', safeArea: 0.08,
+      targetW: 0, targetH: 0, outMime: 'image/jpeg', quality: 0.9,
+    },
+    async run(file, p, ctx) {
+      const src = await decodeToImageData(file)
+      const manualRect = p.rects && p.rects[file.name]
+      const plan = planCrop(src, {
+        ratio: p.ratio,
+        location: manualRect ? 'manual' : p.location,
+        anchor: p.anchor,
+        rect: manualRect,
+        safeArea: p.safeArea,
+        targetW: p.targetW,
+        targetH: p.targetH,
+        subjectHints: p.subjectHints, // Pro 接缝：外部主体框，开源版不传
+      })
+      // 把内核诊断（禁止放大 / 主体越界 / 低显著度等）上抛给 UI 质检层
+      for (const iss of plan.issues) {
+        ctx && ctx.onIssue && ctx.onIssue(iss)
+      }
+      const out = cropImageData(src, plan.rect, plan.target)
+      const blob = await encodeBlob(out, p.outMime, p.quality)
+      const ext = p.outMime === 'image/png' ? 'png' : p.outMime === 'image/webp' ? 'webp' : 'jpg'
+      return { name: file.name.replace(/\.[^.]+$/, '') + `-crop-${ratioSlug(p.ratio)}.${ext}`, blob }
+    },
+  },
   'pdf-compress': {
     id: 'pdf-compress',
     label: 'PDF 压缩',
@@ -131,6 +166,10 @@ export const PRESETS = [
   { id: 'resize-1080', label: '改尺寸（长边 1080）', op: 'image-resize', params: { maxEdge: 1080, outMime: 'image/jpeg', quality: 0.85 } },
   { id: 'resize-800', label: '改尺寸（长边 800，省流量）', op: 'image-resize', params: { maxEdge: 800, outMime: 'image/jpeg', quality: 0.82 } },
   { id: 'watermark', label: '加文字水印', op: 'image-watermark', params: { text: 'LocalForge', position: 'bottom-right', opacity: 0.35 } },
+  { id: 'crop-1x1', label: '裁剪 1:1（头像）', op: 'image-crop', params: { ratio: '1:1', location: 'smart' } },
+  { id: 'crop-4x3', label: '裁剪 4:3（相册）', op: 'image-crop', params: { ratio: '4:3', location: 'smart' } },
+  { id: 'crop-16x9', label: '裁剪 16:9（横屏）', op: 'image-crop', params: { ratio: '16:9', location: 'smart' } },
+  { id: 'crop-9x16', label: '裁剪 9:16（竖屏短视频）', op: 'image-crop', params: { ratio: '9:16', location: 'smart' } },
   { id: 'pdf-shrink', label: 'PDF 瘦身（70%）', op: 'pdf-compress', params: { quality: 0.7 } },
   { id: 'pack', label: '逐个打包 ZIP', op: 'zip-pack', params: { level: 6 } },
 ]
@@ -152,6 +191,7 @@ export async function runBatch(files, opId, params = {}, hooks = {}) {
     try {
       const { name, blob } = await op.run(file, { ...op.defaults, ...params }, {
         onProgress: (r) => hooks.onItem && hooks.onItem({ index: i, total, file, status: 'running', progress: r }),
+        onIssue: (issue) => hooks.onIssue && hooks.onIssue({ index: i, total, file, issue }),
       })
       const item = { name, blob, ok: true, src: file.name }
       results.push(item)
