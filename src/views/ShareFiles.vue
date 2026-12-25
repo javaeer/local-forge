@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StepBar from '../components/StepBar.vue'
@@ -18,13 +18,34 @@ const busy = ref(false)
 const pc = ref(null)
 const recvName = ref('')
 const recvBlob = ref(null)
+let recvUrl = ''
 
 function onFiles(list) {
   file.value = list[0] || null
 }
 function makePC() {
+  if (pc.value) { try { pc.value.close() } catch {} }
+  if (recvUrl) { URL.revokeObjectURL(recvUrl); recvUrl = '' }
   const c = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
   return c
+}
+function parseSDP(raw) {
+  const desc = JSON.parse(atob(String(raw || '').trim()))
+  if (!desc || typeof desc !== 'object' || !desc.type || !desc.sdp) throw new Error('SDP 格式无效')
+  return desc
+}
+function fail(msg) {
+  status.value = msg
+  busy.value = false
+  flowDone.value = false
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+// 背压：等待 DataChannel 缓冲区排空，避免大文件一次性灌满导致断连
+async function drain(ch) {
+  while (ch.bufferedAmount > 256 * 1024) {
+    if (ch.readyState !== 'open') throw new Error('通道已关闭')
+    await wait(40)
+  }
 }
 async function startSend() {
   if (!file.value) return
@@ -47,30 +68,42 @@ async function startSend() {
   busy.value = false
 }
 async function acceptSendAnswer() {
-  const desc = JSON.parse(atob(remoteSDP.value))
-  await pc.value.setRemoteDescription(desc)
-  status.value = T('ui.share.stWaitingChannel')
+  if (!pc.value) return fail(T('ui.share.stIdle'))
+  try {
+    const desc = parseSDP(remoteSDP.value)
+    await pc.value.setRemoteDescription(desc)
+    status.value = T('ui.share.stWaitingChannel')
+  } catch { fail(T('ui.share.stAnswerPrompt')) }
 }
-function sendFile(ch) {
-  const chunk = 16 * 1024
-  const buf = new Uint8Array(file.value.size)
-  let off = 0
-  const reader = new FileReader()
-  reader.onload = () => {
-    buf.set(new Uint8Array(reader.result), 0)
-    ch.send(JSON.stringify({ name: file.value.name, size: file.value.size }))
-    let i = 0
-    const tick = () => {
-      const end = Math.min(i + chunk, buf.length)
-      ch.send(buf.slice(i, end))
-      i = end
-      progress.value = Math.round((i / buf.length) * 100)
-      if (i < buf.length) setTimeout(tick, 0)
-      else { flowDone.value = true; status.value = T('ui.share.stSent') + ' ✅'; setTimeout(() => ch.send('__END__'), 50) }
+async function sendFile(ch) {
+  try {
+    const size = file.value.size
+    ch.send(JSON.stringify({ name: file.value.name, size }))
+    const chunk = 16 * 1024
+    if (size === 0) {
+      progress.value = 100
+      ch.send('__END__')
+      flowDone.value = true
+      status.value = T('ui.share.stSent') + ' ✅'
+      return
     }
-    tick()
+    // 分片流式读取，配合 bufferedAmount 背压，避免整文件一次读入内存
+    for (let off = 0; off < size; off += chunk) {
+      await drain(ch)
+      if (ch.readyState !== 'open') throw new Error('通道已关闭')
+      const slice = file.value.slice(off, Math.min(off + chunk, size))
+      ch.send(await slice.arrayBuffer())
+      progress.value = Math.min(99, Math.round(((off + slice.size) / size) * 100))
+    }
+    // 等所有字节真正发出后再发结束标记，消除 50ms 竞态
+    while (ch.bufferedAmount > 0 && ch.readyState === 'open') await wait(40)
+    ch.send('__END__')
+    progress.value = 100
+    flowDone.value = true
+    status.value = T('ui.share.stSent') + ' ✅'
+  } catch (e) {
+    fail(String(e.message || e))
   }
-  reader.readAsArrayBuffer(file.value)
 }
 async function startReceive() {
   if (!remoteSDP.value) return
@@ -80,6 +113,7 @@ async function startReceive() {
   const c = makePC()
   pc.value = c
   const chunks = []
+  let recvBytes = 0
   let meta = null
   c.ondatachannel = (e) => {
     const ch = e.channel
@@ -91,18 +125,21 @@ async function startReceive() {
           recvBlob.value = blob
           recvName.value = meta?.name || 'received'
           flowDone.value = true
+          progress.value = 100
           status.value = T('ui.share.stReceived') + ' ✅ ' + formatSize(blob.size)
           return
         }
-        meta = JSON.parse(ev.data)
+        try { meta = JSON.parse(ev.data) } catch { return }
         status.value = T('ui.share.stReceiving', { name: meta.name })
         return
       }
       chunks.push(ev.data)
-      if (meta) progress.value = Math.round((chunks.reduce((s, b) => s + b.byteLength, 0) / meta.size) * 100)
+      recvBytes += ev.data.byteLength || 0
+      if (meta && meta.size > 0) progress.value = Math.min(99, Math.round((recvBytes / meta.size) * 100))
     }
   }
-  const offer = JSON.parse(atob(remoteSDP.value))
+  let offer
+  try { offer = parseSDP(remoteSDP.value) } catch { return fail(T('ui.share.stAnswerPrompt')) }
   await c.setRemoteDescription(offer)
   const answer = await c.createAnswer()
   await c.setLocalDescription(answer)
@@ -120,12 +157,15 @@ function waitIce(c) {
 }
 function downloadRecv() {
   if (recvBlob.value) {
+    if (recvUrl) URL.revokeObjectURL(recvUrl)
+    recvUrl = URL.createObjectURL(recvBlob.value)
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(recvBlob.value)
+    a.href = recvUrl
     a.download = recvName.value
     a.click()
   }
 }
+onBeforeUnmount(() => { if (pc.value) { try { pc.value.close() } catch {} } if (recvUrl) URL.revokeObjectURL(recvUrl) })
 
 // 当前流程的步骤指引（发送方 / 接收方）
 const flowSteps = computed(() => {

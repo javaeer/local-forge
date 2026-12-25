@@ -253,9 +253,22 @@ async function copyText(t) {
 }
 function openLink(hit) {
   const d = describe(hit)
-  if (d.kind === 'url') { window.open(hit.text, '_blank', 'noopener'); return }
-  if (d.kind === 'geo') { window.open('https://www.openstreetmap.org/?mlat=PLACE'.replace('PLACE', hit.text.slice(4)), '_blank', 'noopener'); return }
-  window.open(hit.text, '_blank', 'noopener')
+  if (d.kind === 'url') {
+    // 只打开 http/https，避免 javascript:/data: 等危险协议被自动执行
+    try {
+      const u = new URL(hit.text)
+      if (u.protocol === 'http:' || u.protocol === 'https:') window.open(u.href, '_blank', 'noopener,noreferrer')
+      else setMessage('err', T('ui.qr.copyFail'))
+    } catch { setMessage('err', T('ui.qr.copyFail')) }
+    return
+  }
+  if (d.kind === 'geo') {
+    const [lat, lon] = hit.text.slice(4).split(',')
+    if (/^-?\d+(\.\d+)?$/.test(lat || '') && /^-?\d+(\.\d+)?$/.test(lon || '')) {
+      window.open(`https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lon)}#map=15/${encodeURIComponent(lat)}/${encodeURIComponent(lon)}`, '_blank', 'noopener,noreferrer')
+    }
+    return
+  }
 }
 function downloadVcf(hit) {
   downloadBlob(new Blob([hit.text], { type: 'text/vcard;charset=utf-8' }), 'contact.vcf')

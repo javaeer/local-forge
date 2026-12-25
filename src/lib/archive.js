@@ -72,14 +72,13 @@ export async function extract(file, { password } = {}) {
   return await extractLib(file, { password })
 }
 
-// 用 zip.js 创建 ZIP（支持密码/分卷/目录结构/压缩级别）
-export async function createZip(files, { password = '', level = 6, splitSize = 0, onprogress } = {}) {
+// 用 zip.js 创建单个 ZIP（支持密码/目录结构/压缩级别）
+export async function createZip(files, { password = '', level = 6, onprogress } = {}) {
   const writer = new ZipWriter(new BlobWriter('application/zip'), {
     level: Number(level),
     useWebWorkers: true,
     password: password || undefined,
     encryptionStrength: password ? 3 : 0,
-    ...(splitSize ? { splitSize: Number(splitSize) } : {}),
   })
   let done = 0
   const total = files.reduce((s, f) => s + f.size, 0) || 1
@@ -95,6 +94,40 @@ export async function createZip(files, { password = '', level = 6, splitSize = 0
   const blob = await writer.close()
   if (onprogress) onprogress(100)
   return blob
+}
+
+// 真实分卷：zip.js 不支持 splitSize，这里按文件贪心分组生成多个独立可解压的 ZIP 分卷包。
+// 单个文件超过卷上限时单独成卷（不切割单文件），并通过 oversize 名单如实告知用户。
+export async function createZipVolumes(files, { volumeSize = 0, outputName = 'archive', ...opts } = {}) {
+  const limit = Number(volumeSize) || 0
+  if (limit <= 0) {
+    const blob = await createZip(files, opts)
+    return [{ name: /\.zip$/i.test(outputName) ? outputName : outputName + '.zip', blob, count: files.length, oversize: [] }]
+  }
+  const base = String(outputName || 'archive').replace(/\.zip$/i, '')
+  const groups = []
+  const oversize = []
+  let cur = []
+  let curSize = 0
+  for (const f of files) {
+    if (cur.length && curSize + f.size > limit) { groups.push(cur); cur = []; curSize = 0 }
+    if (f.size > limit) oversize.push(f.name)
+    cur.push(f)
+    curSize += f.size
+    if (curSize >= limit && f.size > 0) { groups.push(cur); cur = []; curSize = 0 }
+  }
+  if (cur.length) groups.push(cur)
+  const total = groups.length || 1
+  const out = []
+  for (let i = 0; i < groups.length; i++) {
+    const name = `${base}.part${i + 1}.zip`
+    const blob = await createZip(groups[i], {
+      ...opts,
+      onprogress: opts.onprogress ? (p) => opts.onprogress(Math.min(100, Math.round(((i + p / 100) / total) * 100))) : undefined,
+    })
+    out.push({ name, blob, count: groups[i].length, oversize })
+  }
+  return out
 }
 
 // 可靠创建：zip/tar/tar.gz/iso 由本项目自研写入器实现；其余格式回退提示

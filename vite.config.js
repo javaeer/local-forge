@@ -44,8 +44,25 @@ const processCountPlugin = () => ({
   },
 })
 
+// 首次离线可用：把构建产出的全部 JS/CSS chunk 清单写入 dist/sw-shell.json，
+// 供 public/sw.js 在 install 阶段预缓存。文件名带内容 hash，天然形成版本签名，
+// 避免「未打开过的工具页断网后无法加载 chunk」的假离线就绪。
+const swShellManifestPlugin = () => ({
+  name: 'lf-sw-shell-manifest',
+  closeBundle() {
+    try {
+      const assetsDir = path.resolve(process.cwd(), 'dist/assets')
+      const files = fs.readdirSync(assetsDir)
+        .filter((f) => /\.(js|css)$/.test(f) && !/\.map$/.test(f))
+        .sort()
+        .map((f) => `/assets/${f}`)
+      fs.writeFileSync(path.resolve(process.cwd(), 'dist/sw-shell.json'), JSON.stringify(files))
+    } catch { /* 非构建场景忽略 */ }
+  },
+})
+
 export default defineConfig({
-  plugins: [vue(), processCountPlugin()],
+  plugins: [vue(), processCountPlugin(), swShellManifestPlugin()],
   worker: { format: 'es' },
   // libarchive.js 自带 .wasm，避免被预打包破坏相对路径
   optimizeDeps: { exclude: ['libarchive.js'] },

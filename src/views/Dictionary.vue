@@ -468,7 +468,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       </span>
     </div>
     <div class="row">
-      <button class="btn ghost" @click="loadBuiltin"><i class="bi bi-arrow-counterclockwise"></i> {{ T('ui.dict.restoreBuiltin') }}</button>
+      <button class="btn ghost" @click="loadBuiltin(builtinId)"><i class="bi bi-arrow-counterclockwise"></i> {{ T('ui.dict.restoreBuiltin') }}</button>
     </div>
   </details>
 

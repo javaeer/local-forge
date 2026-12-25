@@ -86,7 +86,7 @@ body::after {
 .topbar {
   display: flex; align-items: center; gap: 18px;
   padding: 12px 22px; border-bottom: 1px solid var(--line);
-  background: rgba(8, 12, 22, 0.66);
+  background: var(--topbar-bg);
   backdrop-filter: blur(12px);
   position: sticky; top: 0; z-index: 20;
 }
@@ -218,7 +218,7 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,149
 .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
 .btn.ghost { background: transparent; color: var(--txt); border: 1px solid var(--line-strong); box-shadow: none; }
 .btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,149,74,.08); }
-.btn.green { background: linear-gradient(120deg, #34d399, #22d3ee); box-shadow: 0 4px 16px rgba(52,211,153,.25); }
+.btn.green { background: var(--grad); box-shadow: 0 4px 16px rgba(180,85,31,.22); }
 
 /* ---------- 进度条（辉光） ---------- */
 .progress { height: 8px; background: var(--panel-solid); border-radius: 999px; overflow: hidden; margin: 12px 0; border: 1px solid var(--line); }
@@ -299,7 +299,7 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,149
 }
 
 /* ============================================================
-   浅色主题（默认深空蓝；由 JS 在 <html data-theme="light"> 时启用）
+   浅色主题（默认炭黑炉火橙；由 JS 在 <html data-theme="light"> 时启用）
    ============================================================ */
 :root[data-theme="light"] {
   --bg: #faf6ef;

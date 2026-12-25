@@ -1,8 +1,8 @@
 // PDF 处理（纯前端，基于 pdf-lib）。
-// 压缩：copyPages 重建 + 对象流去重/压缩，减小体积；文本/已压缩型 PDF 降幅有限属正常。
+// 压缩：copyPages 重建 + 对象流去重/压缩，减小体积；不重压缩内嵌图片，文本/已压缩型 PDF 降幅有限属正常。
 import { PDFDocument } from 'pdf-lib'
 
-export async function compressPdf(file, { quality = 0.7 } = {}) {
+export async function compressPdf(file) {
   const bytes = new Uint8Array(await file.arrayBuffer())
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
   const out = await PDFDocument.create()

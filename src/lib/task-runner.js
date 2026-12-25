@@ -8,7 +8,7 @@
 // hooks: { onProgress(0..1), shouldCancel() }
 import { compressImage } from './image.js'
 import { compressPdf } from './pdf.js'
-import { createZip } from './archive.js'
+import { createZipVolumes } from './archive.js'
 
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
 
@@ -58,14 +58,15 @@ export async function run(task, hooks = {}) {
 
   if (tool === 'zip-pack') {
     if (cancelled()) return { result: null }
-    const blob = await createZip(files, {
+    const volumes = await createZipVolumes(files, {
       password: params.password || '',
       level: params.level ?? 6,
-      splitSize: params.splitSize ? params.splitSize * 1024 * 1024 : 0,
+      volumeSize: params.splitSize ? params.splitSize * 1024 * 1024 : 0,
+      outputName: params.outputName || 'archive.zip',
       onprogress: (p) => report(p / 100),
     })
     report(1)
-    return { result: { name: params.outputName || 'archive.zip', blob } }
+    return volumes.length === 1 ? { result: volumes[0] } : { results: volumes }
   }
 
   throw new Error('未知任务类型：' + tool)

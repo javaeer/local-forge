@@ -37,9 +37,11 @@ function onNavClick(e, path) {
 // 用 Symbol key 统一挂载全局命令，后续新增动作无需再散落 provide 字符串。
 provide(APP_COMMANDS_KEY, { openPalette })
 function onToggleTheme() { theme.value = toggleTheme() }
-const langOpen = ref(false)
-function pickLocale(l) { setLocale(l); langOpen.value = false }
-function toggleLangMenu() { langOpen.value = !langOpen.value }
+const langMenu = ref('') // '' | 'side' | 'top'，两处菜单互斥，避免跨布局残留展开态
+function pickLocale(l) { setLocale(l); langMenu.value = '' }
+function toggleLangMenu(which) { langMenu.value = langMenu.value === which ? '' : which }
+function onDocClick(e) { if (!e.target.closest('.lang-wrap')) langMenu.value = '' }
+function onEscKey(e) { if (e.key === 'Escape') langMenu.value = '' }
 function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value }
 // 汉堡按钮三态：顶栏布局（没有侧栏）→ 打开「全部工具」；移动端侧栏布局 → 打开抽屉；桌面侧栏 → 切换窄栏。
 // 修复：原实现把 v-if / v-else 两支的处理函数写反了，两种桌面布局下该按钮都是「点了没反应」的死按钮。
@@ -51,6 +53,7 @@ function onNavToggle() {
 function switchLayout(v) {
   layout.value = v
   setLayout(v)
+  langMenu.value = ''
   sidebarOpen.value = false
 }
 
@@ -78,8 +81,14 @@ function onGlobalKey(e) {
     closeSidebar()
   }
 }
-onMounted(() => window.addEventListener('keydown', onGlobalKey))
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKey)
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onEscKey)
+})
 onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
+onUnmounted(() => document.removeEventListener('click', onDocClick))
+onUnmounted(() => document.removeEventListener('keydown', onEscKey))
 </script>
 
 <template>
@@ -134,11 +143,11 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
       <div class="sb-foot">
         <div class="lang-wrap">
-          <button class="sb-theme" type="button" @click="toggleLangMenu" :aria-expanded="langOpen" :title="T('ui.app.switchLang')">
+          <button class="sb-theme" type="button" @click="toggleLangMenu('side')" :aria-expanded="langMenu === 'side'" :title="T('ui.app.switchLang')">
             <i class="bi bi-translate"></i>
             <span class="sb-text">{{ LOCALE_NAMES[locale] }}</span>
           </button>
-          <div v-if="langOpen" class="lang-menu up" role="menu">
+          <div v-if="langMenu === 'side'" class="lang-menu up" role="menu">
             <button
               v-for="l in availableLocales" :key="l" type="button" class="lang-item"
               :class="{ active: l === locale }" role="menuitem" @click="pickLocale(l)"
@@ -195,10 +204,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         <TaskCenter />
 
         <div class="lang-wrap">
-          <button class="icon-btn" type="button" data-testid="locale-toggle" @click="toggleLangMenu" :aria-expanded="langOpen" :title="T('ui.app.switchLang')">
-            <span style="font-size:12px;font-weight:700">{{ localeLabel }}</span>
+          <button class="icon-btn" type="button" data-testid="locale-toggle" @click="toggleLangMenu('top')" :aria-expanded="langMenu === 'top'" :title="T('ui.app.switchLang')">
+            <span class="locale-label">{{ localeLabel }}</span>
           </button>
-          <div v-if="langOpen" class="lang-menu" role="menu">
+          <div v-if="langMenu === 'top'" class="lang-menu" role="menu">
             <button
               v-for="l in availableLocales" :key="l" type="button" class="lang-item"
               :class="{ active: l === locale }" role="menuitem" @click="pickLocale(l)"
@@ -213,7 +222,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         </button>
         <button
           class="icon-btn" type="button" data-testid="layout-toggle" @click="switchLayout(isSidebar ? 'topbar' : 'sidebar')"
-          :title="isSidebar ? t('app.toTopbar') : t('app.toSidebar')" :aria-label="t('app.toSidebar')"
+          :title="isSidebar ? t('app.toTopbar') : t('app.toSidebar')" :aria-label="isSidebar ? t('app.toTopbar') : t('app.toSidebar')"
         >
           <i class="bi" :class="isSidebar ? 'bi-layout-text-window-reverse' : 'bi-layout-sidebar-inset'"></i>
         </button>
@@ -232,7 +241,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         <nav class="foot-nav">
           <RouterLink to="/about">{{ t('nav.about') }}</RouterLink>
           <RouterLink to="/privacy">{{ t('nav.privacy') }}</RouterLink>
-          <RouterLink to="/terms">服务条款</RouterLink>
+          <RouterLink to="/terms">{{ t('nav.terms') }}</RouterLink>
           <a href="https://github.com/javaeer/local-forge" target="_blank" rel="noopener">GitHub</a>
           <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>
         </nav>
@@ -259,10 +268,11 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 <style scoped>
 .app { display: flex; flex-direction: row; min-height: 100%; }
+.locale-label { font-size: 12px; font-weight: 700; }
 
 /* ---------- 通用品牌 ---------- */
 .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: var(--txt); text-decoration: none; letter-spacing: .3px; }
-.brand i { color: var(--accent); font-size: 21px; filter: drop-shadow(0 0 8px rgba(56,189,248,.55)); }
+.brand i { color: var(--accent); font-size: 21px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent)); }
 .brand b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------- 侧边栏 ---------- */
@@ -278,10 +288,11 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   transition: width .2s ease;
 }
 /* 桌面收起态：56px 图标窄栏，悬停展开 */
-.sidebar.collapsed { width: 56px; }
+.sidebar.collapsed { position: fixed; left: 0; top: 0; width: 56px; }
+.app:has(> .sidebar.collapsed) { padding-left: 56px; }
 .sidebar.collapsed .sb-text { display: none; }
 .sidebar.collapsed .sb-link, .sidebar.collapsed .sb-search, .sidebar.collapsed .sb-theme { justify-content: center; }
-.sidebar.collapsed:hover { width: 250px; }
+.sidebar.collapsed:hover { width: 250px; box-shadow: 10px 0 32px rgba(0,0,0,.32); }
 .sidebar.collapsed:hover .sb-text { display: inline; }
 .sidebar.collapsed:hover .sb-link, .sidebar.collapsed:hover .sb-search, .sidebar.collapsed:hover .sb-theme { justify-content: flex-start; }
 
@@ -327,7 +338,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 .sb-link i { font-size: 16px; width: 18px; text-align: center; flex: none; }
 .sb-link:hover { background: var(--panel-solid); color: var(--txt); }
-.sb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
+.sb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .sb-foot { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .sb-theme {
@@ -345,7 +356,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   display: flex; align-items: center; gap: 10px;
   padding: 10px 18px; border-bottom: 1px solid var(--line);
   background: var(--topbar-bg); backdrop-filter: blur(12px);
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: 45;
 }
 .nav-toggle {
   display: inline-flex; align-items: center; justify-content: center;
@@ -362,7 +373,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: transparent; border: 1px solid transparent; cursor: pointer; transition: .15s;
 }
 .tb-link:hover { background: var(--panel-2); color: var(--txt); border-color: var(--line); }
-.tb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border-color: rgba(56,189,248,.35); }
+.tb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 .tb-link i { font-size: 15px; }
 
 .top-search {
@@ -442,6 +453,7 @@ kbd {
   .topbar [data-testid="layout-toggle"] { display: none; }
   .tb-pro span, .tb-pro .sb-text { display: none; }
 
+  .app:has(> .sidebar.collapsed) { padding-left: 0; }
   .sidebar {
     position: fixed; top: 0; left: 0; bottom: 0; height: 100%;
     width: 250px !important;

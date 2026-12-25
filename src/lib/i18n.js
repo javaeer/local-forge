@@ -22,6 +22,7 @@ const messages = {
       toTopbar: '切回顶栏导航',
       closeMenu: '关闭菜单',
       openMenu: '打开菜单',
+      fatal: '页面组件出错，可刷新重试；你的文件始终留在本机',
       expandSidebar: '展开侧栏',
       mainNav: '主导航',
       quickNav: '快捷导航',
@@ -67,6 +68,7 @@ const messages = {
       shareFiles: 'P2P 分享文件',
       about: '关于',
       privacy: '隐私协议',
+      terms: '服务条款',
     },
     group: {
       common: '常用',
@@ -150,6 +152,7 @@ const messages = {
       toTopbar: 'Back to top bar',
       closeMenu: 'Close menu',
       openMenu: 'Open menu',
+      fatal: 'A view failed to render. Refresh to retry; your files stay on this device',
       expandSidebar: 'Expand sidebar',
       mainNav: 'Main navigation',
       quickNav: 'Quick navigation',
@@ -195,6 +198,7 @@ const messages = {
       shareFiles: 'P2P File Share',
       about: 'About',
       privacy: 'Privacy',
+      terms: 'Terms',
     },
     group: {
       common: 'Common',
@@ -276,6 +280,7 @@ const messages = {
       keyOpen: '開く',
       openNewTab: '新しいタブで開く',
       keyClose: '閉じる',
+      fatal: '表示エラーが発生しました。再読み込みで再試行できます。ファイルは端末内に残ります',
     },
     nav: {
       home: 'ホーム', zipCompress: 'ZIP に圧縮', zipCompressShort: '圧縮', zipExtract: 'ZIP を解凍', zipExtractShort: '解凍',
@@ -285,7 +290,7 @@ const messages = {
       qrCode: 'QR コードツール', qrCodeShort: 'QR', ocr: 'OCR 文字認識', ocrShort: 'OCR', hash: 'ハッシュ検証', hashShort: 'ハッシュ',
       exif: '写真プライバシー', text: 'テキスト / エンコード', docConvert: 'ドキュメント変換', docConvertShort: '文書', wechatArticle: 'WeChat 記事レイアウト', wechatArticleShort: 'WeChat',
       appIcon: 'App アイコン生成', appIconShort: 'App アイコン',
-      shareFiles: 'P2P ファイル共有', about: '概要', privacy: 'プライバシー',
+      shareFiles: 'P2P ファイル共有', about: '概要', privacy: 'プライバシー', terms: '利用規約',
     },
     group: {
       common: 'よく使う', archive: '圧縮 / アーカイブ', media: 'メディア', image: '画像', pdf: 'PDF',
@@ -327,6 +332,7 @@ const messages = {
       keyOpen: '열기',
       openNewTab: '새 탭에서 열기',
       keyClose: '닫기',
+      fatal: '화면 렌더링 오류가 발생했습니다. 새로 고침으로 다시 시도하세요. 파일은 기기에 남아 있습니다',
     },
     nav: {
       home: '홈', zipCompress: 'ZIP 압축', zipCompressShort: '압축', zipExtract: 'ZIP 해제', zipExtractShort: '해제',
@@ -336,7 +342,7 @@ const messages = {
       qrCode: 'QR 코드 도구', qrCodeShort: 'QR', ocr: 'OCR 문자 인식', ocrShort: 'OCR', hash: '해시 검증', hashShort: '해시',
       exif: '사진 개인정보 정리', text: '텍스트 / 인코딩', docConvert: '문서 변환', docConvertShort: '문서', wechatArticle: 'WeChat 기사 레이아웃', wechatArticleShort: 'WeChat',
       appIcon: '앱 아이콘 생성기', appIconShort: '앱 아이콘',
-      shareFiles: 'P2P 파일 공유', about: '정보', privacy: '개인정보',
+      shareFiles: 'P2P 파일 공유', about: '정보', privacy: '개인정보', terms: '이용약관',
     },
     group: {
       common: '자주 쓰는', archive: '압축 / 아카이브', media: '미디어', image: '이미지', pdf: 'PDF',
@@ -378,6 +384,7 @@ const messages = {
       keyOpen: 'Abrir',
       openNewTab: 'Abrir en pestaña nueva',
       keyClose: 'Cerrar',
+      fatal: 'Error al mostrar la vista. Recarga para reintentar; tus archivos siguen en tu dispositivo',
     },
     nav: {
       home: 'Inicio', zipCompress: 'Comprimir a ZIP', zipCompressShort: 'Comprimir', zipExtract: 'Extraer ZIP', zipExtractShort: 'Extraer',
@@ -387,7 +394,7 @@ const messages = {
       qrCode: 'Herramientas QR', qrCodeShort: 'QR', ocr: 'OCR de texto', ocrShort: 'OCR', hash: 'Verificación hash', hashShort: 'Hash',
       exif: 'Privacidad de fotos', text: 'Texto / Codificación', docConvert: 'Convertir documento', docConvertShort: 'Doc', wechatArticle: 'Maquetación WeChat', wechatArticleShort: 'WeChat',
       appIcon: 'Generador de iconos', appIconShort: 'Iconos',
-      shareFiles: 'Compartir P2P', about: 'Acerca de', privacy: 'Privacidad',
+      shareFiles: 'Compartir P2P', about: 'Acerca de', privacy: 'Privacidad', terms: 'Términos',
     },
     group: {
       common: 'Frecuentes', archive: 'Compresión / Archivo', media: 'Medios', image: 'Imagen', pdf: 'PDF',

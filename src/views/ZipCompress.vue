@@ -6,7 +6,7 @@ import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import NextSteps from '../components/NextSteps.vue'
-import { createZip } from '../lib/archive.js'
+import { createZipVolumes } from '../lib/archive.js'
 import { formatSize, downloadBlob } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
@@ -22,6 +22,7 @@ const outputName = ref('') // 空 = archive.zip
 const progress = ref(0)
 const busy = ref(false)
 const result = ref(null)
+const volumes = ref([])
 const resultName = ref('archive.zip')
 const message = ref(null)
 
@@ -70,6 +71,7 @@ function onFiles(list) {
     added++
   }
   result.value = null
+  volumes.value = []
   message.value = added
     ? { type: 'info', text: T('views.zipCompress.toastAdded', { n: added }) }
     : null
@@ -77,8 +79,8 @@ function onFiles(list) {
 function fileKey(f) {
   return `${f.webkitRelativePath || f.name}|${f.size}|${f.lastModified || 0}`
 }
-function removeAt(i) { files.value.splice(i, 1); result.value = null }
-function clearAll() { files.value = []; result.value = null; message.value = null }
+function removeAt(i) { files.value.splice(i, 1); result.value = null; volumes.value = [] }
+function clearAll() { files.value = []; result.value = null; volumes.value = []; message.value = null }
 
 async function compress() {
   if (!files.value.length) return
@@ -86,19 +88,24 @@ async function compress() {
   progress.value = 0
   message.value = { type: 'info', text: T('views.zipCompress.msgCompressing') }
   try {
-    const blob = await createZip(files.value, {
+    const vols = await createZipVolumes(files.value, {
       password: password.value,
       level: level.value,
-      splitSize: splitSize.value ? splitSize.value * 1024 * 1024 : 0,
+      volumeSize: splitSize.value ? splitSize.value * 1024 * 1024 : 0,
+      outputName: resolvedName(),
       onprogress: (p) => (progress.value = p),
     })
-    result.value = blob
-    resultName.value = resolvedName()
+    volumes.value = vols
+    result.value = vols.length === 1 ? vols[0].blob : null
+    resultName.value = vols[0].name
+    const totalSize = vols.reduce((n, v) => n + v.blob.size, 0)
     const pwPart = password.value ? T('views.zipCompress.encNote') : ''
-    const splitPart = splitSize.value ? T('views.zipCompress.splitNote', { n: splitSize.value }) : ''
+    const splitPart = splitSize.value ? T('views.zipCompress.splitNote', { n: vols.length }) : ''
+    const oversize = vols[0]?.oversize || []
     message.value = {
       type: 'ok',
-      text: T('views.zipCompress.msgDone', { size: formatSize(blob.size), pw: pwPart, split: splitPart }),
+      text: T('views.zipCompress.msgDone', { size: formatSize(totalSize), pw: pwPart, split: splitPart }) +
+        (oversize.length ? ' ' + T('views.zipCompress.oversizeNote', { n: oversize.length }) : ''),
     }
   } catch (e) {
     message.value = { type: 'err', text: T('views.zipCompress.msgFail', { msg: e.message || e }) }
@@ -109,6 +116,7 @@ async function compress() {
 function download() {
   if (result.value) downloadBlob(result.value, resultName.value)
 }
+function downloadVolume(v) { downloadBlob(v.blob, v.name) }
 // 后台队列：把当前文件与参数投递到全局任务中心，任务脱离本页继续跑。
 function enqueueTask() {
   if (!files.value.length) return
@@ -137,7 +145,7 @@ function enqueueTask() {
   <div v-if="files.length" class="panel">
     <div class="row wrap" style="margin-top:0">
       <StatusPill v-if="busy" state="working" :label="T('views.zipCompress.statusWorking')" />
-      <StatusPill v-else-if="result" state="done" :label="T('views.zipCompress.statusDone')" />
+      <StatusPill v-else-if="volumes.length" state="done" :label="T('views.zipCompress.statusDone')" />
       <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
       <span class="file-count">{{ T('views.zipCompress.fileCount', { n: files.length }) }}</span>
       <button type="button" class="btn btn-sm" :disabled="busy" @click="clearAll">{{ T('views.zipCompress.clearAll') }}</button>
@@ -183,11 +191,17 @@ function enqueueTask() {
     <button v-if="result" class="btn green" @click="download">
       <i class="bi bi-download"></i> {{ T('views.zipCompress.btnDownload') }} ({{ formatSize(result.size) }})
     </button>
-    <NextSteps v-if="result" from="/zip-compress" :files="[{ blob: result, name: resultName }]" :title="T('views.zipCompress.nextTitle')" />
+    <div v-else-if="volumes.length > 1" class="vol-list">
+      <button v-for="v in volumes" :key="v.name" class="btn green" @click="downloadVolume(v)">
+        <i class="bi bi-download"></i> {{ v.name }} ({{ formatSize(v.blob.size) }})
+      </button>
+    </div>
+    <NextSteps v-if="volumes.length" from="/zip-compress" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
   </div>
 </template>
 
 <style scoped>
 .file-count { font-size: 13px; color: var(--muted); align-self: center; }
 .files .btn { margin-left: auto; }
+.vol-list { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

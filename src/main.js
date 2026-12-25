@@ -6,6 +6,8 @@ import { initCorePreference } from './lib/media.js'
 import { setRunner, installDispatcher } from './lib/task-dispatcher.js'
 import { run as taskRun } from './lib/task-runner.js'
 import { removeSeoShell } from './lib/seo.js'
+import { pushToast } from './lib/toast.js'
+import { t } from './lib/i18n.js'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 import './styles/main.css'
 
@@ -20,7 +22,17 @@ initCorePreference()
 setRunner(taskRun)
 installDispatcher()
 
-createApp(App).use(router).mount('#app')
+const app = createApp(App)
+// 全局错误边界：任一视图或重型内核初始化崩溃时，不白屏、给出可理解的降级提示与刷新重试入口
+app.config.errorHandler = (err, _instance, info) => {
+  console.error('[LocalForge] unhandled view error:', err, info)
+  pushToast('err', t('app.fatal'), { ttl: 8000 })
+}
+app.use(router).mount('#app')
+window.addEventListener('unhandledrejection', (ev) => {
+  console.error('[LocalForge] unhandled rejection:', ev.reason)
+  pushToast('err', t('app.fatal'), { ttl: 8000 })
+})
 
 // 构建期写入的静态 SEO 外壳（供无 JS 爬虫读取）在 Vue 挂载后移除，避免重复内容
 removeSeoShell()

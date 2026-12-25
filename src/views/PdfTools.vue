@@ -16,7 +16,6 @@ const route = useRoute()
 const mode = ref(route.query.mode || 'compress') // compress | preview | merge | split
 const file = ref(null) // 单文件（压缩/预览/拆分）
 const files = ref([]) // 多文件（合并）
-const quality = ref(0.7)
 const busy = ref(false)
 const progress = ref(0)
 const message = ref(null)
@@ -48,7 +47,7 @@ async function compress() {
   busy.value = true
   message.value = { type: 'info', text: T('ui.pdftools.compressing') }
   try {
-    const { blob, name, inSize, outSize } = await compressPdf(file.value, { quality: quality.value })
+    const { blob, name, inSize, outSize } = await compressPdf(file.value)
     result.value = { blob, name }
     const warn = outSize >= inSize ? T('ui.pdftools.limited') : ''
     message.value = {
@@ -133,13 +132,13 @@ function download() {
 function downloadPart(p) {
   downloadBlob(p.blob, p.name)
 }
-// 后台队列：把当前 PDF 与质量参数投递到全局任务中心（仅压缩模式提供入口）。
+// 后台队列：把当前 PDF 投递到全局任务中心（仅压缩模式提供入口）。
 function enqueueTask() {
   if (!file.value) return
   enqueue({
     tool: 'pdf-compress', engine: 'pdf', label: T('ui.pdftools.pageTitle'),
     files: [file.value],
-    params: { quality: quality.value },
+    params: {},
   })
   pushToast('info', T('taskCenter.queuedToast'))
 }
@@ -169,10 +168,6 @@ function enqueueTask() {
   <div v-if="mode === 'compress'" class="panel">
     <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
     <div v-if="file" class="row wrap">
-      <div class="field">
-        <label>{{ T('ui.pdftools.quality', { n: Math.round(quality * 100) }) }}</label>
-        <input type="range" min="0.3" max="1" step="0.05" v-model="quality" style="width:160px" />
-      </div>
       <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
       <button class="btn btn-queue" data-testid="pdf-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
     </div>

@@ -4,7 +4,7 @@
 // 因此「文字水印」改为：先用 Canvas 把文字（任意语言/字体）渲染成透明底 PNG，
 // 再以图片图层绘制到每页 —— 中文可用、可斜向、可调透明度，且不需要内嵌几 MB 的字体文件。
 
-import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees } from 'pdf-lib'
 
 const A4 = [595.28, 841.89]
 
@@ -137,26 +137,53 @@ export async function watermarkPdf(file, { text, fontSize = 48, opacity = 0.16, 
 }
 
 /* ---------------- 页码 ---------------- */
-export async function addPageNumbers(file, { position = 'bottom-center', start = 1, fontSize = 10, prefix = '', suffix = '' } = {}) {
+// 用 Canvas 把页码渲染成透明 PNG：与水印同理，避免 StandardFonts 遇到中文前缀/后缀时抛 WinAnsi 编码错。
+async function renderLabelPng(text, { fontSize = 10 } = {}) {
+  const size = Number(fontSize) || 10
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  const font = `${size}px sans-serif`
+  ctx.font = font
+  const w = Math.ceil(ctx.measureText(text).width) + 8
+  const h = Math.ceil(size * 1.6)
+  canvas.width = w
+  canvas.height = h
+  ctx.font = font
+  ctx.fillStyle = '#404040'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, 4, h / 2)
+  const blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('页码渲染失败'))), 'image/png'))
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), width: w, height: h }
+}
+
+export async function addPageNumbers(file, { position = 'bottom-center', start = 1, fontSize = 10, prefix = '', suffix = '', showTotal = true } = {}) {
   const doc = await loadPdf(file)
-  const font = await doc.embedFont(StandardFonts.Helvetica)
   const pages = doc.getPages()
-  pages.forEach((page, i) => {
+  const total = pages.length
+  const size = Number(fontSize) || 10
+  const margin = 24
+  const imgs = new Map()
+  for (let i = 0; i < total; i++) {
+    const label = `${prefix}${Number(start) + i}${suffix}${showTotal ? ' / ' + total : ''}`
+    if (!imgs.has(label)) {
+      const png = await renderLabelPng(label, { fontSize: size })
+      imgs.set(label, { ...png, img: await doc.embedPng(png.bytes) })
+    }
+    const e = imgs.get(label)
+    const page = pages[i]
     const pw = page.getWidth()
     const ph = page.getHeight()
-    const label = `${prefix}${Number(start) + i}${suffix} / ${pages.length}`
-    // 用字号估算宽度（Helvetica 数字字宽约为字号的 0.55 倍），避免依赖字体度量 API 差异
-    const tw = label.length * (Number(fontSize) || 10) * 0.55
-    const margin = 24
-    let x = (pw - tw) / 2
+    const dw = e.width * (size / 10)
+    const dh = e.height * (size / 10)
+    let x = (pw - dw) / 2
     let y = margin
-    if (position.startsWith('top')) y = ph - margin - (Number(fontSize) || 10)
+    if (position.startsWith('top')) y = ph - margin - dh
     if (position.endsWith('left')) x = margin
-    if (position.endsWith('right')) x = pw - tw - margin
-    page.drawText(label, { x, y, size: Number(fontSize) || 10, font, color: rgb(0.25, 0.25, 0.25) })
-  })
+    if (position.endsWith('right')) x = pw - dw - margin
+    page.drawImage(e.img, { x, y, width: dw, height: dh })
+  }
   const saved = await doc.save({ useObjectStreams: true })
-  return { blob: new Blob([saved], { type: 'application/pdf' }), name: `${file.name.replace(/\.pdf$/i, '')}-paged.pdf`, pages: pages.length }
+  return { blob: new Blob([saved], { type: 'application/pdf' }), name: `${file.name.replace(/\.pdf$/i, '')}-paged.pdf`, pages: total }
 }
 
 /* ---------------- 整理：旋转 / 重排 / 删除 ---------------- */

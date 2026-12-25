@@ -20,11 +20,11 @@
  *  - 它不依赖任何 WASM 内核，因此不列入 CORE_GROUPS（零内核 = 天然离线），
  *    'CORE_STATUS' 响应里以 offlineNative 字段显式声明这一事实。
  */
-// 注：壳资源（index.html / manifest / 首帧主题样式）随 install 的 addAll 重新拉取，
+// 注：壳资源与构建产物 chunk 随 install 按 sw-shell.json 的内容签名重新拉取，
 // 修改本文件即可触发重新安装，无需升级 VERSION（升级会连带清掉已缓存的内核）。
 const VERSION = 'lf-v2'
-const SHELL_CACHE = VERSION + '-shell'
-const ASSET_CACHE = VERSION + '-assets'
+let SHELL_CACHE = VERSION + '-shell'
+let ASSET_CACHE = VERSION + '-assets'
 const CORE_CACHE = VERSION + '-cores'
 
 const CORE_URL_RE = /\/(ffmpeg|ffmpeg-st|tesseract|libarchive|pdfjs|qpdf)\//
@@ -36,7 +36,7 @@ const OFFLINE_NATIVE_TOOLS = [
   '/classics',
   '/poem-meter',
   '/ci-meter',
-  '/tcmchants',
+  '/chants',
   '/bencao',
   '/tcmbooks',
 ]
@@ -132,19 +132,40 @@ const CORE_GROUPS = {
 }
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then((c) => c.addAll(SHELL_ASSETS))
-      .then(() => self.skipWaiting())
-  )
+  e.waitUntil((async () => {
+    // 构建期写入的全部 JS/CSS chunk 清单（文件名带 hash），让首次离线访问任意工具页也能加载。
+    let shell = []
+    try {
+      const res = await fetch('/sw-shell.json', { cache: 'no-store' })
+      if (res.ok) shell = await res.json()
+    } catch { /* 旧构建或无清单时退化为仅外壳 */ }
+    const sig = shell.length + '-' + String(shell[0] || '').split('/').pop().slice(0, 24)
+    SHELL_CACHE = VERSION + '-shell-' + sig
+    ASSET_CACHE = VERSION + '-assets-' + sig
+    const cache = await caches.open(SHELL_CACHE)
+    // 外壳必须成功；chunk 逐个缓存，单个失败不阻断安装
+    await cache.addAll(SHELL_ASSETS)
+    await Promise.all(shell.map(async (u) => {
+      try {
+        if (!(await cache.match(u))) {
+          const res = await fetch(u, { cache: 'no-cache' })
+          if (res.ok) await cache.put(u, res.clone())
+        }
+      } catch { /* 单个 chunk 失败由 stale-while-revalidate 兜底 */ }
+    }))
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => !k.startsWith(VERSION))
-          .map((k) => caches.delete(k))
+        keys.filter((k) => {
+          if (k.startsWith(VERSION + '-cores')) return false // 内核缓存跨版本保留
+          if (k === SHELL_CACHE || k === ASSET_CACHE) return false
+          return !k.startsWith(VERSION) || /^lf-v2-(shell|assets)-/.test(k)
+        }).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   )
@@ -156,8 +177,9 @@ async function precacheCores(groups, client) {
   const urls = [...new Set(groups.flatMap((g) => CORE_GROUPS[g] || []))]
   let done = 0
   let bytes = 0
+  const failed = []
   const report = (phase) => {
-    if (client) client.postMessage({ type: 'PRECACHE_PROGRESS', phase, done, total: urls.length, bytes })
+    if (client) client.postMessage({ type: 'PRECACHE_PROGRESS', phase, done, total: urls.length, bytes, failed })
   }
   report('start')
   for (const url of urls) {
@@ -165,30 +187,31 @@ async function precacheCores(groups, client) {
       const hit = await cache.match(url)
       if (!hit) {
         const res = await fetch(url, { cache: 'no-cache' })
-        if (res.ok) {
-          await cache.put(url, res.clone())
-          bytes += Number(res.headers.get('content-length')) || 0
-        }
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        await cache.put(url, res.clone())
+        bytes += Number(res.headers.get('content-length')) || 0
       } else {
         bytes += Number(hit.headers.get('content-length')) || 0
       }
     } catch (err) {
-      // 单个文件失败不影响整体；离线可用性以最终 CORE_STATUS 为准
+      // 单个文件失败不中断整体，但如实记录原因，不再静默吞掉
+      failed.push({ url, reason: String(err && err.message ? err.message : err) })
     }
     done++
     report('progress')
   }
   report('done')
-  return { done, total: urls.length, bytes }
+  return { done, total: urls.length, bytes, failed }
 }
 
 async function coreStatus() {
   const cache = await caches.open(CORE_CACHE)
   const groups = {}
+  const cachedSet = new Set(await cache.keys().then((ks) => ks.map((k) => new URL(k.url).pathname)))
   for (const [g, urls] of Object.entries(CORE_GROUPS)) {
     let hit = 0
     for (const u of urls) if (await cache.match(u)) hit++
-    groups[g] = { cached: hit, total: urls.length, ready: hit === urls.length }
+    groups[g] = { cached: hit, total: urls.length, ready: hit === urls.length, missing: hit === urls.length ? [] : urls.filter((u) => !cachedSet.has(u)) }
   }
   return groups
 }
@@ -249,15 +272,16 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // 3) 其他同源静态资源：先认显式预缓存（CORE_CACHE，词典与诗文/中医数据包都在这里），
-  //    未命中再走 stale-while-revalidate 的 ASSET_CACHE。
-  //    早期版本只查 ASSET_CACHE，导致首页点「下载」预缓存了词库/数据，断网却读不到——
-  //    这里必须双查，否则 CORE_GROUPS 对这些非 WASM 资源只是"假离线就绪"。
+  // 3) 其他同源静态资源：依次查 CORE_CACHE（词典/数据包）、SHELL_CACHE（构建期预缓存的全部 chunk）、
+  //    ASSET_CACHE（运行时 stale-while-revalidate）。
+  //    三查缺一不可：否则预缓存的数据包或从未打开过的工具页 chunk 在断网时会读不到。
   e.respondWith(
     (async () => {
-      const coreCache = await caches.open(CORE_CACHE)
-      const coreHit = await coreCache.match(req)
+      const coreHit = await (await caches.open(CORE_CACHE)).match(req)
       if (coreHit) return coreHit
+
+      const shellHit = await (await caches.open(SHELL_CACHE)).match(req)
+      if (shellHit) return shellHit
 
       const cache = await caches.open(ASSET_CACHE)
       const hit = await cache.match(req)

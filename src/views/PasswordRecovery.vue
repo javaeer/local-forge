@@ -8,7 +8,7 @@ import { formatSize } from '../utils.js'
 import { T } from '../lib/i18n.dev.js'
 
 const file = ref(null)
-const found = ref('')
+const found = ref(null)
 const tried = ref(0)
 const busy = ref(false)
 const message = ref(null)
@@ -20,7 +20,7 @@ const DEFAULT_WORDLIST = [
 
 function onFiles(list) {
   file.value = list[0] || null
-  found.value = ''
+  found.value = null
   tried.value = 0
   message.value = null
 }
@@ -63,7 +63,7 @@ const custom = ref('')
   <div v-if="file" class="panel">
     <div class="row wrap" style="margin-top:0">
       <StatusPill v-if="busy" state="working" :label="T('views.passwordRecovery.statusWorking', { n: tried })" />
-      <StatusPill v-else-if="found" state="done" :label="T('views.passwordRecovery.foundLabel') + (found === '' ? T('views.passwordRecovery.emptyPw') : found)" />
+      <StatusPill v-else-if="found !== null" state="done" :label="T('views.passwordRecovery.foundLabel') + (found === '' ? T('views.passwordRecovery.emptyPw') : found)" />
       <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
     </div>
     <div class="status">{{ T('views.passwordRecovery.target') }}：<b style="color:var(--txt)">{{ file.name }}</b> · {{ formatSize(file.size) }} · {{ T('views.passwordRecovery.tried') }} <b style="color:var(--txt)">{{ tried }}</b></div>

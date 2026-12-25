@@ -111,7 +111,7 @@ async function run() {
     album.biz = biz
 
     const res = await fetchAlbum({
-      biz, albumId, getText, maxPages, count: 10,
+      biz, albumId, getText, maxPages: maxPages.value, count: 10,
       onPage: ({ page, total }) => { progress.page = page; progress.total = total },
     })
     items.value = res.items

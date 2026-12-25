@@ -12,6 +12,8 @@ const router = useRouter()
 const query = ref('')
 const active = ref(0)
 const inputEl = ref(null)
+const dialogEl = ref(null)
+let lastFocus = null
 
 // 检索源改为 Tool Registry；注入当前语言的标题/短名/分组名作为匹配文本。
 const results = computed(() => searchTools(query.value, (r) => {
@@ -28,14 +30,34 @@ const flat = computed(() => grouped.value.flatMap((g) => g.items))
 
 watch(() => props.open, (v) => {
   if (v) {
+    lastFocus = document.activeElement
     query.value = ''
     active.value = 0
     nextTick(() => inputEl.value && inputEl.value.focus())
+  } else if (lastFocus && typeof lastFocus.focus === 'function') {
+    lastFocus.focus()
+    lastFocus = null
   }
 })
 watch(results, () => { active.value = 0 })
+watch(active, () => {
+  nextTick(() => {
+    const el = dialogEl.value && dialogEl.value.querySelector('.p-item.active')
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' })
+  })
+})
 
 function close() { emit('update:open', false) }
+// 模态焦点陷阱：Tab / Shift+Tab 只在对话框内循环，不聚焦到遮罩背后的页面元素
+function onDialogKey(e) {
+  if (e.key !== 'Tab' || !dialogEl.value) return
+  const focusables = [...dialogEl.value.querySelectorAll('input, button:not([disabled])')]
+  if (!focusables.length) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+}
 // newTab=true：同源新标签打开（多标签页并行，文件不出本机）；否则当前页跳转。
 function go(n, newTab = false) {
   if (!n) return
@@ -62,7 +84,7 @@ function onInput() {
 <template>
   <transition name="palette">
     <div v-if="open" class="palette-scrim" @click.self="close" @keydown="onKey">
-      <div class="palette" role="dialog" :aria-label="t('app.search')" aria-modal="true">
+      <div ref="dialogEl" class="palette" role="dialog" :aria-label="t('app.search')" aria-modal="true" @keydown="onDialogKey">
         <div class="p-input">
           <i class="bi bi-search"></i>
           <input
@@ -79,23 +101,24 @@ function onInput() {
         <div class="p-list">
           <template v-for="g in grouped" :key="g.group">
             <div class="p-group">{{ groupLabel(g.group) }}</div>
-            <button
+            <div
               v-for="n in g.items"
               :key="n.path"
               class="p-item"
               :class="{ active: flat.indexOf(n) === active }"
               @mouseenter="active = flat.indexOf(n)"
-              @click="go(n)"
             >
-              <i class="bi" :class="n.icon"></i>
-              <span class="p-title">{{ navTitle(n) }}</span>
-              <span class="p-path">{{ n.path }}</span>
-              <span
-                class="p-new" role="button" tabindex="-1"
+              <button type="button" class="p-main" @click="go(n)" @focus="active = flat.indexOf(n)">
+                <i class="bi" :class="n.icon"></i>
+                <span class="p-title">{{ navTitle(n) }}</span>
+                <span class="p-path">{{ n.path }}</span>
+              </button>
+              <button
+                type="button" class="p-new"
                 :title="t('app.openNewTab')" :aria-label="t('app.openNewTab')"
-                @click.stop="go(n, true)"
-              ><i class="bi bi-box-arrow-up-right"></i></span>
-            </button>
+                @click="go(n, true)"
+              ><i class="bi bi-box-arrow-up-right"></i></button>
+            </div>
           </template>
           <div v-if="!flat.length" class="p-empty">{{ t('app.noResults') }}</div>
         </div>
@@ -142,16 +165,20 @@ function onInput() {
   padding: 10px 10px 4px;
 }
 .p-item {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 10px 10px; border: none; background: transparent; cursor: pointer;
-  border-radius: 10px; color: var(--txt); text-align: left; font-size: 14px;
+  display: flex; align-items: center; width: 100%;
+  border-radius: 10px; color: var(--txt); font-size: 14px;
+}
+.p-main {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 40px;
+  padding: 8px 10px; border: none; background: transparent; cursor: pointer;
+  color: inherit; text-align: left; font-size: inherit; font-family: inherit;
 }
 .p-item i { font-size: 17px; color: var(--accent); width: 20px; text-align: center; }
-.p-item .p-title { flex: 1; }
+.p-item .p-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-item .p-path { font-size: 12px; color: var(--faint); font-family: var(--mono); }
 .p-item .p-new {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 28px; height: 28px; margin-left: 4px; border-radius: 10px;
+  width: 40px; height: 40px; margin-right: 4px; border: none; background: transparent; border-radius: 10px;
   color: var(--faint); font-size: 14px; cursor: pointer; transition: .12s;
 }
 .p-item .p-new:hover { background: var(--panel-solid); color: var(--accent); }
