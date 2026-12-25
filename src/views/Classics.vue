@@ -374,7 +374,7 @@ function flash(msg) {
             :class="{ active: current && current.id === it.id }"
             @click="pick(it)"
           >
-            <span class="toc-title" v-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
+            <span class="toc-title" v-safe-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
             <span class="toc-author">{{ it.author }}</span>
           </button>
         </div>
@@ -469,7 +469,7 @@ function flash(msg) {
               <b>{{ h.title }}</b>
               <span class="fh-author">{{ FULL_BOOKS[h.book]?.d }} · {{ h.author }}</span>
             </span>
-            <span v-if="h.snippet" class="fh-snippet" v-html="highlight(h.snippet, fullQuery)"></span>
+            <span v-if="h.snippet" class="fh-snippet" v-safe-html="highlight(h.snippet, fullQuery)"></span>
           </button>
           <div v-if="!fullResults.length && !fullSearching && fullQuery.trim()" class="toc-empty full-empty">
             {{ T('views.classics.noHits') }}

@@ -151,3 +151,74 @@ test('clearDone / removeTask 只清理已结束任务', async () => {
   clearDone()
   assert.equal(allTasks.value.length, 1) // 仅剩仍在 running 的第二个任务
 })
+
+// —— 复核扩展：定点订阅通知 + task-runner 与 OPS 单一来源 ——
+import { subscribe } from '../../src/lib/task-store.js'
+import { installDispatcher } from '../../src/lib/task-dispatcher.js'
+import { run as runTask, ENGINE_OF, runnerTools, engineOf } from '../../src/lib/task-runner.js'
+import { OPS } from '../../src/lib/batch.js'
+
+const PNG_1X1 = Uint8Array.from(Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+))
+
+test('store 订阅：仅在入队与状态迁移时通知，进度写入不触发全量重扫', async () => {
+  setup(1)
+  let calls = 0
+  const off = subscribe(() => { calls++ })
+  try {
+    const t = enqueue({ tool: 'zip-pack', engine: 'zip', files: [{}] })
+    assert.equal(calls, 1, '入队通知一次')
+    pump()
+    const afterStart = calls
+    // setStatus 仅更新 progress（状态不变）不应通知
+    const { setStatus } = await import('../../src/lib/task-store.js')
+    setStatus(t.id, 'running', { progress: 0.5 })
+    assert.equal(calls, afterStart, '同状态进度更新不通知')
+    // 状态迁移才通知
+    setStatus(t.id, 'done', { progress: 1 })
+    assert.equal(calls, afterStart + 1, '状态迁移通知一次')
+  } finally {
+    off()
+  }
+})
+
+test('task-runner：工具表覆盖 batch.js 全部 OPS，引擎映射完整', () => {
+  for (const id of Object.keys(OPS)) {
+    assert.ok(runnerTools().includes(id), `task-runner 缺少 OPS：${id}`)
+    assert.ok(ENGINE_OF[id], `缺少引擎映射：${id}`)
+    assert.equal(engineOf(id), ENGINE_OF[id])
+  }
+  assert.equal(engineOf('unknown'), 'misc')
+})
+
+test('task-runner：复用 OPS 执行单文件与多文件，取消可中止，未知类型报错', async () => {
+  const f1 = new File([PNG_1X1], 'a.png', { type: 'image/png' })
+  const f2 = new File([PNG_1X1], 'b.png', { type: 'image/png' })
+  const one = await runTask({ tool: 'exif-clean', files: [f1], params: {} })
+  assert.ok(one.result && one.result.blob && /clean/.test(one.result.name), JSON.stringify(one.result && one.result.name))
+  const many = await runTask({ tool: 'exif-clean', files: [f1, f2], params: {} })
+  assert.equal(many.results.length, 2)
+  assert.equal(many.results[0].src, 'a.png')
+
+  let calls = 0
+  const cancelled = await runTask({ tool: 'exif-clean', files: [f1, f2], params: {} }, {
+    shouldCancel: () => { calls++; return calls > 1 },
+  })
+  assert.ok(cancelled.results.length < 2, '取消后不应跑完全部文件')
+
+  await assert.rejects(() => runTask({ tool: 'nope', files: [f1] }), /未知任务类型/)
+})
+
+test('dispatcher 通过订阅自动启动入队任务（无需手动 pump）', async () => {
+  resetStore()
+  resetDispatcher()
+  setConcurrency(3)
+  const started = []
+  setRunner(async (task) => { started.push(task.id); return { result: null } })
+  installDispatcher()
+  const t = enqueue({ tool: 'zip-pack', engine: 'zip', files: [{}] })
+  await tick()
+  assert.ok(started.includes(t.id), '订阅通知应自动触发 pump')
+})

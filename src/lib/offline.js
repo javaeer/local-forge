@@ -8,19 +8,21 @@ import { TOOLS_REGISTRY } from './tool-registry.js'
 
 // 与 public/sw.js 的 CORE_GROUPS 一一对应：前半是 WASM/词库内核，
 // 后半是原本散落在各页面按需加载的数据快照（诗文 / 中医经典），统一在首页预缓存。
+// 展示文案走 i18n（offline.cores.*，五语齐全），体积按 mb 由 offline.sizeAbout 模板渲染，
+// 避免面板里再出现写死的中文。
 export const CORE_GROUPS_META = [
-  { id: 'archive', label: '压缩 / 解压', size: '约 1 MB', mb: 1 },
-  { id: 'dict', label: '离线词典词库（汉英）', size: '约 5.5 MB', mb: 5.5 },
-  { id: 'dict-en', label: '英汉大词库 ECDICT', size: '约 21.7 MB', mb: 21.7 },
-  { id: 'pdf', label: 'PDF 解析内核', size: '约 1.3 MB', mb: 1.3 },
-  { id: 'ocr', label: 'OCR 识别内核', size: '约 13 MB', mb: 13 },
-  { id: 'ocr-lang', label: 'OCR 语言包（9 种语言）', size: '约 16 MB', mb: 16 },
-  { id: 'media', label: '音视频转换（多线程）', size: '约 31 MB', mb: 31 },
-  { id: 'media-st', label: '音视频转换（单线程兜底）', size: '约 31 MB', mb: 31 },
-  { id: 'mediapipe', label: '视频元数据与音轨处理内核（本地，Pro）', size: '约 19 MB', mb: 19, proOnly: true },
-  { id: 'classics', label: '诗文基础数据（韵书 / 词谱 / 精选）', size: '约 0.6 MB', mb: 0.6 },
-  { id: 'classics-full', label: '诗文全量库（全唐诗 / 宋词 / 元曲）', size: '约 12 MB', mb: 12 },
-  { id: 'tcm', label: '中医药经典数据（歌诀 / 本草 / 医典）', size: '约 4.8 MB', mb: 4.8 },
+  { id: 'archive', labelKey: 'offline.cores.archive', mb: 1 },
+  { id: 'dict', labelKey: 'offline.cores.dict', mb: 5.5 },
+  { id: 'dict-en', labelKey: 'offline.cores.dictEn', mb: 21.7 },
+  { id: 'pdf', labelKey: 'offline.cores.pdf', mb: 1.3 },
+  { id: 'ocr', labelKey: 'offline.cores.ocr', mb: 13 },
+  { id: 'ocr-lang', labelKey: 'offline.cores.ocrLang', mb: 16 },
+  { id: 'media', labelKey: 'offline.cores.media', mb: 31 },
+  { id: 'media-st', labelKey: 'offline.cores.mediaSt', mb: 31 },
+  { id: 'mediapipe', labelKey: 'offline.cores.mediapipe', mb: 19, proOnly: true },
+  { id: 'classics', labelKey: 'offline.cores.classics', mb: 0.6 },
+  { id: 'classics-full', labelKey: 'offline.cores.classicsFull', mb: 12 },
+  { id: 'tcm', labelKey: 'offline.cores.tcm', mb: 4.8 },
 ]
 
 export const CORE_GROUP_IDS = CORE_GROUPS_META.map((g) => g.id)

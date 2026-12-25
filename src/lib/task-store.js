@@ -13,6 +13,19 @@ import { ref, computed } from 'vue'
 const tasks = ref([])
 let seq = 0
 
+// 定点通知：只在入队 / 状态迁移时通知调度器，进度更新不触发全量扫描
+// （旧实现用 watch(allTasks, ..., { deep: true })，每次进度写入都会重扫整个队列）。
+const listeners = new Set()
+function emit() {
+  for (const fn of listeners) {
+    try { fn() } catch { /* 订阅方异常不影响状态机 */ }
+  }
+}
+export function subscribe(fn) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
 export function nextId() { return 'task-' + (++seq) + '-' + Date.now().toString(36) }
 
 // 投递任务：只保留内存引用，不碰任何持久化。
@@ -33,6 +46,7 @@ export function enqueue({ tool, engine, files, params = {}, label = '', single =
     ts: Date.now(),
   }
   tasks.value.push(task)
+  emit()
   return task
 }
 
@@ -41,11 +55,13 @@ export function getTask(id) { return tasks.value.find((t) => t.id === id) || nul
 export function setStatus(id, status, patch = {}) {
   const t = getTask(id)
   if (!t) return
+  const prev = t.status
   t.status = status
   if ('progress' in patch) t.progress = patch.progress
   if ('result' in patch) t.result = patch.result
   if ('results' in patch) t.results = patch.results
   if ('error' in patch) t.error = patch.error
+  if (status !== prev) emit()
 }
 
 export function setProgress(id, ratio) {
@@ -83,6 +99,7 @@ export function retry(id) {
   t.results = null
   t.error = ''
   t.cancelRequested = false
+  emit()
   return true
 }
 

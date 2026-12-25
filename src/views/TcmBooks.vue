@@ -312,9 +312,9 @@ async function copyText() {
             :class="{ active: current && current.g === e.g }"
             @click="pickEntry(e)"
           >
-            <span class="toc-title" v-html="highlight(e.title, query)"></span>
+            <span class="toc-title" v-safe-html="highlight(e.title, query)"></span>
             <span class="toc-meta">{{ e.juan }}<template v-if="e.sub"> · {{ e.sub }}</template></span>
-            <span v-if="e.snippet" class="toc-ex" v-html="highlight(e.snippet, query)"></span>
+            <span v-if="e.snippet" class="toc-ex" v-safe-html="highlight(e.snippet, query)"></span>
           </button>
           <div v-if="!results.length && !workerBusy" class="toc-empty">{{ T(`${MSG}.noHits`) }}</div>
         </template>
@@ -344,7 +344,7 @@ async function copyText() {
 
       <section class="piece">
         <div v-if="current" class="piece-head">
-          <h2 class="piece-title" v-html="query.trim() ? highlight(current.title, query) : escapeHtml(current.title)"></h2>
+          <h2 class="piece-title" v-safe-html="query.trim() ? highlight(current.title, query) : escapeHtml(current.title)"></h2>
           <div class="piece-meta">
             <span>{{ metaText }}</span>
             <span class="dim"> · {{ books[bookIdx]?.name }}</span>
@@ -353,7 +353,7 @@ async function copyText() {
 
         <div v-if="textBusy" class="msg info">{{ T(`${MSG}.loading`) }}</div>
         <div v-else-if="currentText" class="piece-body">
-          <p v-for="(p, i) in currentText.split('\n')" :key="i" v-html="highlight(p, query)"></p>
+          <p v-for="(p, i) in currentText.split('\n')" :key="i" v-safe-html="highlight(p, query)"></p>
         </div>
         <div v-else class="piece empty">{{ T(`${MSG}.pickOne`) }}</div>
 

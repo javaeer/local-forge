@@ -48,6 +48,25 @@ const FORM = {
   7: { chars: 7, lineMap: LINE7, names: { 4: '七绝', 8: '七律' } },
 }
 
+// 排律：10 句以上（且为偶数句）的五/七言长律，首尾联之外各联宜对仗。
+export function isPailv(n) {
+  return Number.isInteger(n) && n >= 10 && n % 2 === 0
+}
+
+function formTypeName(form, n) {
+  if (form.names[n]) return form.names[n]
+  return form.chars === 5 ? '五言排律' : '七言排律'
+}
+
+// 由起式生成任意偶数句的句式序列：句 1 为起式，句 2 起按「对/粘」4 句循环。
+// 对 4 句绝句与 8 句律诗结果与 CYCLE 完全一致；10 句以上自然延续为排律（不重新起首句）。
+export function kindsOf(start, n) {
+  const cyc = CYCLE[start]
+  if (n <= 8) return Array.from({ length: n }, (_, i) => cyc[i % cyc.length])
+  const tail = start === 'C' || start === 'B' ? 'DABC' : 'BCDA'
+  return Array.from({ length: n }, (_, i) => (i === 0 ? start : tail[(i - 1) % 4]))
+}
+
 /* ---------------- 索引构建 ---------------- */
 
 // 把 fetch-classics.mjs 产出的紧凑结构转成查询索引。
@@ -270,8 +289,7 @@ function checkRhyme(lines, kinds, index) {
 function bestPattern(lines, lineMap, index) {
   const candidates = []
   for (const start of ['A', 'D', 'C', 'B']) {
-    const cycle = CYCLE[start]
-    const kinds = lines.map((_, i) => cycle[i % cycle.length])
+    const kinds = kindsOf(start, lines.length)
     let hardHit = 0
     let hardJudged = 0
     let softHit = 0
@@ -358,14 +376,14 @@ export function analyzePoem(text, index) {
       notes,
     }
   }
-  if (!form.names[lines.length]) {
-    const hint = lines.length > 8 ? '（句数超过 8 句，可能是排律，暂不支持）' : ''
+  if (!form.names[lines.length] && !isPailv(lines.length)) {
+    const hint = lines.length > 8 ? '（排律须为 10 句以上的偶数句）' : ''
     return {
       ok: false,
       fatal: {
         code: 'lineCount',
         params: { n: lines.length },
-        message: `共 ${lines.length} 句，近体诗应为 4 句（绝句）或 8 句（律诗）${hint}`,
+        message: `共 ${lines.length} 句，近体诗应为 4 句（绝句）、8 句（律诗）或 10 句以上偶数句（排律）${hint}`,
       },
       lines: lines.map((l) => ({ text: l, chars: [] })),
       issues: [],
@@ -432,9 +450,11 @@ export function analyzePoem(text, index) {
   const rhyme = checkRhyme(lines, kinds, index)
   issues.push(...rhyme.issues)
 
-  // 律诗对仗：机器判不了，只提示人工确认
+  // 律诗 / 排律对仗：机器判不了，只提示人工确认
   if (lines.length === 8) {
     issues.push({ level: 'info', code: 'duizhang', line: 3, message: '律诗颔联（3-4 句）、颈联（5-6 句）宜对仗，请自行核对' })
+  } else if (isPailv(lines.length)) {
+    issues.push({ level: 'info', code: 'duizhangPailv', line: 3, message: '排律除首尾联外各联宜对仗，请自行核对' })
   }
 
   const hasError = issues.some((i) => i.level === 'error')
@@ -444,7 +464,7 @@ export function analyzePoem(text, index) {
     form: {
       // key 供 UI 做本地化：'5-4' = 五言四句，'7-8' = 七言八句
       key: `${charsPerLine}-${lines.length}`,
-      type: form.names[lines.length], // 中文兜底（Node 测试 / 日志可读）
+      type: formTypeName(form, lines.length), // 中文兜底（Node 测试 / 日志可读）
       charsPerLine,
       lineCount: lines.length,
     },

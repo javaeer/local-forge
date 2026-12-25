@@ -137,7 +137,7 @@ function enqueueTask() {
   <p class="page-sub">{{ T('views.zipCompress.sub') }}</p>
 
   <HelpTip :title="T('views.zipCompress.helpTitle')" icon="bi-steps" open>
-    <div v-html="T('views.zipCompress.help')"></div>
+    <div v-safe-html="T('views.zipCompress.help')"></div>
   </HelpTip>
 
   <DropZone expandDirs :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')" @files="onFiles" />

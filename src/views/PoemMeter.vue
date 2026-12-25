@@ -71,7 +71,7 @@ function toneLabel(t) {
 function formLabel(f) {
   if (!f) return ''
   const len = f.charsPerLine === 5 ? 'five' : 'seven'
-  const kind = f.lineCount === 4 ? 'Quatrain' : 'Octave'
+  const kind = f.lineCount === 4 ? 'Quatrain' : f.lineCount === 8 ? 'Octave' : 'Pailv'
   return T(`views.poemMeter.forms.${len}${kind}`) || f.type
 }
 

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import vm from 'node:vm'
 import { CORE_GROUPS_META, CORE_GROUP_IDS } from '../../src/lib/offline.js'
+import { t, locale } from '../../src/lib/i18n.js'
 import { shellSignature } from '../../src/lib/sw-signature.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -26,8 +27,24 @@ test('离线内核：三组离线数据包元信息完整', () => {
   const data = CORE_GROUPS_META.filter((g) => ['classics', 'classics-full', 'tcm'].includes(g.id))
   assert.equal(data.length, 3)
   for (const g of data) {
-    assert.ok(g.label && g.size, `${g.id} 缺少展示文案`)
+    assert.ok(g.labelKey && g.mb > 0, `${g.id} 缺少展示文案或体积`)
   }
+})
+
+test('离线内核：分组文案走 i18n key，五语齐全且元数据无硬编码中文', () => {
+  const LANGS = ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES']
+  for (const loc of LANGS) {
+    locale.value = loc
+    const missing = CORE_GROUPS_META.map((g) => g.labelKey).filter((k) => t(k) === k)
+    assert.deepEqual(missing, [], `语言 ${loc} 缺内核文案：${missing.join(', ')}`)
+    assert.notEqual(t('offline.sizeAbout', { size: '1 MB' }), 'offline.sizeAbout', `语言 ${loc} 缺体积模板`)
+  }
+  locale.value = 'zh-CN'
+  assert.match(t('offline.sizeAbout', { size: '5.5 MB' }), /5\.5 MB/)
+  const src = readFileSync(join(ROOT, 'src/lib/offline.js'), 'utf8')
+  const metaBlock = src.slice(src.indexOf('export const CORE_GROUPS_META'), src.indexOf('export const CORE_GROUP_IDS'))
+  assert.ok(metaBlock.length > 0, '未找到 CORE_GROUPS_META 定义')
+  assert.ok(!/[\u4e00-\u9fff]/.test(metaBlock.replace(/\/\/.*$/gm, '')), '分组元数据不得再硬编码中文')
 })
 
 test('离线内核：诗文 / 中医快照的索引与分片都已登记', () => {

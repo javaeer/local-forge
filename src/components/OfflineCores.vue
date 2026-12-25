@@ -28,6 +28,8 @@ const note = ref('')
 const groups = computed(() =>
   CORE_GROUPS_META.map((g) => ({
     ...g,
+    name: t(g.labelKey),
+    size: t('offline.sizeAbout', { size: `${g.mb} MB` }),
     locked: !!g.proOnly && !proActive.value,
     st: (status.value || {})[g.id] || { cached: 0, total: 0, ready: false },
   })))
@@ -115,7 +117,7 @@ onMounted(refresh)
           <div class="grid">
             <div v-for="g in grp.items" :key="g.id" class="card" :class="{ ready: g.st.ready, locked: g.locked }" :title="g.locked ? t('offline.proOnlyHint') : undefined">
               <div class="card-row1">
-                <span class="name">{{ g.label }}</span>
+                <span class="name">{{ g.name }}</span>
                 <span class="state" :class="{ ready: g.st.ready }">
                   <i class="bi" :class="g.locked ? 'bi-lock' : (g.st.ready ? 'bi-check-circle-fill' : 'bi-download')"></i>
                   <template v-if="g.locked">{{ t('offline.proOnly') }}</template>

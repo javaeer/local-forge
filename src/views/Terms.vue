@@ -5,43 +5,35 @@ import { RouterLink } from 'vue-router'
 <template>
   <div class="terms">
     <h1 class="page-title">服务条款</h1>
-    <p class="page-sub">Last updated: 2026-11-30</p>
+    <p class="page-sub">Last updated: 2026-12-25</p>
 
     <div class="panel">
       <h3 style="margin-top: 0"><i class="bi bi-info-circle"></i> 1. 服务说明</h3>
       <p>
-        LocalForge 是一款在浏览器中本地运行的文件处理工具。免费版开源、可自由使用；Pro 版为一次性买断（$69）的数字产品，
-        在支付成功后交付 License Key，用户自行在应用内激活。所有文件处理均在你的设备本地完成，
+        LocalForge 是一款在浏览器中本地运行的文件处理工具。本仓库为开源版本，以 MIT 许可发布、可自由使用；
+        所有文件处理均在你的设备本地完成，
         <b>我们不接受、也不存储你的文件或文件内容</b>。
       </p>
     </div>
 
     <div class="panel">
-      <h3 style="margin-top: 0"><i class="bi bi-credit-card"></i> 2. 支付与 Merchant of Record</h3>
+      <h3 style="margin-top: 0"><i class="bi bi-code-slash"></i> 2. 开源许可</h3>
       <p>
-        Pro 版支付由 <b>Creem</b> 作为 Merchant of Record 处理，负责价款收取、全球税费（VAT/GST）代缴与发票开具。
-        交易条款与支付数据处理同时受 Creem 的服务条款与隐私政策约束。我们不接触你的支付卡信息。
+        本软件源码以 <b>MIT License</b> 发布于项目仓库，你可自由使用、复制、修改、合并、发布、分发、再许可与销售，
+        但须在副本或重要部分中保留版权声明与许可声明。软件按原样提供，作者不对使用后果作担保。
       </p>
     </div>
 
     <div class="panel">
-      <h3 style="margin-top: 0"><i class="bi bi-arrow-repeat"></i> 3. 退款政策</h3>
+      <h3 style="margin-top: 0"><i class="bi bi-boxes"></i> 3. 第三方组件</h3>
       <p>
-        购买 Pro 版后 <b>7 天内</b>如需退款，请通过下方联系邮箱提交申请，注明购买订单号（Creem 订单 ID）。
-        我们在核实订单后办理全额退款，不设额外手续费、不问理由。退款后，对应 License Key 即告失效，请停止使用 Pro 功能。
+        本项目集成了 zip.js、libarchive.js、@ffmpeg/ffmpeg、pdf-lib 等开源组件与离线内核，它们各自遵循其原始许可；
+        离线内核与数据包仅在你主动点击下载时缓存到浏览器本地，可随时清空。
       </p>
     </div>
 
     <div class="panel">
-      <h3 style="margin-top: 0"><i class="bi bi-key"></i> 4. License 使用范围</h3>
-      <p>
-        单个 License Key 最多可在 <b>3 台设备</b>上激活。授权为永久有效，不设订阅或到期日。
-        授权校验在你的设备本地完成；请妥善保管 License Key，因遗失、泄露或被他人使用造成的损失由用户自行承担。
-      </p>
-    </div>
-
-    <div class="panel">
-      <h3 style="margin-top: 0"><i class="bi bi-shield-exclamation"></i> 5. 免责声明</h3>
+      <h3 style="margin-top: 0"><i class="bi bi-shield-exclamation"></i> 4. 免责声明</h3>
       <p>
         本软件按"现状"提供，不作任何明示或默示担保。文件处理结果请自行核对；对于因使用本软件造成的数据丢失、
         文件损坏或其他损失，我们在法律允许的最大范围内不承担责任。"本地处理"意味着数据不离开你的设备，
@@ -50,9 +42,18 @@ import { RouterLink } from 'vue-router'
     </div>
 
     <div class="panel">
+      <h3 style="margin-top: 0"><i class="bi bi-shield-lock"></i> 5. 隐私与数据</h3>
+      <p>
+        本开源版不设账号体系、不加载广告脚本、不做遥测，也不收集你的文件或文件内容；
+        详细信息见 <RouterLink to="/privacy">隐私政策</RouterLink>。
+      </p>
+    </div>
+
+    <div class="panel">
       <h3 style="margin-top: 0"><i class="bi bi-envelope"></i> 6. 联系与变更</h3>
       <p>
-        条款相关问题、退款申请与技术支持，请联系 <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>。
+        条款相关问题与技术支持，请联系 <a href="mailto:service@yunlou.net.cn">service@yunlou.net.cn</a>，
+        或提交至 <a href="https://github.com/javaeer/local-forge/issues" target="_blank" rel="noopener">GitHub Issues</a>。
         我们可能不时更新本条款，重大变更将在本页公示并更新顶部的日期。
       </p>
     </div>

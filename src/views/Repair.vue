@@ -4,6 +4,7 @@ import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import { extract, createZip } from '../lib/archive.js'
+import { carveZip, looksLikeZip } from '../lib/ziprepair.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { T } from '../lib/i18n.dev.js'
 
@@ -19,20 +20,43 @@ function onFiles(list) {
   recovered.value = null
   message.value = null
 }
+async function packageEntries(list) {
+  // 打包为修复后的 zip（统一入口：item 要么带 data 字节，要么是 zip.js entry 带 getBlob）
+  const files = []
+  for (const e of list) {
+    const blob = e.data ? new Blob([e.data]) : await e.getBlob()
+    files.push(new File([blob], basename(e.name)))
+  }
+  return createZip(files, {})
+}
 async function repair() {
   if (!file.value) return
   busy.value = true
   message.value = { type: 'info', text: T('views.repair.msgWorking') }
   try {
-    const list = await extract(file.value)
+    let list = []
+    // ZIP：先做文件头雕刻（绕过可能丢失/损坏的中央目录），CRC 校验通过才算可靠
+    const bytes = new Uint8Array(await file.value.arrayBuffer())
+    if (looksLikeZip(bytes)) {
+      const carved = carveZip(bytes)
+      if (carved.entries.length) {
+        list = carved.entries
+        const bad = carved.entries.filter((e) => !e.crcOk).length
+        message.value = {
+          type: 'ok',
+          text: T('views.repair.msgCarved', { n: list.length, s: carved.skipped }) + (bad ? ' ' + T('views.repair.msgCrcBad', { b: bad }) : ''),
+        }
+      }
+    }
+    // 非 ZIP 或雕刻无结果：回退到 archive.js 的尽力解压
+    if (!list.length) {
+      list = await extract(file.value)
+      if (list.length) message.value = { type: 'ok', text: T('views.repair.msgOk', { n: list.length }) }
+    }
     entries.value = list
     if (list.length) {
-      message.value = { type: 'ok', text: T('views.repair.msgOk', { n: list.length }) }
-      // 打包为修复后的 zip（getBlob 得到 Blob，需还原成 File 供 createZip 使用）
-      const files = []
-      for (const e of list) files.push(new File([await e.getBlob()], e.name))
-      recovered.value = { blob: await createZip(files, {}), name: 'repaired.zip' }
-    } else {
+      recovered.value = { blob: await packageEntries(list), name: 'repaired.zip' }
+    } else if (!message.value || message.value.type === 'info') {
       message.value = { type: 'err', text: T('views.repair.msgEmpty') }
     }
   } catch (e) {
@@ -42,7 +66,8 @@ async function repair() {
   }
 }
 async function downloadOne(item) {
-  downloadBlob(await item.getBlob(), basename(item.name))
+  const blob = item.data ? new Blob([item.data]) : await item.getBlob()
+  downloadBlob(blob, basename(item.name))
 }
 </script>
 
@@ -51,7 +76,7 @@ async function downloadOne(item) {
   <p class="page-sub">{{ T('views.repair.sub') }}</p>
 
   <HelpTip :title="T('views.repair.helpTitle')" icon="bi-wrench" open tone="warn">
-    <div v-html="T('views.repair.help')"></div>
+    <div v-safe-html="T('views.repair.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="false" :single="T('views.repair.dropSingle')" :hint="T('views.repair.dropHint')" :formats="T('views.repair.dropFormats')" @files="onFiles" />
@@ -64,7 +89,7 @@ async function downloadOne(item) {
     </div>
     <button class="btn" :disabled="busy" @click="repair"><i class="bi bi-wrench"></i> {{ T('views.repair.btnRepair') }}</button>
     <ul v-if="entries.length" class="files">
-      <li v-for="item in entries" :key="item.name">
+      <li v-for="item in entries" :key="item.name + (item.offset || '')">
         <i class="bi bi-file-earmark"></i><span class="name">{{ item.name }}</span><span class="size">{{ formatSize(item.size) }}</span>
         <button class="btn ghost" style="padding:4px 9px" @click="downloadOne(item)"><i class="bi bi-download"></i></button>
       </li>

@@ -107,14 +107,14 @@ if (typeof window !== 'undefined') {
 
       <div class="css-sub">{{ T('css.visual') }}</div>
       <!-- getVisual 输出的是受控的内联 HTML（源数据来自本仓库，安全） -->
-      <div class="css-vis" v-html="detail.vis"></div>
+      <div class="css-vis" v-safe-html="detail.vis"></div>
 
       <div class="css-sub">{{ T('css.sampleCode') }}</div>
       <div class="cblk css-code">
         <button class="cpbtn" type="button" @click="copyCode">
           <i class="bi bi-clipboard"></i> {{ T('css.copy') }}
         </button>
-        <code v-html="hlCSS(detail.code)"></code>
+        <code v-safe-html="hlCSS(detail.code)"></code>
       </div>
     </div>
   </div>

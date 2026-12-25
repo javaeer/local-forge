@@ -165,7 +165,7 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
             <div v-for="t in TIMES" :key="t + a" class="cell"
               :class="{ sel: sel.t === t && sel.a === a }" @click="pickCell(t, a)">
               <div class="cname">{{ t + ' · ' + a }}</div>
-              <div class="cstruct" v-html="structOf(t, a)"></div>
+              <div class="cstruct" v-safe-html="structOf(t, a)"></div>
             </div>
           </template>
         </div>
@@ -180,10 +180,10 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
           <button v-for="l in LAYERS" :key="l.id" :class="{ on: layer === l.id }" @click="setLayer(l.id)">{{ l.label }}</button>
         </div>
         <div class="lbody">
-          <div v-if="layer === 'use'" v-html="lecture.use"></div>
-          <div v-else-if="layer === 'ex'" v-html="lecture.ex"></div>
-          <div v-else-if="layer === 'contrast'" class="contrast" v-html="MATERIALS.contrast"></div>
-          <div v-else-if="layer === 'err'" v-html="lecture.err"></div>
+          <div v-if="layer === 'use'" v-safe-html="lecture.use"></div>
+          <div v-else-if="layer === 'ex'" v-safe-html="lecture.ex"></div>
+          <div v-else-if="layer === 'contrast'" class="contrast" v-safe-html="MATERIALS.contrast"></div>
+          <div v-else-if="layer === 'err'" v-safe-html="lecture.err"></div>
           <div v-else-if="layer === 'quiz'">
             <div class="quiz-q" v-for="(q, qi) in MATERIALS.quiz" :key="qi">
               <div class="q">{{ q.q }}</div>
@@ -284,10 +284,10 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
         </div>
         <div class="term-detail panel" v-if="termDetail">
           <h4>{{ termDetail.n }} <span class="te">{{ termDetail.en }}</span></h4>
-          <div><span class="lab">{{ T('gw.literal') }}</span><span v-html="termDetail.lit"></span></div>
-          <div><span class="lab">{{ T('gw.role') }}</span><span v-html="termDetail.role"></span></div>
-          <div><span class="lab">{{ T('gw.why') }}</span><span v-html="termDetail.why"></span></div>
-          <div><span class="lab">{{ T('gw.example') }}</span><span class="en" v-html="termDetail.ex"></span></div>
+          <div><span class="lab">{{ T('gw.literal') }}</span><span v-safe-html="termDetail.lit"></span></div>
+          <div><span class="lab">{{ T('gw.role') }}</span><span v-safe-html="termDetail.role"></span></div>
+          <div><span class="lab">{{ T('gw.why') }}</span><span v-safe-html="termDetail.why"></span></div>
+          <div><span class="lab">{{ T('gw.example') }}</span><span class="en" v-safe-html="termDetail.ex"></span></div>
         </div>
       </div>
     </div>
@@ -302,7 +302,7 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
         <div v-for="p in patList" :key="p[0]" class="pat panel">
           <div class="pt">{{ p[0] }}<span class="lv">{{ ({base:'基本',special:'特殊',clause:'从句'})[p[3]] }}</span></div>
           <div class="pf">{{ p[1] }}</div>
-          <div class="pe" v-html="p[2]"></div>
+          <div class="pe" v-safe-html="p[2]"></div>
         </div>
       </div>
     </div>

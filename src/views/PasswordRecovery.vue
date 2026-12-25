@@ -55,7 +55,7 @@ const custom = ref('')
   <p class="page-sub">{{ T('views.passwordRecovery.sub') }}</p>
 
   <HelpTip :title="T('views.passwordRecovery.helpTitle')" icon="bi-key" open tone="warn">
-    <div v-html="T('views.passwordRecovery.help')"></div>
+    <div v-safe-html="T('views.passwordRecovery.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="false" accept=".zip" :single="T('views.passwordRecovery.dropSingle')" :hint="T('views.passwordRecovery.dropHint')" :formats="T('views.passwordRecovery.dropFormats')" @files="onFiles" />

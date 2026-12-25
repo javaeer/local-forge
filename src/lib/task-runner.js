@@ -1,23 +1,31 @@
-// 后台任务中心 · 执行适配层（阶段二 B-3）。
+// 后台任务中心 · 执行适配层（阶段二 B-3 / 复核扩展）。
 //
-// 把统一的 task 映射到现有引擎调用，尽量复用，不重写内核。
-// 第一批接入三类（施工图 B-5）：
-//   image-compress / image-convert —— compressImage（engine: image）
-//   pdf-compress                   —— compressPdf  （engine: pdf）
-//   zip-pack                       —— createZip    （engine: zip）
+// 统一复用 batch.js 的 OPS 注册表：批处理队列与任务中心共用同一套内核与参数，
+// 不再为「图片压缩」「PDF 压缩」各维护一份映射（旧实现只接了三类工具、且与 OPS 漂移）。
+// 特殊项：zip-pack 需要支持分卷（OPS 的 zip-pack 是单文件打包），单独走 createZipVolumes。
 // hooks: { onProgress(0..1), shouldCancel() }
-import { compressImage } from './image.js'
-import { compressPdf } from './pdf.js'
+import { OPS } from './batch.js'
 import { createZipVolumes } from './archive.js'
-
-const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
 
 // tool → engine 映射：调度器据此做同引擎互斥。
 export const ENGINE_OF = {
   'image-compress': 'image',
   'image-convert': 'image',
+  'image-resize': 'image',
+  'image-watermark': 'image',
+  'image-crop': 'image',
+  'exif-clean': 'exif',
   'pdf-compress': 'pdf',
+  'pdf-to-images': 'pdf',
   'zip-pack': 'zip',
+}
+
+export function engineOf(tool) {
+  return ENGINE_OF[tool] || 'misc'
+}
+
+export function runnerTools() {
+  return Object.keys(ENGINE_OF)
 }
 
 function baseName(name) {
@@ -26,35 +34,12 @@ function baseName(name) {
 
 export async function run(task, hooks = {}) {
   const { tool, files, params = {} } = task
-  const report = (r) => hooks.onProgress && hooks.onProgress(r)
+  const report = (r) => {
+    if (!hooks.onProgress) return
+    const v = Number(r)
+    hooks.onProgress(Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0)
+  }
   const cancelled = () => hooks.shouldCancel && hooks.shouldCancel()
-
-  if (tool === 'image-compress' || tool === 'image-convert') {
-    const outMime = params.outMime || 'image/png'
-    const ext = EXT[outMime] || 'png'
-    const results = []
-    for (let i = 0; i < files.length; i++) {
-      if (cancelled()) break
-      const f = files[i]
-      const blob = await compressImage(f, {
-        outMime,
-        quality: params.quality ?? 0.8,
-        losslessPng: params.losslessPng ?? false,
-      })
-      results.push({ name: baseName(f.name) + '.' + ext, blob })
-      report(files.length > 1 ? (i + 1) / files.length : 1)
-    }
-    // 单文件回传 result，多文件回传 results，任务中心 UI 分别处理。
-    return files.length === 1 ? { result: results[0] || null } : { results }
-  }
-
-  if (tool === 'pdf-compress') {
-    const f = files[0]
-    if (cancelled()) return { result: null }
-    const { blob, name } = await compressPdf(f, { quality: params.quality ?? 0.7 })
-    report(1)
-    return { result: { name: name || baseName(f.name) + '-min.pdf', blob } }
-  }
 
   if (tool === 'zip-pack') {
     if (cancelled()) return { result: null }
@@ -69,5 +54,24 @@ export async function run(task, hooks = {}) {
     return volumes.length === 1 ? { result: volumes[0] } : { results: volumes }
   }
 
-  throw new Error('未知任务类型：' + tool)
+  const op = OPS[tool]
+  if (!op) throw new Error('未知任务类型：' + tool)
+  const opts = { ...(op.defaults || {}), ...params }
+  const results = []
+  for (let i = 0; i < files.length; i++) {
+    if (cancelled()) break
+    const f = files[i]
+    report(files.length > 1 ? i / files.length : 0)
+    const out = await op.run(f, opts, {
+      onProgress: (p) => {
+        const frac = Number(p) || 0
+        report(files.length > 1 ? (i + frac) / files.length : frac)
+      },
+      onIssue: () => {},
+    })
+    if (cancelled()) break
+    results.push({ name: out.name || baseName(f.name), blob: out.blob, ok: true, src: f.name })
+    report(files.length > 1 ? (i + 1) / files.length : 1)
+  }
+  return files.length === 1 ? { result: results[0] || null } : { results }
 }

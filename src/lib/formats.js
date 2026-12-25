@@ -23,6 +23,7 @@ export const TOOLS = [
   {
     group: '压缩 / 归档', groupKey: 'home.g.zip',
     items: [
+      { to: '/batch', icon: 'bi-list-task', titleKey: 'home.t.batch', descKey: 'home.d.batch', title: '批处理工作台', desc: '多文件一次套用同一工序或预设；可前台预览，也可投递任务中心后台执行' },
       { to: '/zip-compress', icon: 'bi-file-earmark-zip', titleKey: 'home.t.zipCompress', descKey: 'home.d.zipCompress', title: '压缩为 ZIP', desc: '多文件/文件夹打包，支持 AES 密码、压缩级别' },
       { to: '/zip-compress?split=1', icon: 'bi-scissors', titleKey: 'home.t.zipSplit', descKey: 'home.d.zipSplit', title: '拆分 ZIP（分卷）', desc: '按指定大小切分为多卷 ZIP' },
       { to: '/zip-compress?password=1', icon: 'bi-lock', titleKey: 'home.t.zipPassword', descKey: 'home.d.zipPassword', title: '密码保护 ZIP', desc: '用 AES-256 加密保护 ZIP' },

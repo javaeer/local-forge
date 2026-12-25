@@ -5,7 +5,7 @@ import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import NextSteps from '../components/NextSteps.vue'
-import { compressPdf, mergePdf, splitPdf } from '../lib/pdf.js'
+import { compressPdf, mergePdf, splitPdf, extractPdfPages } from '../lib/pdf.js'
 import { formatSize, downloadBlob } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
@@ -22,6 +22,7 @@ const message = ref(null)
 const result = ref(null) // 压缩/合并结果
 const splitParts = ref([]) // 拆分输出
 const pages = ref([]) // 预览：[{ url, w, h, label }]
+const pageRange = ref('') // 提取模式：页码范围，如 1-3,5,8-10
 
 function onFiles(list) {
   file.value = list[0] || null
@@ -126,6 +127,26 @@ async function split() {
   }
 }
 
+async function extract() {
+  if (!file.value) return
+  if (!pageRange.value.trim()) {
+    message.value = { type: 'err', text: T('ui.pdftools.errExtract') + T('ui.pdftools.rangeLabel') }
+    return
+  }
+  busy.value = true
+  progress.value = 0
+  message.value = { type: 'info', text: T('ui.pdftools.parsing') }
+  try {
+    const r = await extractPdfPages(file.value, pageRange.value, { onprogress: (p) => (progress.value = p) })
+    result.value = { blob: r.blob, name: r.name }
+    message.value = { type: 'ok', text: T('ui.pdftools.msgExtracted', { n: r.pages.length, total: r.total }) }
+  } catch (e) {
+    message.value = { type: 'err', text: T('ui.pdftools.errExtract') + (e.message || e) }
+  } finally {
+    busy.value = false
+  }
+}
+
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
 }
@@ -154,6 +175,7 @@ function enqueueTask() {
       <li><b>{{ T('ui.pdftools.tabPreview') }}</b>：{{ T('ui.pdftools.helpPreview') }}</li>
       <li><b>{{ T('ui.pdftools.tabMerge') }}</b>：{{ T('ui.pdftools.helpMerge') }}</li>
       <li><b>{{ T('ui.pdftools.tabSplit') }}</b>：{{ T('ui.pdftools.helpSplit') }}</li>
+      <li><b>{{ T('ui.pdftools.tabExtract') }}</b>：{{ T('ui.pdftools.helpExtract') }}</li>
     </ul>
   </HelpTip>
 
@@ -162,6 +184,7 @@ function enqueueTask() {
     <button :class="{ active: mode === 'preview' }" @click="mode = 'preview'">{{ T('ui.pdftools.tabPreview') }}</button>
     <button :class="{ active: mode === 'merge' }" @click="mode = 'merge'">{{ T('ui.pdftools.tabMerge') }}</button>
     <button :class="{ active: mode === 'split' }" @click="mode = 'split'">{{ T('ui.pdftools.tabSplit') }}</button>
+    <button :class="{ active: mode === 'extract' }" @click="mode = 'extract'">{{ T('ui.pdftools.tabExtract') }}</button>
   </div>
 
   <!-- 压缩 -->
@@ -199,6 +222,21 @@ function enqueueTask() {
     <ul v-if="files.length" class="files">
       <li v-for="f in files" :key="f.name + f.size"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ f.name }}</span><span class="size">{{ formatSize(f.size) }}</span></li>
     </ul>
+    <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
+    <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
+    <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
+  </div>
+
+  <!-- 按页提取 -->
+  <div v-if="mode === 'extract'" class="panel">
+    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+    <div v-if="file" class="field">
+      <label>{{ T('ui.pdftools.rangeLabel') }}</label>
+      <input v-model="pageRange" :placeholder="T('ui.pdftools.rangePh')" style="width:100%" data-testid="pdf-range" />
+    </div>
+    <div v-if="file" class="row wrap">
+      <button class="btn" :disabled="busy || !pageRange.trim()" @click="extract"><i class="bi bi-file-earmark-plus"></i> {{ T('ui.pdftools.btnExtract') }}</button>
+    </div>
     <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
     <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
     <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />

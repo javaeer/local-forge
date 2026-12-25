@@ -1,6 +1,5 @@
 <script setup>
 import { RouterLink } from 'vue-router'
-import AdSlot from '../components/AdSlot.vue'
 import SelfTestPanel from '../components/SelfTestPanel.vue'
 import { T } from '../lib/i18n.dev.js'
 </script>
@@ -8,8 +7,6 @@ import { T } from '../lib/i18n.dev.js'
 <template>
   <h1 class="page-title">{{ T('views.about.title') }}</h1>
   <p class="page-sub">{{ T('views.about.sub') }}</p>
-
-  <AdSlot :label="T('views.about.adTop')" />
 
   <div class="panel">
     <h3 style="margin-top: 0"><i class="bi bi-fire"></i> {{ T('views.about.whyTitle') }}</h3>

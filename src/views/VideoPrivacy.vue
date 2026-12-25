@@ -194,9 +194,9 @@ function applyCandidates() {
 
   <HelpTip :title="T('ui.videoPrivacy.helpTitle')" icon="bi-shield-lock" open>
     <ol class="howto">
-      <li v-html="T('ui.videoPrivacy.helpMeta')"></li>
-      <li v-html="T('ui.videoPrivacy.helpAudio')"></li>
-      <li v-html="T('ui.videoPrivacy.helpBlur')"></li>
+      <li v-safe-html="T('ui.videoPrivacy.helpMeta')"></li>
+      <li v-safe-html="T('ui.videoPrivacy.helpAudio')"></li>
+      <li v-safe-html="T('ui.videoPrivacy.helpBlur')"></li>
     </ol>
     <p style="margin:8px 0 0">{{ T('ui.videoPrivacy.note') }}</p>
   </HelpTip>

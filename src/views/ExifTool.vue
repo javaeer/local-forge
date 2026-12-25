@@ -46,17 +46,20 @@ async function cleanOne(it) {
   try {
     const res = await stripMetadata(it.file)
     it.clean = res
-    setMsg('ok', T('ui.exif.msgCleanOne', { name: it.file.name, n: res.removed, size: formatSize(res.removedBytes) }))
+    setMsg('ok', res.reencoded
+      ? T('ui.exif.msgReencode', { name: it.file.name, from: formatSize(res.fromSize), to: formatSize(res.toSize) })
+      : T('ui.exif.msgCleanOne', { name: it.file.name, n: res.removed, size: formatSize(res.removedBytes) }))
   } catch (e) {
     setMsg('err', T('ui.exif.errClean') + e.message)
   }
 }
 
+const EXT_OF = { jpeg: 'jpg', png: 'png', webp: 'webp', avif: 'avif' }
+function cleanExt(kind) { return EXT_OF[kind] || 'jpg' }
 function downloadOne(it) {
   if (!it.clean) return
   const base = basename(it.file.name).replace(/\.[^.]+$/, '')
-  const ext = it.clean.kind === 'png' ? 'png' : 'jpg'
-  downloadBlob(it.clean.blob, `${base}-clean.${ext}`)
+  downloadBlob(it.clean.blob, `${base}-clean-${cleanExt(it.clean.kind)}.${cleanExt(it.clean.kind)}`.replace(/-([a-z]+)\.([a-z]+)$/, '-clean.$2'))
 }
 
 async function cleanAll() {
@@ -70,7 +73,7 @@ async function cleanAll() {
     const done = targets.filter((x) => x.clean)
     const files = done.map((it) => {
       const base = basename(it.file.name).replace(/\.[^.]+$/, '')
-      const ext = it.clean.kind === 'png' ? 'png' : 'jpg'
+      const ext = cleanExt(it.clean.kind)
       return new File([it.clean.blob], `${base}-clean.${ext}`, { type: it.clean.blob.type })
     })
     const zip = await createZip(files, { level: 6 })
@@ -96,19 +99,19 @@ function fmtValue(v) {
 
 <template>
   <h1 class="page-title">{{ T('ui.exif.pageTitle') }}</h1>
-  <p class="page-sub" v-html="T('ui.exif.sub')"></p>
+  <p class="page-sub" v-safe-html="T('ui.exif.sub')"></p>
 
   <HelpTip :title="T('ui.exif.helpTitle')" icon="bi-shield-lock" open>
     <ol class="howto">
-      <li v-html="T('ui.exif.help1')"></li>
-      <li v-html="T('ui.exif.help2')"></li>
-      <li v-html="T('ui.exif.help3')"></li>
+      <li v-safe-html="T('ui.exif.help1')"></li>
+      <li v-safe-html="T('ui.exif.help2')"></li>
+      <li v-safe-html="T('ui.exif.help3')"></li>
     </ol>
     <p style="margin:8px 0 0">{{ T('ui.exif.helpNote') }}</p>
   </HelpTip>
 
   <DropZone
-    multiple accept="image/jpeg,image/png" :single="T('ui.exif.single')"
+    multiple accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" :single="T('ui.exif.single')"
     :hint="T('ui.exif.dropHint')"
     :formats="T('ui.exif.formats')"
     @files="onFiles"
@@ -131,8 +134,10 @@ function fmtValue(v) {
         <template v-else-if="it.meta">
           <span v-if="it.meta.gps" class="tag danger"><i class="bi bi-geo-alt"></i> {{ T('ui.exif.tagGps') }}</span>
           <span v-else-if="it.meta.hasExif" class="tag warn"><i class="bi bi-info-circle"></i> {{ T('ui.exif.tagExif') }}</span>
+          <span v-else-if="it.meta.reencode" class="tag warn"><i class="bi bi-arrow-repeat"></i> {{ T('ui.exif.tagReencode') }}</span>
           <span v-else class="tag ok"><i class="bi bi-check-circle"></i> {{ T('ui.exif.tagNone') }}</span>
-          <span v-if="it.clean" class="tag ok"><i class="bi bi-eraser"></i> {{ T('ui.exif.tagCleaned', { n: it.clean.removed }) }}</span>
+          <span v-if="it.clean && !it.clean.reencoded" class="tag ok"><i class="bi bi-eraser"></i> {{ T('ui.exif.tagCleaned', { n: it.clean.removed }) }}</span>
+          <span v-if="it.clean && it.clean.reencoded" class="tag ok"><i class="bi bi-arrow-repeat"></i> {{ T('ui.exif.tagReencoded') }}</span>
         </template>
       </div>
 

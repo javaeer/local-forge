@@ -359,3 +359,286 @@ function canvasToPng(canvas) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
   return out
 }
+
+/* ------------------------------------------------------------------ *
+ * HTML → Markdown（零依赖、无 DOM 解析器；浏览器与 Node 单测共用）
+ * 支持：标题、段落、强调/斜体/删除线、行内代码、代码块、引用、有序/无序嵌套列表、
+ * 链接、图片、分隔线、GFM 表格、换行与常见 HTML 实体。
+ * ------------------------------------------------------------------ */
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+const BLOCK_TAGS = new Set(['p', 'div', 'section', 'article', 'main', 'header', 'footer', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'table', 'hr', 'figure', 'figcaption', 'body', 'html'])
+
+function decodeEntities(s) {
+  return String(s).replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, ent) => {
+    if (ent[0] === '#') {
+      const code = ent[1] === 'x' || ent[1] === 'X' ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10)
+      if (Number.isFinite(code) && code > 0 && code <= 0x10ffff) {
+        try { return String.fromCodePoint(code) } catch { return m }
+      }
+      return m
+    }
+    const map = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', hellip: '…', mdash: '—', ndash: '–', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’' }
+    return map[ent.toLowerCase()] ?? m
+  })
+}
+
+function parseAttrs(raw) {
+  const attrs = {}
+  const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
+  let m
+  while ((m = re.exec(raw || ''))) {
+    attrs[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? ''
+  }
+  return attrs
+}
+
+function parseHtml(html) {
+  let s = String(html || '')
+  s = s.replace(/<!--[\s\S]*?-->/g, '')
+  s = s.replace(/<!doctype[^>]*>/gi, '')
+  s = s.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, '')
+  const root = { tag: 'root', attrs: {}, children: [] }
+  const stack = [root]
+  const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g
+  let last = 0
+  let m
+  const pushText = (t) => {
+    if (t) stack[stack.length - 1].children.push({ tag: '#text', text: decodeEntities(t) })
+  }
+  while ((m = re.exec(s))) {
+    if (m.index > last) pushText(s.slice(last, m.index))
+    const full = m[0]
+    const name = m[1].toLowerCase()
+    const isClose = full.startsWith('</')
+    const selfClose = /\/\s*>$/.test(full) || VOID_TAGS.has(name)
+    if (isClose) {
+      for (let i = stack.length - 1; i > 0; i--) {
+        if (stack[i].tag === name) {
+          stack.length = i
+          break
+        }
+      }
+    } else {
+      const node = { tag: name, attrs: parseAttrs(m[2]), children: [] }
+      stack[stack.length - 1].children.push(node)
+      if (!selfClose) stack.push(node)
+    }
+    last = re.lastIndex
+  }
+  if (last < s.length) pushText(s.slice(last))
+  return root
+}
+
+function collapseWs(s) {
+  return s.replace(/[ \t\r\n\f]+/g, ' ')
+}
+
+function escCell(s) {
+  return s.replace(/\|/g, '\\|').replace(/\n+/g, ' ').trim()
+}
+
+function renderInline(node) {
+  if (node.tag === '#text') return collapseWs(node.text)
+  const kids = () => (node.children || []).map(renderInline).join('')
+  switch (node.tag) {
+    case 'br': return '\n'
+    case 'strong': case 'b': {
+      const t = kids().trim()
+      return t ? `**${t}**` : ''
+    }
+    case 'em': case 'i': {
+      const t = kids().trim()
+      return t ? `*${t}*` : ''
+    }
+    case 'del': case 's': case 'strike': {
+      const t = kids().trim()
+      return t ? `~~${t}~~` : ''
+    }
+    case 'code': {
+      const raw = node.children.map((c) => (c.tag === '#text' ? c.text : renderInline(c))).join('')
+      if (!raw) return ''
+      const fence = raw.includes('`') ? '``' : '`'
+      const pad = raw.startsWith('`') || raw.endsWith('`') ? ' ' : ''
+      return `${fence}${pad}${raw}${pad}${fence}`
+    }
+    case 'a': {
+      const t = kids().trim() || node.attrs.href || ''
+      const href = String(node.attrs.href || '').trim()
+      if (!href) return t
+      return `[${t.replace(/[[\]]/g, '\\$&')}](${href.replace(/[()\s]/g, encodeURIComponent)})`
+    }
+    case 'img': {
+      const alt = String(node.attrs.alt || '').trim()
+      const src = String(node.attrs.src || '').trim()
+      return src ? `![${alt}](${src})` : alt
+    }
+    case 'span': case 'u': case 'small': case 'mark': case 'sub': case 'sup': case 'abbr': case 'label':
+      return kids()
+    default:
+      // 未知行内/块级嵌套：按内联文本保留
+      return kids()
+  }
+}
+
+function indentLines(text, prefix) {
+  return text.split('\n').map((l) => (l ? prefix + l : l)).join('\n')
+}
+
+function renderBlockNode(node, ctx = {}) {
+  const kids = node.children || []
+  const inline = () => kids.map(renderInline).join('').replace(/[ \t]+\n/g, '\n').trim()
+  switch (node.tag) {
+    case '#text':
+      return node.text.trim() ? collapseWs(node.text).trim() : ''
+    case 'root': case 'div': case 'section': case 'article': case 'main': case 'header': case 'footer': case 'aside': case 'body': case 'html': case 'figure': case 'figcaption': case 'center': {
+      const out = []
+      let buf = ''
+      const flush = () => {
+        const t = buf.trim()
+        if (t) out.push(t)
+        buf = ''
+      }
+      for (const c of kids) {
+        if (c.tag === '#text' || !BLOCK_TAGS.has(c.tag)) {
+          buf += renderInline(c)
+        } else {
+          flush()
+          const s = renderBlockNode(c, ctx)
+          if (s) out.push(s)
+        }
+      }
+      flush()
+      return out.join('\n\n')
+    }
+    case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6': {
+      const t = collapseWs(kids.map(renderInline).join('')).trim().replace(/\n/g, ' ')
+      return t ? '#'.repeat(Number(node.tag[1])) + ' ' + t : ''
+    }
+    case 'p': {
+      const t = inline()
+      return t || ''
+    }
+    case 'br':
+      return ''
+    case 'hr':
+      return '---'
+    case 'blockquote': {
+      const body = renderChildrenAsBlocks(kids, ctx)
+      if (!body) return ''
+      return body.split('\n').map((l) => (l ? '> ' + l : '>')).join('\n')
+    }
+    case 'pre': {
+      const code = kids.find((c) => c.tag === 'code') || node
+      const rawText = (n) => n.children.map((c) => (c.tag === '#text' ? c.text : rawText(c))).join('')
+      let text = rawText(code).replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '')
+      let lang = ''
+      if (code.attrs && code.attrs.class) {
+        const cm = /(?:language|lang)-([a-zA-Z0-9_+-]+)/.exec(code.attrs.class)
+        if (cm) lang = cm[1]
+      }
+      const fence = text.includes('```') ? '~~~~' : '```'
+      return `${fence}${lang}\n${text}\n${fence}`
+    }
+    case 'ul': case 'ol': {
+      const items = kids.filter((c) => c.tag === 'li')
+      const lines = []
+      let n = 1
+      for (const li of items) {
+        const marker = node.tag === 'ol' ? `${n++}. ` : '- '
+        const indent = ' '.repeat(marker.length)
+        const out = []
+        let buf = ''
+        const flush = () => {
+          const t = collapseWs(buf).trim()
+          if (t) out.push(t)
+          buf = ''
+        }
+        for (const c of li.children) {
+          if (c.tag === '#text' || !BLOCK_TAGS.has(c.tag)) buf += renderInline(c)
+          else {
+            flush()
+            if (c.tag === 'ul' || c.tag === 'ol') out.push({ nested: renderBlockNode(c, ctx) })
+            else {
+              const s = renderBlockNode(c, ctx)
+              if (s) out.push(s)
+            }
+          }
+        }
+        flush()
+        const first = out[0] && typeof out[0] === 'string' ? out[0] : ''
+        const rest = out.slice(1).map((x) => (typeof x === 'string' ? x : x.nested))
+        if (!first && !rest.length) {
+          lines.push(marker.trimEnd())
+          continue
+        }
+        const wrapped = first.split('\n')
+        lines.push(marker + wrapped[0])
+        for (let i = 1; i < wrapped.length; i++) lines.push(indent + wrapped[i])
+        for (const chunk of rest) {
+          if (!chunk) continue
+          for (const l of chunk.split('\n')) lines.push(indent + (l.startsWith('- ') || /^\d+\. /.test(l) ? l : l))
+        }
+      }
+      return lines.join('\n')
+    }
+    case 'li': {
+      // 游离的 li：按无序项渲染
+      const t = inline()
+      return t ? '- ' + t : ''
+    }
+    case 'table': {
+      const rows = []
+      const walk = (n) => {
+        for (const c of n.children || []) {
+          if (c.tag === 'tr') rows.push(c)
+          else if (c.tag === 'thead' || c.tag === 'tbody' || c.tag === 'tfoot') walk(c)
+        }
+      }
+      walk(node)
+      if (!rows.length) return ''
+      const matrix = rows.map((tr) => (tr.children || []).filter((c) => c.tag === 'td' || c.tag === 'th').map((cell) => escCell(cell.children.map(renderInline).join(''))))
+      if (!matrix.length || !matrix.some((r) => r.length)) return ''
+      const cols = Math.max(...matrix.map((r) => r.length))
+      for (const r of matrix) while (r.length < cols) r.push('')
+      const head = matrix[0]
+      const body = matrix.slice(1)
+      const lines = ['| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |']
+      for (const r of body) lines.push('| ' + r.join(' | ') + ' |')
+      return lines.join('\n')
+    }
+    default: {
+      const t = inline()
+      return t
+    }
+  }
+}
+
+function renderChildrenAsBlocks(kids, ctx) {
+  const out = []
+  let buf = ''
+  const flush = () => {
+    const t = collapseWs(buf).trim()
+    if (t) out.push(t)
+    buf = ''
+  }
+  for (const c of kids) {
+    if (c.tag === '#text' || !BLOCK_TAGS.has(c.tag)) buf += renderInline(c)
+    else {
+      flush()
+      const s = renderBlockNode(c, ctx)
+      if (s) out.push(s)
+    }
+  }
+  flush()
+  return out.join('\n\n')
+}
+
+export function htmlToMarkdown(html) {
+  const root = parseHtml(html)
+  const md = renderChildrenAsBlocks(root.children, {})
+  return md
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\s+|\s+$/g, '')
+    + (md.trim() ? '\n' : '')
+}
