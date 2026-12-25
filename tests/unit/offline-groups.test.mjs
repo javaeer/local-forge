@@ -46,9 +46,24 @@ test('离线内核：诗文 / 中医快照的索引与分片都已登记', () =>
   assert.match(sw, /TCM_SHARDS[\s\S]{0,120}length: 17/)
 })
 
-test('离线内核：非 WASM 资源离线读取先查 CORE_CACHE 再查 ASSET_CACHE', () => {
-  const coreIdx = sw.indexOf('const coreHit = await coreCache.match(req)')
-  const assetIdx = sw.indexOf('const cache = await caches.open(ASSET_CACHE)', coreIdx)
+test('离线内核：非 WASM 资源依次查 CORE_CACHE → SHELL_CACHE → ASSET_CACHE', () => {
+  const coreIdx = sw.indexOf('const coreHit = await (await caches.open(CORE_CACHE)).match(req)')
+  const shellIdx = sw.indexOf('const shellHit = await (await caches.open(SHELL_CACHE)).match(req)', coreIdx)
+  const assetIdx = sw.indexOf('const cache = await caches.open(ASSET_CACHE)', shellIdx)
   assert.ok(coreIdx > 0, '静态资源分支未查询 CORE_CACHE')
-  assert.ok(assetIdx > coreIdx, 'CORE_CACHE 必须优先于 ASSET_CACHE')
+  assert.ok(shellIdx > coreIdx, 'CORE_CACHE 必须优先于 SHELL_CACHE')
+  assert.ok(assetIdx > shellIdx, 'SHELL_CACHE 必须优先于 ASSET_CACHE')
+})
+
+test('离线内核：零内核路由无死路径，预缓存失败如实上报', () => {
+  assert.ok(sw.includes("'/chants'"), 'OFFLINE_NATIVE_TOOLS 缺少 /chants')
+  assert.ok(!sw.includes("'/tcmchants'"), 'OFFLINE_NATIVE_TOOLS 残留死路径 /tcmchants')
+  assert.ok(sw.includes('failed.push({ url, reason:'), 'precacheCores 必须记录失败原因而非静默吞错')
+})
+
+test('离线外壳：构建期 chunk 清单按内容签名预缓存，避免首次离线访问懒加载路由失败', () => {
+  const cfg = readFileSync(join(ROOT, 'vite.config.js'), 'utf8')
+  assert.ok(cfg.includes('sw-shell.json'), '构建插件必须输出 sw-shell.json')
+  assert.ok(sw.includes("fetch('/sw-shell.json'"), 'SW install 必须读取 chunk 清单')
+  assert.ok(sw.includes('SHELL_CACHE = VERSION + \'-shell-\' + sig'), 'SHELL_CACHE 必须按内容签名版本化')
 })
