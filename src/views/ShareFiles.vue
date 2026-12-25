@@ -18,15 +18,34 @@ const busy = ref(false)
 const pc = ref(null)
 const recvName = ref('')
 const recvBlob = ref(null)
+const iceServers = ref('') // 可选：逗号分隔的 stun:/turn: 地址；留空即不配置外部服务器（纯局域网直连）
 let recvUrl = ''
 
 function onFiles(list) {
   file.value = list[0] || null
 }
+function parseIceServers(raw) {
+  const urls = String(raw || '')
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter((s) => /^(stun|turn|turns):/i.test(s))
+  return { iceServers: urls.map((urls) => ({ urls })) }
+}
 function makePC() {
   if (pc.value) { try { pc.value.close() } catch {} }
   if (recvUrl) { URL.revokeObjectURL(recvUrl); recvUrl = '' }
-  const c = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
+  const c = new RTCPeerConnection(parseIceServers(iceServers.value))
+  const onConnState = () => {
+    const st = c.iceConnectionState
+    const cs = c.connectionState
+    const failed = st === 'failed' || cs === 'failed'
+    const closed = st === 'closed' || cs === 'closed'
+    if (!flowDone.value && pc.value === c && (failed || closed)) {
+      fail(T('ui.share.stConnFail', { msg: failed ? 'ICE / 连接失败' : '连接已关闭' }))
+    }
+  }
+  c.addEventListener('iceconnectionstatechange', onConnState)
+  c.addEventListener('connectionstatechange', onConnState)
   return c
 }
 function parseSDP(raw) {
@@ -52,28 +71,38 @@ async function startSend() {
   busy.value = true
   flowDone.value = false
   status.value = T('ui.share.stOffer')
-  const c = makePC()
-  pc.value = c
-  const ch = c.createDataChannel('file')
-  ch.binaryType = 'arraybuffer'
-  ch.onopen = () => {
-    status.value = T('ui.share.stConnected')
-    sendFile(ch)
+  try {
+    const c = makePC()
+    pc.value = c
+    const ch = c.createDataChannel('file')
+    ch.binaryType = 'arraybuffer'
+    ch.onopen = () => {
+      status.value = T('ui.share.stConnected')
+      sendFile(ch)
+    }
+    const offer = await c.createOffer()
+    await c.setLocalDescription(offer)
+    await waitIce(c)
+    localSDP.value = btoa(JSON.stringify(c.localDescription))
+    status.value = T('ui.share.stSendPrompt')
+  } catch (e) {
+    // 异常必须复位 busy，否则「生成邀请」按钮永久卡死
+    fail(String(e && e.message ? e.message : e))
+    return
   }
-  const offer = await c.createOffer()
-  await c.setLocalDescription(offer)
-  await waitIce(c)
-  localSDP.value = btoa(JSON.stringify(c.localDescription))
-  status.value = T('ui.share.stSendPrompt')
   busy.value = false
 }
 async function acceptSendAnswer() {
   if (!pc.value) return fail(T('ui.share.stIdle'))
+  let desc
+  try { desc = parseSDP(remoteSDP.value) }
+  catch { return fail(T('ui.share.stInvalidSdp')) }
   try {
-    const desc = parseSDP(remoteSDP.value)
     await pc.value.setRemoteDescription(desc)
     status.value = T('ui.share.stWaitingChannel')
-  } catch { fail(T('ui.share.stAnswerPrompt')) }
+  } catch (e) {
+    fail(T('ui.share.stConnFail', { msg: String(e && e.message ? e.message : e) }))
+  }
 }
 async function sendFile(ch) {
   try {
@@ -97,6 +126,7 @@ async function sendFile(ch) {
     }
     // 等所有字节真正发出后再发结束标记，消除 50ms 竞态
     while (ch.bufferedAmount > 0 && ch.readyState === 'open') await wait(40)
+    if (ch.readyState !== 'open') throw new Error('通道已关闭，无法发送结束标记')
     ch.send('__END__')
     progress.value = 100
     flowDone.value = true
@@ -107,6 +137,9 @@ async function sendFile(ch) {
 }
 async function startReceive() {
   if (!remoteSDP.value) return
+  let offer
+  try { offer = parseSDP(remoteSDP.value) }
+  catch { return fail(T('ui.share.stInvalidSdp')) }
   busy.value = true
   flowDone.value = false
   status.value = T('ui.share.stPreparing')
@@ -138,14 +171,17 @@ async function startReceive() {
       if (meta && meta.size > 0) progress.value = Math.min(99, Math.round((recvBytes / meta.size) * 100))
     }
   }
-  let offer
-  try { offer = parseSDP(remoteSDP.value) } catch { return fail(T('ui.share.stAnswerPrompt')) }
-  await c.setRemoteDescription(offer)
-  const answer = await c.createAnswer()
-  await c.setLocalDescription(answer)
-  await waitIce(c)
-  localSDP.value = btoa(JSON.stringify(c.localDescription))
-  status.value = T('ui.share.stAnswerPrompt')
+  try {
+    await c.setRemoteDescription(offer)
+    const answer = await c.createAnswer()
+    await c.setLocalDescription(answer)
+    await waitIce(c)
+    localSDP.value = btoa(JSON.stringify(c.localDescription))
+    status.value = T('ui.share.stAnswerPrompt')
+  } catch (e) {
+    fail(String(e && e.message ? e.message : e))
+    return
+  }
   busy.value = false
 }
 function waitIce(c) {
@@ -212,6 +248,8 @@ const flowState = computed(() => {
 
   <div class="panel">
     <StatusPill :state="flowState" :label="status || (busy ? T('ui.share.stWorking') : T('ui.share.stIdle'))" />
+    <div class="field"><label>{{ T('ui.share.iceLabel') }}</label>
+      <input v-model="iceServers" :placeholder="T('ui.share.icePh')" style="width:100%" /></div>
     <template v-if="role === 'send'">
       <DropZone :multiple="false" :single="T('ui.share.single')" :hint="T('ui.share.dropHint')" @files="onFiles" />
       <div v-if="file" class="status">{{ T('ui.share.toSend') }}<b style="color:var(--txt)">{{ file.name }}</b> · {{ formatSize(file.size) }}</div>

@@ -125,7 +125,8 @@ export async function createZipVolumes(files, { volumeSize = 0, outputName = 'ar
       ...opts,
       onprogress: opts.onprogress ? (p) => opts.onprogress(Math.min(100, Math.round(((i + p / 100) / total) * 100))) : undefined,
     })
-    out.push({ name, blob, count: groups[i].length, oversize })
+    // oversize 是全局名单，只挂首卷：避免 UI 按卷展示时重复提示同一批文件
+    out.push({ name, blob, count: groups[i].length, oversize: i === 0 ? oversize : [] })
   }
   return out
 }

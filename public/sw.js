@@ -20,12 +20,64 @@
  *  - 它不依赖任何 WASM 内核，因此不列入 CORE_GROUPS（零内核 = 天然离线），
  *    'CORE_STATUS' 响应里以 offlineNative 字段显式声明这一事实。
  */
-// 注：壳资源与构建产物 chunk 随 install 按 sw-shell.json 的内容签名重新拉取，
-// 修改本文件即可触发重新安装，无需升级 VERSION（升级会连带清掉已缓存的内核）。
+// 注：壳资源与构建产物 chunk 按 sw-shell.json 全清单内容签名重新拉取；
+// vite.config.js 的 closeBundle 会把签名注入下方 BUILD_SIG，使 dist/sw.js 随构建变化自动触发安装，
+// 无需升级 VERSION（升级会连带清掉已缓存的内核）。
+// SW 空闲约 30 秒会被浏览器回收重启，模块级变量会重置为默认值；
+// 因此缓存名绝不能只在 install 中赋值，必须能由 BUILD_SIG 或现存签名缓存确定性恢复。
 const VERSION = 'lf-v2'
+const BUILD_SIG = 'LF_BUILD_SIG_PENDING' // 构建期由 vite.config.js 替换为全清单哈希
+const SIG_PENDING = 'LF_BUILD_SIG_PENDING'
 let SHELL_CACHE = VERSION + '-shell'
 let ASSET_CACHE = VERSION + '-assets'
 const CORE_CACHE = VERSION + '-cores'
+
+// 与 src/lib/sw-signature.js 保持一致（SW 为独立脚本，不参与打包）
+function shellSignature(list) {
+  const items = Array.isArray(list) ? list : []
+  let djb = 5381
+  let fnv = 2166136261
+  for (const item of items) {
+    const s = String(item)
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i)
+      djb = ((djb << 5) + djb + c) >>> 0
+      fnv ^= c
+      fnv = Math.imul(fnv, 16777619) >>> 0
+    }
+    djb = ((djb << 5) + djb + 124) >>> 0
+    fnv = Math.imul(fnv ^ 124, 16777619) >>> 0
+  }
+  return (djb.toString(16).padStart(8, '0') + fnv.toString(16).padStart(8, '0')).slice(0, 12)
+}
+
+function cacheNames(sig) {
+  return { shell: VERSION + '-shell-' + sig, assets: VERSION + '-assets-' + sig }
+}
+
+// 空闲重启 / 非 install 路径下解析真实缓存名：
+// 1) 已注入构建签名 → 直接使用，与 install 写入的键完全一致；
+// 2) 未注入（dev / 旧部署）→ 沿用 install 设定的签名键，或动态发现现存签名缓存。
+async function resolveCaches() {
+  if (BUILD_SIG !== SIG_PENDING) {
+    const names = cacheNames(BUILD_SIG)
+    SHELL_CACHE = names.shell
+    ASSET_CACHE = names.assets
+    return names
+  }
+  if (SHELL_CACHE !== VERSION + '-shell') return { shell: SHELL_CACHE, assets: ASSET_CACHE }
+  const keys = await caches.keys()
+  // CacheStorage.keys() 返回 Cache 对象，必须取 .name（兼容字符串以便测试桩）
+  const shells = keys.map((k) => k.name || String(k)).filter((k) => k.startsWith(VERSION + '-shell-')).sort()
+  if (shells.length) {
+    const sig = shells[shells.length - 1].slice((VERSION + '-shell-').length)
+    const names = cacheNames(sig)
+    SHELL_CACHE = names.shell
+    ASSET_CACHE = names.assets
+    return names
+  }
+  return { shell: SHELL_CACHE, assets: ASSET_CACHE }
+}
 
 const CORE_URL_RE = /\/(ffmpeg|ffmpeg-st|tesseract|libarchive|pdfjs|qpdf)\//
 
@@ -139,9 +191,11 @@ self.addEventListener('install', (e) => {
       const res = await fetch('/sw-shell.json', { cache: 'no-store' })
       if (res.ok) shell = await res.json()
     } catch { /* 旧构建或无清单时退化为仅外壳 */ }
-    const sig = shell.length + '-' + String(shell[0] || '').split('/').pop().slice(0, 24)
-    SHELL_CACHE = VERSION + '-shell-' + sig
-    ASSET_CACHE = VERSION + '-assets-' + sig
+    // 优先使用构建期注入的全清单签名；未注入时（dev/旧部署）按清单实时计算
+    const sig = BUILD_SIG !== SIG_PENDING ? BUILD_SIG : shellSignature(shell)
+    const names = cacheNames(sig)
+    SHELL_CACHE = names.shell
+    ASSET_CACHE = names.assets
     const cache = await caches.open(SHELL_CACHE)
     // 外壳必须成功；chunk 逐个缓存，单个失败不阻断安装
     await cache.addAll(SHELL_ASSETS)
@@ -159,13 +213,14 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys()
+    resolveCaches().then(() => caches.keys())
       .then((keys) => Promise.all(
-        keys.filter((k) => {
-          if (k.startsWith(VERSION + '-cores')) return false // 内核缓存跨版本保留
-          if (k === SHELL_CACHE || k === ASSET_CACHE) return false
-          return !k.startsWith(VERSION) || /^lf-v2-(shell|assets)-/.test(k)
-        }).map((k) => caches.delete(k))
+        keys.map((k) => k.name || String(k))
+          .filter((k) => {
+            if (k.startsWith(VERSION + '-cores')) return false // 内核缓存跨版本保留
+            if (k === SHELL_CACHE || k === ASSET_CACHE) return false
+            return !k.startsWith(VERSION) || /^lf-v2-(shell|assets)-/.test(k)
+          }).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   )
@@ -259,13 +314,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          // 顺手更新外壳
+          // 顺手更新外壳（空闲重启后缓存名由 resolveCaches 恢复）
           const copy = res.clone()
-          caches.open(SHELL_CACHE).then((c) => c.put('/index.html', copy))
+          resolveCaches().then(({ shell }) => caches.open(shell).then((c) => c.put('/index.html', copy)))
           return res
         })
         .catch(async () => {
-          const cache = await caches.open(SHELL_CACHE)
+          const { shell } = await resolveCaches()
+          const cache = await caches.open(shell)
           return (await cache.match('/index.html')) || (await cache.match('/')) || Response.error()
         })
     )
@@ -280,10 +336,11 @@ self.addEventListener('fetch', (e) => {
       const coreHit = await (await caches.open(CORE_CACHE)).match(req)
       if (coreHit) return coreHit
 
-      const shellHit = await (await caches.open(SHELL_CACHE)).match(req)
+      const { shell, assets } = await resolveCaches()
+      const shellHit = await (await caches.open(shell)).match(req)
       if (shellHit) return shellHit
 
-      const cache = await caches.open(ASSET_CACHE)
+      const cache = await caches.open(assets)
       const hit = await cache.match(req)
       const network = fetch(req)
         .then((res) => {

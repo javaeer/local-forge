@@ -138,22 +138,26 @@ export async function watermarkPdf(file, { text, fontSize = 48, opacity = 0.16, 
 
 /* ---------------- 页码 ---------------- */
 // 用 Canvas 把页码渲染成透明 PNG：与水印同理，避免 StandardFonts 遇到中文前缀/后缀时抛 WinAnsi 编码错。
-async function renderLabelPng(text, { fontSize = 10 } = {}) {
+// 固定 2× 像素密度渲染（等效 144 DPI），绘制时按 1/scale 还原为 PDF 点数：
+// 既消除原实现「按 fontSize 渲染后再次乘 size/10」的双重缩放，也避免默认 1× 72 DPI 打印发虚。
+const LABEL_SCALE = 2
+async function renderLabelPng(text, { fontSize = 10, scale = LABEL_SCALE } = {}) {
   const size = Number(fontSize) || 10
+  const s = Number(scale) || LABEL_SCALE
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
-  const font = `${size}px sans-serif`
+  const font = `${size * s}px sans-serif`
   ctx.font = font
-  const w = Math.ceil(ctx.measureText(text).width) + 8
-  const h = Math.ceil(size * 1.6)
+  const w = Math.ceil(ctx.measureText(text).width) + 8 * s
+  const h = Math.ceil(size * s * 1.6)
   canvas.width = w
   canvas.height = h
   ctx.font = font
   ctx.fillStyle = '#404040'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, 4, h / 2)
+  ctx.fillText(text, 4 * s, h / 2)
   const blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('页码渲染失败'))), 'image/png'))
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), width: w, height: h }
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), width: w, height: h, scale: s }
 }
 
 export async function addPageNumbers(file, { position = 'bottom-center', start = 1, fontSize = 10, prefix = '', suffix = '', showTotal = true } = {}) {
@@ -173,8 +177,8 @@ export async function addPageNumbers(file, { position = 'bottom-center', start =
     const page = pages[i]
     const pw = page.getWidth()
     const ph = page.getHeight()
-    const dw = e.width * (size / 10)
-    const dh = e.height * (size / 10)
+    const dw = e.width / e.scale
+    const dh = e.height / e.scale
     let x = (pw - dw) / 2
     let y = margin
     if (position.startsWith('top')) y = ph - margin - dh

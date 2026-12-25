@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { shellSignature } from './src/lib/sw-signature.js'
 
 // 跨源隔离头：ffmpeg.wasm 多线程内核（SharedArrayBuffer）与 libarchive.js WASM 的前提。
 // 用 Vite 内置 headers 配置，dev / preview 均可靠生效。
@@ -45,8 +46,10 @@ const processCountPlugin = () => ({
 })
 
 // 首次离线可用：把构建产出的全部 JS/CSS chunk 清单写入 dist/sw-shell.json，
-// 供 public/sw.js 在 install 阶段预缓存。文件名带内容 hash，天然形成版本签名，
-// 避免「未打开过的工具页断网后无法加载 chunk」的假离线就绪。
+// 并计算全清单内容签名注入 dist/sw.js 的 BUILD_SIG。
+// 作用有三：① 文件名带内容 hash，签名随任意 chunk 变化，壳缓存自动轮换；
+// ② dist/sw.js 内容随构建变化，浏览器自动触发 SW 安装；
+// ③ SW 空闲重启后模块变量重置，仍可由常量签名定位到正确的壳/资源缓存。
 const swShellManifestPlugin = () => ({
   name: 'lf-sw-shell-manifest',
   closeBundle() {
@@ -57,7 +60,14 @@ const swShellManifestPlugin = () => ({
         .sort()
         .map((f) => `/assets/${f}`)
       fs.writeFileSync(path.resolve(process.cwd(), 'dist/sw-shell.json'), JSON.stringify(files))
-    } catch { /* 非构建场景忽略 */ }
+      const swPath = path.resolve(process.cwd(), 'dist/sw.js')
+      if (fs.existsSync(swPath)) {
+        const placeholder = "const BUILD_SIG = 'LF_BUILD_SIG_PENDING'"
+        const src = fs.readFileSync(swPath, 'utf8')
+        if (!src.includes(placeholder)) throw new Error('dist/sw.js 缺少 BUILD_SIG 占位符')
+        fs.writeFileSync(swPath, src.replace(placeholder, `const BUILD_SIG = '${shellSignature(files)}'`))
+      }
+    } catch (e) { console.warn('[lf-sw-shell-manifest]', e) }
   },
 })
 

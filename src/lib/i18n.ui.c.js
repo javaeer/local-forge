@@ -215,7 +215,7 @@ export const UI_C_MESSAGES = {
         "help1": "<b>发送方</b>点「生成邀请」，把出现的「本端邀请」码发给对方。",
         "help2": "<b>接收方</b>把邀请码粘贴进来，点「生成应答」，再把「本端应答」码回发给发送方。",
         "help3": "发送方粘贴应答并连接，通道建立后文件直接点对点传输，<b>不经过任何服务器</b>。",
-        "helpNote": "提示：邀请/应答码只是一串握手信息，不含文件内容；传完即断连。",
+        "helpNote": "提示：邀请/应答码只是一串握手信息，不含文件内容；传完即断连。本工具无需信令服务器，请手动交换邀请/应答；跨网络传输可填自建 TURN 地址，默认不配置任何外部 STUN/TURN。",
         "roleSend": "发送方",
         "roleReceive": "接收方",
         "single": "文件",
@@ -245,7 +245,11 @@ export const UI_C_MESSAGES = {
         "stPreparing": "正在准备接收…",
         "stReceived": "接收完成",
         "stReceiving": "接收中：{name}",
-        "stAnswerPrompt": "复制下方「本端应答」回发给发送方即可开始接收。"
+        "stAnswerPrompt": "复制下方「本端应答」回发给发送方即可开始接收。",
+        "stInvalidSdp": "SDP 格式无效，请确认粘贴的邀请/应答内容完整且未被截断。",
+        "stConnFail": "连接失败：{msg}",
+        "iceLabel": "ICE 服务器（可选，逗号分隔）",
+        "icePh": "留空=仅局域网直连；可填 stun: 或 turn: 地址"
       },
       "batch": {
         "pageTitle": "批处理队列",
@@ -563,7 +567,7 @@ export const UI_C_MESSAGES = {
         "help1": "The <b>sender</b> clicks Generate invite and sends the resulting local invite code to the other person.",
         "help2": "The <b>receiver</b> pastes the invite, clicks Generate answer, and sends the local answer code back to the sender.",
         "help3": "The sender pastes the answer and connects; once the channel opens the file goes peer-to-peer, <b>through no server</b>.",
-        "helpNote": "Tip: invite/answer codes are only handshake data, not file content; the connection closes when the transfer finishes.",
+        "helpNote": "Tip: invite/answer codes are only handshake data, not file content; the connection closes when the transfer finishes. No signaling server is used — exchange codes manually. For cross-network transfers, enter your own TURN address; no external STUN/TURN is configured by default.",
         "roleSend": "Sender",
         "roleReceive": "Receiver",
         "single": "File",
@@ -593,7 +597,11 @@ export const UI_C_MESSAGES = {
         "stPreparing": "Preparing to receive...",
         "stReceived": "Receive complete",
         "stReceiving": "Receiving: {name}",
-        "stAnswerPrompt": "Copy the local answer below back to the sender to start receiving."
+        "stAnswerPrompt": "Copy the local answer below back to the sender to start receiving.",
+        "stInvalidSdp": "Invalid SDP format. Make sure the pasted invite/answer is complete and not truncated.",
+        "stConnFail": "Connection failed: {msg}",
+        "iceLabel": "ICE servers (optional, comma-separated)",
+        "icePh": "Empty = LAN direct only; stun: or turn: URLs"
       },
       "batch": {
         "pageTitle": "Batch queue",
@@ -911,7 +919,7 @@ export const UI_C_MESSAGES = {
         "help1": "<b>送信側</b>が「招待を生成」を押し、表示された「ローカル招待」コードを相手に渡します。",
         "help2": "<b>受信側</b>が招待コードを貼り付けて「応答を生成」を押し、「ローカル応答」コードを送信側に返します。",
         "help3": "送信側が応答を貼り付けて接続すると、チャネル確立後はファイルが直接ピアツーピアで転送され、<b>サーバーを経由しません</b>。",
-        "helpNote": "ヒント：招待／応答コードは握手用の情報だけで、ファイル内容は含まれません。転送完了後は切断されます。",
+        "helpNote": "ヒント：招待／応答コードは握手用の情報だけで、ファイル内容は含まれません。転送完了後は切断されます。シグナリングサーバーは使わず手動でコードを交換します。別ネットワーク間では自前の TURN アドレスを入力できます（既定では外部 STUN/TURN なし）。",
         "roleSend": "送信側",
         "roleReceive": "受信側",
         "single": "ファイル",
@@ -941,7 +949,11 @@ export const UI_C_MESSAGES = {
         "stPreparing": "受信の準備をしています…",
         "stReceived": "受信完了",
         "stReceiving": "受信中：{name}",
-        "stAnswerPrompt": "下の「ローカル応答」を送信側に返すと受信を開始できます。"
+        "stAnswerPrompt": "下の「ローカル応答」を送信側に返すと受信を開始できます。",
+        "stInvalidSdp": "SDP 形式が無効です。貼り付けた招待／応答が途中で切れていないか確認してください。",
+        "stConnFail": "接続に失敗しました：{msg}",
+        "iceLabel": "ICE サーバー（任意、カンマ区切り）",
+        "icePh": "空欄＝LAN 直接接続のみ；stun: / turn: を指定可"
       },
       "batch": {
         "pageTitle": "バッチ処理キュー",
@@ -1259,7 +1271,7 @@ export const UI_C_MESSAGES = {
         "help1": "<b>보내는 사람</b>이 「초대 생성」을 누르고 나타난 「로컬 초대」 코드를 상대에게 보냅니다.",
         "help2": "<b>받는 사람</b>이 초대 코드를 붙여 넣고 「응답 생성」을 누른 뒤 「로컬 응답」 코드를 보내는 사람에게 돌려줍니다.",
         "help3": "보내는 사람이 응답을 붙여 넣어 연결하면 채널이 열린 뒤 파일이 직접 점대점으로 전송되고 <b>서버를 거치지 않습니다</b>.",
-        "helpNote": "팁: 초대/응답 코드는 핸드셰이크 정보일 뿐 파일 내용은 포함되지 않으며, 전송이 끝나면 연결이 끊깁니다.",
+        "helpNote": "팁: 초대/응답 코드는 핸드셰이크 정보일 뿐 파일 내용은 포함되지 않으며, 전송이 끝나면 연결이 끊깁니다. 시그널링 서버 없이 코드를 직접 주고받습니다. 다른 네트워크 간 전송은 자체 TURN 주소를 입력할 수 있으며(기본값은 외부 STUN/TURN 없음)입니다.",
         "roleSend": "보내는 사람",
         "roleReceive": "받는 사람",
         "single": "파일",
@@ -1289,7 +1301,11 @@ export const UI_C_MESSAGES = {
         "stPreparing": "수신 준비 중…",
         "stReceived": "수신 완료",
         "stReceiving": "수신 중: {name}",
-        "stAnswerPrompt": "아래 「로컬 응답」을 보내는 사람에게 돌려주면 수신이 시작됩니다."
+        "stAnswerPrompt": "아래 「로컬 응답」을 보내는 사람에게 돌려주면 수신이 시작됩니다.",
+        "stInvalidSdp": "SDP 형식이 올바르지 않습니다. 붙여넣은 초대/응답이 잘리지 않았는지 확인하세요.",
+        "stConnFail": "연결 실패: {msg}",
+        "iceLabel": "ICE 서버(선택, 쉼표로 구분)",
+        "icePh": "비우면 LAN 직 연결만; stun: 또는 turn: 주소 입력 가능"
       },
       "batch": {
         "pageTitle": "일괄 처리 큐",
@@ -1607,7 +1623,7 @@ export const UI_C_MESSAGES = {
         "help1": "El <b>emisor</b> pulsa «Generar invitación» y envía el código de invitación local que aparece.",
         "help2": "El <b>receptor</b> pega el código, pulsa «Generar respuesta» y devuelve el código de respuesta local al emisor.",
         "help3": "El emisor pega la respuesta y conecta; abierto el canal, el archivo viaja directamente entre pares, <b>sin pasar por servidores</b>.",
-        "helpNote": "Consejo: los códigos solo contienen datos del intercambio, no el archivo; la conexión se cierra al terminar.",
+        "helpNote": "Consejo: los códigos solo contienen datos del intercambio, no el archivo; la conexión se cierra al terminar. No se usa servidor de señalización: intercambia los códigos manualmente. Para redes distintas, indica tu propio TURN; por defecto no se configura ningún STUN/TURN externo.",
         "roleSend": "Emisor",
         "roleReceive": "Receptor",
         "single": "Archivo",
@@ -1637,7 +1653,11 @@ export const UI_C_MESSAGES = {
         "stPreparing": "Preparando la recepción...",
         "stReceived": "Recepción completada",
         "stReceiving": "Recibiendo: {name}",
-        "stAnswerPrompt": "Devuelve la respuesta local de abajo al emisor para empezar a recibir."
+        "stAnswerPrompt": "Devuelve la respuesta local de abajo al emisor para empezar a recibir.",
+        "stInvalidSdp": "Formato SDP no válido: comprueba que el código pegado esté completo y sin cortes.",
+        "stConnFail": "Error de conexión: {msg}",
+        "iceLabel": "Servidores ICE (opcional, separados por comas)",
+        "icePh": "Vacío = solo LAN; se admiten direcciones stun: o turn:"
       },
       "batch": {
         "pageTitle": "Cola de procesamiento por lotes",
