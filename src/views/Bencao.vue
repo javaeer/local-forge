@@ -220,9 +220,9 @@ function flash(msg) {
         <!-- 检索结果 -->
         <template v-if="results">
           <div v-for="it in results.slice(0, 200)" :key="it.id" class="toc-item hit" :class="{ active: current && current.id === it.id }" @click="pick(it)">
-            <span class="toc-title" v-html="highlight(it.name, query)"></span>
+            <span class="toc-title" v-safe-html="highlight(it.name, query)"></span>
             <span class="toc-meta">{{ it.bu }} · {{ it.juan }}</span>
-            <span class="toc-ex" v-html="highlight((it.excerpt || '').slice(0, 48), query)"></span>
+            <span class="toc-ex" v-safe-html="highlight((it.excerpt || '').slice(0, 48), query)"></span>
           </div>
           <div v-if="!results.length" class="toc-empty">{{ T(`${MSG}.noHits`) }}</div>
         </template>
@@ -257,7 +257,7 @@ function flash(msg) {
 
       <section v-if="currentFull" class="piece">
         <div class="piece-head">
-          <h2 class="piece-title" v-html="query.trim() ? highlight(currentFull.name, query) : escapeHtml(currentFull.name)"></h2>
+          <h2 class="piece-title" v-safe-html="query.trim() ? highlight(currentFull.name, query) : escapeHtml(currentFull.name)"></h2>
           <div class="piece-meta">
             <span>{{ metaText }}</span>
             <span v-if="parsed?.origin" class="dim"> · {{ parsed.origin }}</span>
@@ -275,7 +275,7 @@ function flash(msg) {
         <div v-if="hasBody" class="piece-body">
           <div v-for="(s, i) in parsed.sections" :key="i" :ref="(el) => (secEls[i] = el)" class="sec-block">
             <div v-if="s.tag" class="sec-tag">【{{ s.tag }}】</div>
-            <p v-for="(p, j) in s.text.split('\n')" :key="j" v-html="highlight(p, query)"></p>
+            <p v-for="(p, j) in s.text.split('\n')" :key="j" v-safe-html="highlight(p, query)"></p>
           </div>
         </div>
 

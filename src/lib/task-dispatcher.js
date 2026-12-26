@@ -7,8 +7,7 @@
 //
 // 调度器通过订阅 store 的变化驱动（enqueue / 任务结束都会触发 pump）。
 // runner 可注入（setRunner），便于单测用假任务验证并发行为而不触碰真实引擎。
-import { watch } from 'vue'
-import { allTasks, pendingTasks, setStatus, isCancelRequested } from './task-store.js'
+import { allTasks, pendingTasks, setStatus, isCancelRequested, subscribe } from './task-store.js'
 
 // 全局并发上限：hardwareConcurrency 在 node 测试下可能缺失，回退 4。
 export function computeConcurrency(hc) {
@@ -72,11 +71,12 @@ export function pump() {
   }
 }
 
-// 安装监听：订阅 store 的 tasks 变化。用 Vue watch 而非回调，避免 store 反向依赖 dispatcher。
+// 安装监听：订阅 store 的定点通知（仅入队/状态迁移触发），
+// 不再用 watch(deep:true) 在每次进度写入时重扫整个队列。
 export function installDispatcher() {
   if (watcherInstalled) return
   watcherInstalled = true
-  watch(allTasks, () => pump(), { deep: true })
+  subscribe(() => pump())
   pump()
 }
 

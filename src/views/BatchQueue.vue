@@ -5,24 +5,33 @@ import { ref, computed, watch } from 'vue'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import PhaseProgress from '../components/PhaseProgress.vue'
-import { OPS, OP_LIST, PRESETS, runBatch, filterAcceptable } from '../lib/batch.js'
+import { OPS, OP_LIST, PRESETS, OUT_MIMES, runBatch, filterAcceptable } from '../lib/batch.js'
 import { createProgress } from '../lib/progress.js'
 import { formatSize, downloadBlob } from '../utils.js'
 import { createZip } from '../lib/archive.js'
 import { pushToast } from '../lib/toast.js'
-import { t } from '../lib/i18n.js'
 import { T } from '../lib/i18n.dev.js'
 import { decodeToImageData } from '../lib/image.js'
-import { planCrop, anchorPoint } from '../lib/crop.js'
+import { planCrop } from '../lib/crop.js'
 import CropBox from '../components/CropBox.vue'
+import NextSteps from '../components/NextSteps.vue'
+import { enqueue } from '../lib/task-store.js'
 
 const files = ref([])
 const opId = ref('image-compress')
 const presetId = ref('')
 const quality = ref(0.8)
+const outMime = ref('image/jpeg')
+const ENGINE_MAP = {
+  'image-compress': 'image', 'image-convert': 'image', 'image-resize': 'image',
+  'image-watermark': 'image', 'image-crop': 'image', 'exif-clean': 'exif',
+  'pdf-compress': 'pdf', 'pdf-to-images': 'pdf', 'zip-pack': 'zip',
+}
+const OUT_OPS = new Set(['image-compress', 'image-convert', 'image-resize', 'image-watermark', 'image-crop'])
 const maxEdge = ref(1600)
 const wmText = ref('LocalForge')
 const wmPos = ref('bottom-right')
+
 // 裁剪参数
 const cropRatio = ref('1:1')
 const cropLocation = ref('smart')        // smart | anchor | manual
@@ -31,11 +40,13 @@ const cropSafeArea = ref(0.08)
 const cropTargetW = ref(0)
 const cropTargetH = ref(0)
 const thumbs = ref([])                   // 预览墙：[{ name, imageData, rect, issues, manual }]
+
 const busy = ref(false)
 const cancelled = ref(false)
 const items = ref([])        // [{ name, status, progress, out, error }]
 const results = ref([])      // 成功结果（供打包）
 const op = computed(() => OPS[opId.value])
+const isOutOp = computed(() => OUT_OPS.has(opId.value))
 
 const eligible = computed(() => filterAcceptable(files.value, opId.value))
 const skipped = computed(() => files.value.length - eligible.value.length)
@@ -105,6 +116,7 @@ async function applyPreset() {
   if (p.params.position != null) wmPos.value = p.params.position
   if (p.params.ratio != null) cropRatio.value = p.params.ratio
   if (p.params.location != null) cropLocation.value = p.params.location
+  if (p.params.outMime) outMime.value = p.params.outMime
   if (opId.value === 'image-crop' && files.value.length) prepareThumbs()
   pushToast('ok', T('ui.batch.toastPreset', { name: p.label }))
 }
@@ -114,6 +126,43 @@ function onCropParamChange() {
   if (opId.value === 'image-crop' && files.value.length) prepareThumbs()
 }
 
+// 参数组装与任务中心共用（task-runner 直接消费 OPS，两处口径一致）
+function buildParams() {
+  const p = {}
+  if (OUT_OPS.has(opId.value)) {
+    p.outMime = outMime.value
+    p.quality = Number(quality.value)
+  }
+  if (opId.value === 'image-resize') p.maxEdge = Number(maxEdge.value)
+  if (opId.value === 'image-watermark') { p.text = wmText.value; p.position = wmPos.value }
+  if (opId.value === 'image-crop') {
+    p.ratio = cropRatio.value
+    p.location = cropLocation.value
+    p.anchor = cropAnchor.value
+    p.safeArea = cropSafeArea.value
+    p.targetW = Number(cropTargetW.value)
+    p.targetH = Number(cropTargetH.value)
+    // 只把「手动覆盖过」的图按文件名注入 rects；其余走智能/锚点默认定位
+    p.rects = {}
+    for (const th of thumbs.value) {
+      if (th.manual && th.rect) p.rects[th.name] = th.rect
+    }
+  }
+  return p
+}
+
+// 投递任务中心：把整批文件作为一条任务交给后台执行队列（离开页面也能继续，结果集中下载）
+function enqueueBatch() {
+  if (!eligible.value.length) return
+  enqueue({
+    tool: opId.value,
+    engine: ENGINE_MAP[opId.value] || 'misc',
+    label: T('ui.batch.pageTitle') + ' · ' + (OPS[opId.value] ? OPS[opId.value].label : opId.value),
+    files: eligible.value,
+    params: buildParams(),
+  })
+  pushToast('info', T('taskCenter.queuedToast'))
+}
 
 async function start() {
   if (busy.value || !files.value.length) return
@@ -122,26 +171,7 @@ async function start() {
   results.value = []
   items.value = eligible.value.map((f) => ({ name: f.name, size: f.size, status: 'queued', progress: 0, out: '', error: '' }))
 
-  const params = {}
-  if (opId.value === 'image-compress' || opId.value === 'image-convert') {
-    params.quality = Number(quality.value)
-    if (opId.value === 'image-convert') params.outMime = 'image/webp'
-  }
-  if (opId.value === 'image-resize') params.maxEdge = Number(maxEdge.value)
-  if (opId.value === 'image-watermark') { params.text = wmText.value; params.position = wmPos.value }
-  if (opId.value === 'image-crop') {
-    params.ratio = cropRatio.value
-    params.location = cropLocation.value
-    params.anchor = cropAnchor.value
-    params.safeArea = cropSafeArea.value
-    params.targetW = Number(cropTargetW.value)
-    params.targetH = Number(cropTargetH.value)
-    // 只把「手动覆盖过」的图按文件名注入 rects；其余走智能/锚点默认定位
-    params.rects = {}
-    for (const th of thumbs.value) {
-      if (th.manual && th.rect) params.rects[th.name] = th.rect
-    }
-  }
+  const params = buildParams()
 
   phase.reset()
   await runBatch(eligible.value, opId.value, params, {
@@ -189,9 +219,14 @@ async function downloadZip() {
 }
 const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQueued'), running: T('ui.batch.stRunning'), done: T('ui.batch.stDone'), error: T('ui.batch.stError') }[s] || s)
 
-// 切到裁剪操作时，若已拖入文件则生成预览墙
+// 切到裁剪操作时，若已拖入文件则生成预览墙；切到图片类操作时给出对应默认输出格式
+const DEFAULT_OUT = {
+  'image-compress': 'image/jpeg', 'image-convert': 'image/webp', 'image-resize': 'image/jpeg',
+  'image-watermark': 'image/png', 'image-crop': 'image/jpeg',
+}
 watch(opId, (v) => {
   if (v === 'image-crop' && files.value.length && !thumbs.value.length) prepareThumbs()
+  if (DEFAULT_OUT[v]) outMime.value = DEFAULT_OUT[v]
 })
 </script>
 
@@ -224,7 +259,13 @@ watch(opId, (v) => {
           <option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
       </div>
-      <div class="field" v-if="opId === 'image-compress' || opId === 'image-convert'">
+      <div class="field" v-if="isOutOp">
+        <label>{{ T('ui.batch.outFormat') }}</label>
+        <select v-model="outMime" :disabled="busy">
+          <option v-for="o in OUT_MIMES" :key="o.id" :value="o.id">{{ o.label }}</option>
+        </select>
+      </div>
+      <div class="field" v-if="isOutOp && opId !== 'image-crop'">
         <label>{{ T('ui.batch.quality', { n: Math.round(quality * 100) }) }}</label>
         <input type="range" min="0.1" max="1" step="0.05" v-model.number="quality" :disabled="busy" />
       </div>
@@ -290,6 +331,9 @@ watch(opId, (v) => {
       <button class="btn" :disabled="busy || !eligible.length" @click="start">
         <i class="bi bi-play-fill"></i> {{ T('ui.batch.btnStart') }}
       </button>
+      <button class="btn ghost" data-testid="batch-add-queue" :disabled="!eligible.length" @click="enqueueBatch">
+        <i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}
+      </button>
       <button v-if="busy" class="btn ghost" @click="cancel"><i class="bi bi-stop-fill"></i> {{ T('ui.batch.btnCancel') }}</button>
     </div>
 
@@ -335,9 +379,9 @@ watch(opId, (v) => {
           'bi-x-circle-fill': it.status === 'error',
         }"></i>
         <span class="qname">{{ it.name }}</span>
-        <span v-if="it.warn" class="qwarn" :title="it.warn"><i class="bi bi-exclamation-triangle-fill"></i></span>
         <span class="qsize">{{ formatSize(it.size) }}</span>
         <span class="qstate">{{ it.error || statusText(it.status) }}</span>
+        <span v-if="it.warn" class="qwarn" :title="it.warn"><i class="bi bi-exclamation-triangle-fill"></i></span>
         <span class="qbar" v-if="it.status === 'running'"><i :style="{ width: Math.round((it.progress || 0) * 100) + '%' }"></i></span>
         <button v-if="it.status === 'done'" class="btn ghost sm" @click="downloadOne(it, i)"><i class="bi bi-download"></i></button>
       </div>
@@ -347,6 +391,7 @@ watch(opId, (v) => {
       <button class="btn green" :disabled="busy" @click="downloadZip">
         <i class="bi bi-file-earmark-zip"></i> {{ T('ui.batch.btnZip', { n: results.length }) }}
       </button>
+      <NextSteps from="/batch" :files="results" />
     </div>
   </div>
 </template>
@@ -372,21 +417,22 @@ watch(opId, (v) => {
 .qwarn { color: var(--warn); flex: none; font-size: 13px; }
 .btn.sm { padding: 5px 9px; }
 .actions { margin-top: 14px; }
+
 /* 裁剪参数 */
 .anchor-grid { display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; }
 .anchor-cell {
   width: 20px; height: 20px; padding: 0; border-radius: 4px; cursor: pointer;
-  border: 1px solid var(--line, rgba(120,150,200,.24));
-  background: var(--panel-2, rgba(28,37,60,.55));
+  border: 1px solid var(--line);
+  background: var(--panel-2);
 }
 .anchor-cell.on { border-color: var(--accent); background: var(--accent); }
 .target-size { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
 /* 裁剪预览墙 */
-.crop-wall { margin: 14px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel-2, rgba(28,37,60,.4)); }
+.crop-wall { margin: 14px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); }
 .crop-wall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--txt); }
 .crop-hint { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .crop-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.crop-cell { position: relative; padding: 6px; border-radius: 10px; border: 1px solid var(--line, rgba(120,150,200,.16)); background: var(--panel, rgba(20,28,48,.6)); }
+.crop-cell { position: relative; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
 .crop-cell.warn { border-color: var(--warn); }
 .crop-thumb { cursor: pointer; line-height: 0; border-radius: 8px; overflow: hidden; }
 .crop-thumb:hover { outline: 2px solid var(--accent); outline-offset: 1px; }

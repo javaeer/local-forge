@@ -246,7 +246,7 @@ function flash(msg) {
               :class="{ active: current && current.id === it.id }"
               @click="pick(it)"
             >
-              <span class="toc-title" v-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
+              <span class="toc-title" v-safe-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
               <i v-if="recitedMap[it.id]" class="bi bi-check2-circle ok"></i>
             </button>
           </div>
@@ -271,7 +271,7 @@ function flash(msg) {
               <i class="bi bi-chat-left-quote"></i>
               {{ isSuspect ? T('views.tcmChants.mark') : T('views.tcmChants.note') }}
             </div>
-            <p v-html="highlight(current.note, query)"></p>
+            <p v-safe-html="highlight(current.note, query)"></p>
           </div>
 
           <div class="piece-actions">

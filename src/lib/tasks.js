@@ -17,9 +17,9 @@ export const TASKS = [
       '/zip-compress?password=1',
     ],
     children: [
-      { id: 'pack-create', steps: ['/archive?mode=create&fmt=tar', '/archive?mode=create&fmt=tar.gz', '/archive?mode=merge'] },
+      { id: 'pack-batch', steps: ['/batch'] },
+      { id: 'pack-create', steps: ['/archive?mode=create&fmt=tar', '/archive?mode=create&fmt=tar.gz', '/archive?mode=merge', '/zip-compress?split=1'] },
       { id: 'pack-extract', steps: ['/zip-extract'] },
-      { id: 'pack-split', steps: ['/zip-compress?split=1'] },
       { id: 'pack-secure', steps: ['/password-recovery', '/doc-unlock', '/repair', '/share-files'] },
     ],
   },

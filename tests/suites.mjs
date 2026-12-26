@@ -48,6 +48,8 @@ export const SUITES = [
   { id: 'zhGrammarWorkbench', file: '_e2e_zh_grammar_workbench.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '汉语语法工作台（五工位 · 词类/短语/量词查词 · 成分标注与缩句 · 关联词配对 · 病句与扫描器 · 标点/测验 · 首页 1 卡 · SEO · 移动端）' },
   { id: 'classicalChinese', file: '_e2e_classical_chinese_workbench.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '古汉语工作台（五工位 · 虚词/实词/通假/古今异义查词 · 活用句式 · 断句翻译 · 名句文化 · 测验 · 首页 1 卡 · SEO · 移动端）' },
 
+  { id: 'shareP2P', file: '_e2e_share_p2p.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'P2P 分享（压缩邀请码 · 二维码 · 同机双标签自动握手应答 · 零跨域）' },
+  { id: 'platformUpgrades', file: '_e2e_platform_upgrades.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '平台升级（图片工坊七模式 · 批处理输出格式/投递任务中心/NextSteps · 零跨域）' },
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },
   { id: 'selftest', file: '_e2e_selftest.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '页面自检面板全模块' },

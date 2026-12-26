@@ -164,7 +164,7 @@ function clearErrors() {
 <template>
   <section class="selftest panel">
     <h2 class="st-title"><i class="bi bi-clipboard-check"></i> {{ T('ui.selftest.title') }}</h2>
-    <p class="st-sub" v-html="T('ui.selftest.sub')"></p>
+    <p class="st-sub" v-safe-html="T('ui.selftest.sub')"></p>
 
     <div class="st-actions">
       <button class="btn" :disabled="loading || viewLoading" @click="runEngine">

@@ -117,7 +117,7 @@ function download() {
   <p class="page-sub">{{ T('ui.mediaconvert.sub') }}</p>
 
   <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open tone="tip">
-    <div v-html="T('ui.mediaconvert.help')"></div>
+    <div v-safe-html="T('ui.mediaconvert.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="false" accept="video/*,audio/*,.zip" :single="T('ui.mediaconvert.dropSingle')" :hint="T('ui.mediaconvert.dropHint')" formats="MP4 / WebM / MOV / MP3 / WAV / ZIP" @files="onFiles" />

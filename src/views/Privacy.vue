@@ -27,38 +27,28 @@ import { T } from '../lib/i18n.dev.js'
   <div class="panel">
     <h3 style="margin-top: 0"><i class="bi bi-globe"></i> {{ T('ui.privacy.h3') }}</h3>
     <p style="color: var(--muted)">
-      为维持运营，本站后续可能接入 <b style="color: var(--txt)">Google AdSense 等第三方广告联盟</b>。
-      这类广告由第三方在其服务器上投放，可能会使用 <b style="color: var(--txt)">Cookie、广告标识符及类似技术</b>
-      收集你的设备信息、浏览行为与近似地理位置，用于广告投放与效果衡量。
+      本开源版<b style="color: var(--txt)">不加载任何第三方广告脚本，也不设置追踪 Cookie</b>，
+      不收集你的设备信息、浏览行为或地理位置。
     </p>
     <ul style="color: var(--muted); font-size: 14px; line-height: 1.9; margin: 6px 0 0">
-      <li>第三方广告商的数据处理受其各自隐私政策约束（如
-        <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google 广告政策</a>）。</li>
-      <li>你可通过
-        <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google 广告设置</a>
-        或 <a href="https://optout.aboutads.info" target="_blank" rel="noopener">YourAdChoices</a> 退出个性化广告。</li>
-      <li>本站将在实际接入广告前，于本页更新具体广告合作伙伴与数据用途。</li>
+      <li>若后续版本引入第三方服务（如广告或统计），将在实际接入前于本页更新具体合作伙伴、数据用途与退出方式。</li>
+      <li>你可在浏览器设置中随时清除本站的本地存储与缓存数据。</li>
     </ul>
   </div>
 
   <div class="panel">
     <h3 style="margin-top: 0"><i class="bi bi-cookie"></i> {{ T('ui.privacy.h4') }}</h3>
     <p style="color: var(--muted)">
-      除第三方广告所需的 Cookie 外，本站可能使用浏览器本地存储（localStorage）仅保存你的界面偏好（如主题）。
+      本站不使用 Cookie 追踪；仅使用浏览器本地存储（localStorage）保存你的界面偏好（如主题、语言）与离线内核缓存。
       这些数据仅存于你的设备，不上传。
     </p>
   </div>
 
   <div class="panel">
-    <h3 style="margin-top: 0"><i class="bi bi-credit-card"></i> Pro 授权与支付</h3>
+    <h3 style="margin-top: 0"><i class="bi bi-bag-check"></i> 本开源版不涉及支付</h3>
     <p style="color: var(--muted)">
-      Pro 版为一次性买断的数字产品，支付由 <b style="color: var(--txt)">Creem</b> 作为 Merchant of Record（记录商户）处理，
-      包括税费代缴与发票。<b style="color: var(--txt)">我们不接受、也不存储你的支付卡信息</b>，相关交易信息由 Creem 按其隐私政策处理。
-    </p>
-    <p style="color: var(--muted)">
-      Pro 授权采用<b style="color: var(--txt)">纯本地校验</b>：你从 Creem 邮件或客户门户复制 License Key 后在应用内粘贴，
-      应用仅做本地格式判断并把授权状态写入你设备的浏览器存储。<b style="color: var(--txt)">License Key 不会自动发送到任何服务器，
-      不上传任何文件，也不收集设备信息或遥测数据。</b>
+      本仓库为开源版本，不包含任何支付、账号或授权校验逻辑，也不收集支付信息；
+      所有功能在本机直接使用。若你访问的是提供增值服务的正式站点，其支付与隐私条款以该站点页面为准。
     </p>
   </div>
 

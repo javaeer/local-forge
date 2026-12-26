@@ -208,6 +208,30 @@ export function parsePng(u8) {
   return { chunks }
 }
 
+/* ---------------- 格式嗅探 ---------------- */
+// 纯字节判定（不依赖 DOM）：jpeg / png / webp / avif / heic / gif
+export function sniffImageFormat(u8) {
+  if (!u8 || u8.length < 6) return null
+  if (u8[0] === 0xff && u8[1] === 0xd8) return 'jpeg'
+  if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) return 'png'
+  const ascii = (a, b) => {
+    let out = ''
+    for (let i = a; i < b && i < u8.length; i++) out += String.fromCharCode(u8[i])
+    return out
+  }
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp'
+  if (ascii(4, 8) === 'ftyp') {
+    const boxSize = ((u8[0] << 24) | (u8[1] << 16) | (u8[2] << 8) | u8[3]) >>> 0
+    const end = Math.min(u8.length, boxSize >= 12 ? boxSize : 32)
+    let brands = ''
+    for (let i = 8; i + 4 <= end; i += 4) brands += ascii(i, i + 4) + ' '
+    if (/avif|avis/.test(brands)) return 'avif'
+    if (/heic|heix|hevc|hevx|mif1|msf1/.test(brands)) return 'heic'
+  }
+  if (ascii(0, 4) === 'GIF8') return 'gif'
+  return null
+}
+
 /* ---------------- 统一入口 ---------------- */
 export async function readMetadata(file) {
   const buf = await file.arrayBuffer()
@@ -241,7 +265,24 @@ export async function readMetadata(file) {
       segments: chunks.map((c) => ({ name: c.type, length: c.length, isMeta: c.isMeta })),
     }
   }
-  throw new Error('暂不支持该格式（当前支持 JPEG / PNG）。可先用「图片工具」转换为 JPG 或 PNG 再处理。')
+  const kind = sniffImageFormat(u8)
+  if (kind === 'webp' || kind === 'avif') {
+    // WebP / AVIF 无法无损删元数据段：标记为需重编码清除（清理时会重新编码）
+    return {
+      kind,
+      size: file.size,
+      hasMeta: true,
+      hasExif: false,
+      gps: null,
+      tags: [],
+      reencode: true,
+      segments: [],
+    }
+  }
+  if (kind === 'heic') {
+    throw new Error('HEIC/HEIF 暂不支持：浏览器无法可靠重编码该格式，请先导出或转换为 JPG / PNG 再处理。')
+  }
+  throw new Error('暂不支持该格式（支持 JPEG / PNG 无损清理，WebP / AVIF 重编码清理）。可先用「图片工具」转换后再处理。')
 }
 
 export const LEVELS = [
@@ -254,6 +295,33 @@ export const LEVELS = [
 export async function stripMetadata(file) {
   const buf = await file.arrayBuffer()
   const u8 = new Uint8Array(buf)
+  const fmt = sniffImageFormat(u8)
+  if (fmt === 'webp' || fmt === 'avif') {
+    // 重编码通道：解码 → 重新编码，丢弃所有元数据容器
+    const { decodeToImageData, encodeBlob } = await import('./image.js')
+    const img = await decodeToImageData(file)
+    const want = fmt === 'webp' ? 'image/webp' : 'image/avif'
+    let blob
+    try {
+      blob = await encodeBlob(img, want, 0.92)
+    } catch {
+      // 浏览器不支持该编码目标（如部分 AVIF 编码）→ 回退 PNG 保存
+      blob = await encodeBlob(img, 'image/png')
+    }
+    const outKind = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/avif' ? 'avif' : blob.type === 'image/jpeg' ? 'jpeg' : 'png'
+    return {
+      blob,
+      removed: 0,
+      removedBytes: Math.max(0, file.size - blob.size),
+      kind: outKind,
+      reencoded: true,
+      fromSize: file.size,
+      toSize: blob.size,
+    }
+  }
+  if (fmt === 'heic') {
+    throw new Error('HEIC/HEIF 暂不支持：浏览器无法可靠重编码该格式，请先导出或转换为 JPG / PNG 再处理。')
+  }
   if (isJpeg(u8)) {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength)
     const out = [0xff, 0xd8]
@@ -305,7 +373,7 @@ export async function stripMetadata(file) {
     }
     return { blob: new Blob([new Uint8Array(out)], { type: 'image/png' }), removed, removedBytes, kind: 'png' }
   }
-  throw new Error('暂不支持该格式（当前支持 JPEG / PNG）。')
+  throw new Error('暂不支持该格式（支持 JPEG / PNG 无损清理，WebP / AVIF 重编码清理）。')
 }
 
 /* ---------------- 自检 ---------------- */

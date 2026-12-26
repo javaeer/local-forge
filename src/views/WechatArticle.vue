@@ -375,10 +375,10 @@ onMounted(() => {
 
 <template>
   <h1 class="page-title">{{ T('views.wechatArticle.title') }}</h1>
-  <p class="page-sub" v-html="T('views.wechatArticle.sub')"></p>
+  <p class="page-sub" v-safe-html="T('views.wechatArticle.sub')"></p>
 
   <HelpTip :title="T('views.wechatArticle.helpTitle')" icon="bi-wechat" open tone="tip">
-    <div v-html="T('views.wechatArticle.help')"></div>
+    <div v-safe-html="T('views.wechatArticle.help')"></div>
   </HelpTip>
 
   <div class="panel">

@@ -161,7 +161,7 @@ async function downloadAll() {
   <p class="page-sub">{{ T('views.zipExtract.sub') }}</p>
 
   <HelpTip :title="T('views.zipExtract.helpTitle')" icon="bi-steps" open>
-    <div v-html="T('views.zipExtract.help')"></div>
+    <div v-safe-html="T('views.zipExtract.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="true" accept=".zip,.z01,.z02,.z03,.z04,.z05" :single="T('views.zipExtract.dropSingle')" :hint="T('views.zipExtract.dropHint')" :formats="T('views.zipExtract.dropFormats')" @files="onFiles" />

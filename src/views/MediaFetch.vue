@@ -9,6 +9,8 @@ import {
   setBridgeUrl,
   parseUrls,
   fetchMediaBlob,
+  fetchHls,
+  isM3u8Url,
   mergeParts,
   ensureCore,
 } from '../lib/mediadl.js'
@@ -47,16 +49,17 @@ function onBridgeInput() {
 }
 
 async function fetchOne(url, viaBridge) {
-  const it = { url, name: url, blob: null, size: 0, progress: 0, status: 'working', error: null }
+  const it = { url, name: url, blob: null, size: 0, progress: 0, status: 'working', error: null, segments: 0 }
   items.value.push(it)
   try {
-    const { blob, size, filename } = await fetchMediaBlob(url, {
-      viaBridge,
-      onProgress: (p) => { it.progress = p },
-    })
-    it.blob = blob
-    it.size = size
-    it.name = filename
+    // .m3u8 走 HLS 清单解析：按序拉取分片并合并为单个 .ts
+    const res = isM3u8Url(url)
+      ? await fetchHls(url, { viaBridge, onProgress: (p) => { it.progress = p } })
+      : await fetchMediaBlob(url, { viaBridge, onProgress: (p) => { it.progress = p } })
+    it.blob = res.blob
+    it.size = res.size
+    it.name = res.filename
+    if (res.segments) it.segments = res.segments
     it.status = 'done'
     it.progress = 100
   } catch (e) {
@@ -141,7 +144,7 @@ function download(it) {
   <p class="page-sub">{{ T('ui.mediafetch.sub') }}</p>
 
   <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open tone="tip">
-    <div v-html="T('ui.mediafetch.help')"></div>
+    <div v-safe-html="T('ui.mediafetch.help')"></div>
   </HelpTip>
 
   <div class="panel">
@@ -153,7 +156,7 @@ function download(it) {
 
     <div class="field col">
       <label>{{ T('ui.mediafetch.linkLabel') }}</label>
-      <textarea v-model="input" rows="4" placeholder="https://example.com/video/part1.ts&#10;https://example.com/video/part2.ts" :disabled="busy"></textarea>
+      <textarea v-model="input" rows="4" placeholder="https://example.com/video/part1.ts&#10;https://example.com/video/index.m3u8" :disabled="busy"></textarea>
       <div class="hint">{{ T('ui.mediafetch.parsedCount', { n: urlCount }) }}</div>
     </div>
 
@@ -163,7 +166,7 @@ function download(it) {
     <div class="field col" v-if="useBridge">
       <label>{{ T('ui.mediafetch.bridgeAddr') }}</label>
       <input v-model="bridgeUrl" @input="onBridgeInput" :placeholder="T('ui.mediafetch.bridgePlaceholder')" :disabled="busy" />
-      <div class="hint" v-html="T('ui.mediafetch.bridgeHint')"></div>
+      <div class="hint" v-safe-html="T('ui.mediafetch.bridgeHint')"></div>
     </div>
 
     <div class="row wrap">
@@ -186,6 +189,7 @@ function download(it) {
       </span>
       <span class="item-title">{{ it.name }}</span>
       <span v-if="it.size" class="item-detail">{{ formatSize(it.size) }}</span>
+      <span v-if="it.segments" class="item-detail">{{ T('ui.mediafetch.hlsNote', { n: it.segments }) }}</span>
       <span v-if="it.status === 'working' && it.progress" class="item-detail">{{ it.progress }}%</span>
       <button v-if="it.status === 'done'" class="btn ghost" @click="download(it)"><i class="bi bi-download"></i> {{ T('ui.common.download') }}</button>
       <pre v-if="it.error" class="err-stack">{{ it.error }}</pre>

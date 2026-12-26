@@ -117,7 +117,6 @@ export const VIEW_MESSAGES = {
       about: {
         title: '关于 LocalForge',
         sub: '一座 100% 运行在你浏览器里的本地工坊。',
-        adTop: 'About 顶部广告位',
         diagTitle: '诊断与自检',
         whyTitle: '为什么叫「本地工坊」',
         whyBody: 'Forge 意为锻造。这里把你的文件、数据与知识都视作原料，用一道道工序在本地锤炼成可用成品——原料进、成品出，全程不出本机。首页的「知识矿藏」里，词典、诗词与中医经典也是可离线取用的原料；「离线内核」则是这座工坊的炉火，备好料，断网也能开工。',
@@ -138,7 +137,7 @@ export const VIEW_MESSAGES = {
       },
       repair: {
         title: '修复归档',
-        sub: '尽力读取损坏的 ZIP / 7Z / RAR / TAR 等归档，提取可恢复的条目并重新打包为 ZIP。纯前端尽力而为。',
+        sub: "尽力读取损坏的 ZIP / 7Z / RAR / TAR 等归档：ZIP 走文件头雕刻扫描（本地文件头 + CRC 校验），其他格式尽力提取，可恢复条目重新打包为 ZIP。纯前端尽力而为。",
         helpTitle: '它能修复到什么程度？',
         help: '<ol class="howto"><li>拖入损坏的归档，点「尝试修复」：会尽力扫描并读取出仍完好的条目。</li><li>可恢复的条目会列出，可单条或整体下载；同时打包成 <code>repaired.zip</code>。</li></ol><p style="margin:8px 0 0">说明：这只是一种「尽力恢复」，无法还原真正丢失的数据；严重损坏时可能读不出任何条目。</p>',
         dropSingle: '归档',
@@ -152,6 +151,8 @@ export const VIEW_MESSAGES = {
         msgOk: '成功读出 {n} 个条目，可下载恢复。',
         msgEmpty: '未能读出任何条目，归档可能严重损坏。',
         msgFail: '修复失败：{msg}',
+        msgCarved: "已通过 ZIP 文件头雕刻恢复 {n} 个文件（跳过 {s} 段无效数据）。",
+        msgCrcBad: "其中 {b} 个文件 CRC 校验未通过，内容可能仍不完整。"
       },
       passwordRecovery: {
         title: 'ZIP 密码恢复',
@@ -432,7 +433,6 @@ export const VIEW_MESSAGES = {
       about: {
         title: 'About LocalForge',
         sub: 'A local workshop that runs 100% inside your browser.',
-        adTop: 'About top ad slot',
         diagTitle: 'Diagnostics & self-test',
         whyTitle: 'Why "Local Workshop"',
         whyBody: 'Forge means to hammer out. Here, your files, data and knowledge are raw materials, shaped into usable work by local processes — materials in, finished work out, nothing ever leaves your device. The "Knowledge Vault" on the home page holds dictionaries, poetry and TCM classics you can search offline; "Offline Cores" are the workshop furnace — stock it once and keep working without a network.',
@@ -453,7 +453,7 @@ export const VIEW_MESSAGES = {
       },
       repair: {
         title: 'Repair archive',
-        sub: 'Best-effort reading of damaged ZIP / 7Z / RAR / TAR archives — extracts recoverable entries and repackages them as a ZIP. Pure front-end, best effort.',
+        sub: "Best-effort reading of damaged ZIP / 7Z / RAR / TAR archives: ZIP uses header carving (local headers + CRC check), other formats fall back to best-effort extraction; recovered entries are repacked as a ZIP. Pure front-end, best effort.",
         helpTitle: 'How much can it repair?',
         help: '<ol class="howto"><li>Drop a damaged archive and click "Try repair": it scans and reads out any still-intact entries.</li><li>Recoverable entries are listed and can be downloaded individually or all together; they are also packaged into <code>repaired.zip</code>.</li></ol><p style="margin:8px 0 0">Note: this is a "best-effort recovery" and cannot restore truly lost data; severely damaged archives may yield nothing.</p>',
         dropSingle: 'Archive',
@@ -467,6 +467,8 @@ export const VIEW_MESSAGES = {
         msgOk: 'Read {n} entries successfully; you can download them.',
         msgEmpty: 'No entries could be read; the archive may be severely damaged.',
         msgFail: 'Repair failed: {msg}',
+        msgCarved: "Recovered {n} files by ZIP header carving ({s} invalid segments skipped).",
+        msgCrcBad: "{b} of them failed the CRC check and may still be incomplete."
       },
       passwordRecovery: {
         title: 'ZIP password recovery',
@@ -723,7 +725,6 @@ export const VIEW_MESSAGES = {
       },
       about: {
         title: 'LocalForge について', sub: '100% ブラウザ内で動作するローカル工房。',
-        adTop: 'About 上部広告枠',
         diagTitle: '診断とセルフテスト',
         whyTitle: '「ローカル工房」の由来',
         whyBody: 'Forge は鍛造の意味です。ここではファイル・データ・知識をすべて素材として扱い、工程ごとにローカルで鍛え上げて使える成果にします。素材を入れて成品を出す、すべて端末内で完結。ホームの「知識の鉱脈」にはオフラインで調べられる辞書・詩文・中医古典があり、「オフラインコア」は工房の炉火です。いったん準備すれば、ネットワークなしでも作業を始められます。',
@@ -749,6 +750,8 @@ export const VIEW_MESSAGES = {
         msgOk: '{n} 件のエントリを読み取りました。ダウンロードして復元できます。',
         msgEmpty: 'エントリを 1 件も読み取れませんでした。アーカイブが深刻に破損している可能性があります。',
         msgFail: '修復失敗：{msg}',
+        msgCarved: "ZIP ヘッダーのカービングで {n} 個のファイルを復元しました（無効な {s} 区間をスキップ）。",
+        msgCrcBad: "うち {b} 件は CRC 検証に失敗し、内容が不完全な可能性があります。"
       },
       passwordRecovery: {
         title: 'ZIP パスワード復元', sub: 'ブラウザ内で暗号化 ZIP に対する辞書攻撃（AES）を実行します。ファイルが端末を出ることはなく、フロントエンドの計算能力には限界があるため、弱い/既知の候補に適しています。',
@@ -764,7 +767,7 @@ export const VIEW_MESSAGES = {
       },
       wechatArticle: {
         title: "WeChat 記事レイアウト",
-        sub: "Markdown を微信公衆号互換の<strong>純インラインスタイル HTML</strong>にコンパイルします。すべてブラウザ内で完結し、アップロード・通信・微信 API 呼び出しは一切ありません。「复制到公众号」を押して編集画面に貼り付けるだけ。公開操作は常にご自身で行います。",
+        sub: "破損した ZIP / 7Z / RAR / TAR などのアーカイブを可能な限り読み取ります：ZIP はローカルヘッダーのカービング（CRC 検証付き）、その他は可能な範囲で抽出し、復元できた項目を ZIP に再梱包します。",
         helpTitle: "なぜ使うか / 使い方",
         help: "<ol class=\"howto\"><li>左側に Markdown を書く（または <code>.md</code> を読み込む）。Frontmatter・刊頭モジュール・脚注・表・コードブロックに対応。</li><li>ローカル画像は下の「画像のローカル化」にドラッグ。Markdown ではファイル名で参照します（例 <code>![表紙](cover.png)</code>）。</li><li>右のプレビューと「規範チェック」を確認し、エラー 0 になったら「复制到公众号」で貼り付け、<strong>スマホでプレビュー</strong>してください。</li><li>数式や Mermaid は先にローカルツールで PNG 化して挿入してください。本プロジェクトは描画を偽装せず、CDN も読み込みません。</li></ol><p style=\"margin:8px 0 0\">プライバシー：内容と画像はブラウザのメモリ内だけで処理され、タブを閉じれば消えます。テレメトリも第三者リクエストもありません。</p>",
         themeLabel: "テーマ",
@@ -997,7 +1000,6 @@ export const VIEW_MESSAGES = {
       },
       about: {
         title: 'LocalForge 소개', sub: '100% 브라우저 안에서 실행되는 로컬 공방.',
-        adTop: 'About 상단 광고 영역',
         diagTitle: '진단 및 자가 점검',
         whyTitle: '왜 "로컬 공방"인가',
         whyBody: 'Forge는 단조를 뜻합니다. 여기서는 파일·데이터·지식을 모두 재료로 보고, 공정마다 로컬에서 단련해 쓸 수 있는 결과로 만듭니다. 재료를 넣고 결과물을 꺼내며, 모든 일은 기기 안에서 끝납니다. 홈의 "지식 광맥"에는 오프라인으로 검색할 수 있는 사전·시문·한의학 고전이 있고, "오프라인 코어"는 공방의 화로입니다. 한 번 준비하면 네트워크 없이도 작업할 수 있습니다.',
@@ -1023,6 +1025,8 @@ export const VIEW_MESSAGES = {
         msgOk: '{n}개 항목을 읽어 복구할 수 있습니다.',
         msgEmpty: '항목을 하나도 읽지 못했습니다. 아카이브가 심각하게 손상되었을 수 있습니다.',
         msgFail: '복구 실패: {msg}',
+        msgCarved: "ZIP 헤더 카빙으로 {n}개 파일을 복구했습니다(잘못된 구간 {s}개 건너뜀).",
+        msgCrcBad: "그중 {b}개는 CRC 검증에 실패해 내용이 불완전할 수 있습니다."
       },
       passwordRecovery: {
         title: 'ZIP 비밀번호 복구', sub: '브라우저 내에서 암호화된 ZIP에 대해 사전 공격(AES)을 수행합니다. 파일이 기기를 벗어나지 않으며, 프론트엔드 연산 능력에 한계가 있어 약하거나 알려진 후보에 적합합니다.',
@@ -1038,7 +1042,7 @@ export const VIEW_MESSAGES = {
       },
       wechatArticle: {
         title: "WeChat 기사 레이아웃",
-        sub: "Markdown 을 위챗 공중호와 호환되는<strong>순수 인라인 스타일 HTML</strong>로 컴파일합니다. 모든 과정이 브라우저에서 이루어지며 업로드, 네트워크 요청, 위챗 API 호출이 전혀 없습니다. 「공중호로 복사」를 누른 뒤 편집기에 붙여넣기만 하면 되고, 발행은 항상 직접 하게 됩니다.",
+        sub: "손상된 ZIP / 7Z / RAR / TAR 아카이브를 최대한 읽습니다. ZIP은 로컬 헤더 카빙(CRC 검증 포함), 기타 형식은 가능한 범위에서 추출하며, 복구된 항목을 ZIP으로 다시 묶습니다.",
         helpTitle: "왜 쓰는가 / 사용법",
         help: "<ol class=\"howto\"><li>왼쪽에 Markdown 을 작성하거나 <code>.md</code> 파일을 불러옵니다. Frontmatter, 간판 모듈, 각주, 표, 코드 블록을 지원합니다.</li><li>로컬 이미지는 아래 「이미지 로컬화」 영역으로 드래그하고, Markdown 에서는 파일명으로 참조합니다(예 <code>![표지](cover.png)</code>).</li><li>오른쪽 미리보기와 「규범 검사」를 확인해 오류가 0 이 되면 「공중호로 복사」로 붙여넣고 <strong>휴대폰으로 미리보기</strong> 하세요.</li><li>수식이나 Mermaid 는 먼저 로컬 도구로 PNG 캡처한 뒤 넣으세요. 이 프로젝트는 렌더링을 흉내 내지 않으며 CDN 도 불러오지 않습니다.</li></ol><p style=\"margin:8px 0 0\">개인정보: 모든 내용과 이미지는 브라우저 메모리에서만 처리되며 탭을 닫으면 사라집니다. 텔레메트리나 서드파티 요청도 없습니다.</p>",
         themeLabel: "테마",
@@ -1271,7 +1275,6 @@ export const VIEW_MESSAGES = {
       },
       about: {
         title: 'Acerca de LocalForge', sub: 'Un taller local que funciona 100% dentro de tu navegador.',
-        adTop: 'Anuncio superior de About',
         diagTitle: 'Diagnóstico y autoprueba',
         whyTitle: '¿Por qué "Taller local"',
         whyBody: 'Forge significa forjar. Aquí, tus archivos, datos y conocimientos son la materia prima, y cada proceso los forja localmente en piezas útiles. Entra la materia, sale la pieza terminada, y nada abandona tu dispositivo. La "Veta de conocimiento" de la portada reúne diccionarios, poesía y clásicos de TCM que se pueden consultar sin conexión; los "Núcleos sin conexión" son el horno del taller: prepáralos una vez y sigue trabajando sin red.',
@@ -1297,6 +1300,8 @@ export const VIEW_MESSAGES = {
         msgOk: 'Se leyeron {n} entradas correctamente; puedes descargarlas.',
         msgEmpty: 'No se pudo leer ninguna entrada; el archivo puede estar gravemente dañado.',
         msgFail: 'Reparación fallida: {msg}',
+        msgCarved: "Se recuperaron {n} archivos mediante tallado de encabezados ZIP ({s} segmentos inválidos omitidos).",
+        msgCrcBad: "{b} de ellos no superaron la verificación CRC y podrían estar incompletos."
       },
       passwordRecovery: {
         title: 'Recuperación de contraseña ZIP', sub: 'Ejecuta un ataque de diccionario (AES) sobre ZIP cifrados localmente en tu navegador. Los archivos no salen de tu dispositivo; el cómputo del front-end es limitado, así que conviene para contraseñas débiles/conocidas.',
@@ -1312,7 +1317,7 @@ export const VIEW_MESSAGES = {
       },
       wechatArticle: {
         title: "Artículo WeChat",
-        sub: "Compila Markdown a <strong>HTML con estilos en línea puros</strong> compatible con WeChat Official Accounts — todo en tu navegador, sin subidas, sin red y sin API de WeChat. Pulsa \"Copiar a WeChat\" y pega en el editor; la publicación siempre queda en tus manos.",
+        sub: "Lectura lo mejor posible de archivos dañados ZIP / 7Z / RAR / TAR: para ZIP se usa tallado de encabezados locales (con verificación CRC), otros formatos se extraen como sea posible; los elementos recuperados se reempaquetan en un ZIP.",
         helpTitle: "Por qué y cómo usarlo",
         help: "<ol class=\"howto\"><li>Escribe Markdown a la izquierda (o carga un <code>.md</code>). Compatible con frontmatter, módulos de cabecera, notas, tablas y bloques de código.</li><li>Arrastra imágenes locales al área \"Localizar imágenes\" y referéncialas por nombre, p. ej. <code>![portada](cover.png)</code>.</li><li>Revisa la vista previa y la \"Comprobación de normas\"; con 0 errores, pulsa \"Copiar a WeChat\", pega en el editor y <strong>previsualiza en el móvil</strong>.</li><li>Para fórmulas o Mermaid, captura primero un PNG con una herramienta local: este proyecto no finge renderizado ni carga CDN.</li></ol><p style=\"margin:8px 0 0\">Privacidad: todo el contenido y las imágenes se procesan solo en la memoria del navegador y desaparecen al cerrar la pestaña; sin telemetría ni peticiones de terceros.</p>",
         themeLabel: "Tema",

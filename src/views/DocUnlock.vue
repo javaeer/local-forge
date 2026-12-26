@@ -182,10 +182,10 @@ async function runDecrypt() {
 
 <template>
   <h1 class="page-title">{{ T('docUnlock.title') }}</h1>
-  <p class="page-sub" v-html="T('docUnlock.sub')"></p>
+  <p class="page-sub" v-safe-html="T('docUnlock.sub')"></p>
 
   <HelpTip :title="T('docUnlock.helpTitle')" icon="bi-shield-lock" open tone="warn">
-    <div v-html="T('docUnlock.help')"></div>
+    <div v-safe-html="T('docUnlock.help')"></div>
     <p style="margin:10px 0 0"><b>{{ T('docUnlock.disclaimer') }}</b></p>
   </HelpTip>
 

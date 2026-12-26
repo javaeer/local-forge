@@ -13,6 +13,13 @@ export const FLOWS = {
     { to: '/hash', labelKey: 'wf.toHash' },
     { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
+  // 批处理结果可继续走工作流（此前批处理是死胡同，只能下载/打包）
+  '/batch': [
+    { to: '/image-convert', labelKey: 'wf.toImage' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/hash', labelKey: 'wf.toHash' },
+    { to: '/ocr', labelKey: 'wf.toOcr' },
+  ],
   '/archive': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
     { to: '/pdf-tools', labelKey: 'wf.toPdf' },

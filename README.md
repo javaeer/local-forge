@@ -5,7 +5,7 @@
 <h1 align="center">LocalForge</h1>
 
 <p align="center">
-  <b>纯浏览器端的本地工坊</b> —— 文件、数据与知识皆是原料，56 道工序在本地锤炼成可用成果：<br/>
+  <b>纯浏览器端的本地工坊</b> —— 文件、数据与知识皆是原料，57 道工序在本地锤炼成可用成果：<br/>
   <b>压缩、解压、转码、PDF、图片、OCR、离线词典、诗词格律、中医经典……原料进、成品出，全程不出本机。</b>
 </p>
 
@@ -179,7 +179,7 @@ Netlify / Cloudflare Pages 直接连接仓库并选用 `pnpm build` + `dist` 同
 
 ## 隐私与安全
 
-- **关于 / 隐私协议页面**：站点提供独立的「关于」与「隐私协议」页面（页脚可达）。隐私协议已就第三方广告（Google AdSense 等）的数据收集、Cookie 与退出方式作出声明，为后续接入广告预留合规基础；实际接入广告前，页面不加载任何广告脚本、不收集数据。
+- **关于 / 隐私协议页面**：站点提供独立的「关于」与「隐私协议」页面（页脚可达）。「服务条款」与「隐私政策」均按开源版定位如实说明：不设账号体系、不加载任何第三方广告脚本、不设置追踪 Cookie，也不做遥测；若后续版本引入第三方服务，会在接入前更新声明。
 - **零上传**：所有处理在浏览器内通过 WebAssembly 完成，没有任何文件离开你的设备。
 - **公众号排版不联网**：Markdown 编译、多端渲染、模板应用、自定义主题导入导出、本地图片转 DataURL（含压缩/粘贴截图/SVG→PNG）、元数据校对、静态规范自检、离线发布包与批量 ZIP 全部在浏览器内完成；草稿与自定义主题只存本机 `localStorage`。不调用微信接口、不上传图片、不拉取 CDN。产物只写入剪贴板或下载为 HTML/ZIP，发布动作（粘贴到公众号后台）始终由你手动完成。
 - **App 图标生成不联网**：Logo 解码、缩放、裁剪/留白、背景合成、PNG 编码与 ZIP 打包全部在浏览器内存中完成，零上传、不用 AI、不调用 Apple / Google 接口。产物只下载为 PNG / ZIP；按平台规范做尺寸、体积与 alpha 通道自检，但不生成 Adaptive Icon 分层或 Xcode / Android 资源工程。
@@ -206,7 +206,7 @@ src/views/           Home / ZipCompress / ZipExtract / ArchiveTool /
                      MediaConvert / ImageConvert / AppIcon / PdfTools / DocConvert /
                      WechatArticle / WechatSearch / ShareFiles / PasswordRecovery / Repair /
                      About / Privacy
-src/components/      DropZone.vue 拖拽上传 / AdSlot.vue 广告位预留（接 AdSense 用）
+src/components/      DropZone.vue 拖拽上传 / OfflineCores.vue 离线内核面板 / CropBox.vue 裁剪框 / NextSteps.vue 工序衔接
 tests/unit/wechat.test.mjs          公众号排版内核单测 16 项（Node 原生 test，无需浏览器）
 tests/unit/wechat-extra.test.mjs    排版扩展层单测 25 项
 tests/unit/app-icon.test.mjs        App 图标内核单测 19 项（含无 alpha 通道 / ZIP 结构）
@@ -254,7 +254,6 @@ public/ffmpeg-st/    ffmpeg 单线程内核（跨源隔离不可用时的回退�
 - [x] ~~App 图标多尺寸生成（19 尺寸 / 无 alpha 通道 / 裁剪与背景 / ZIP / 5 语言 / 离线可用）~~
 - [ ] 7Z / ISO 创建（待可行的开源 WASM 编码方案）
 - [ ] 目录拖拽保留结构（webkitRelativePath）
-- [ ] 接入 Google AdSense 等第三方广告（`AdSlot` 组件已预留，待申请广告账号后填充 `data-ad-client` / `data-ad-slot`）
 - [ ] 更多媒体预设（GIF、HEVC、无损提取）
 - [ ] 多端封装：Web-first + Capacitor（App）/ Tauri（桌面），复用同一套 WASM 引擎
 

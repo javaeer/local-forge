@@ -132,15 +132,15 @@ async function runDup() {
 
 <template>
   <h1 class="page-title">{{ T('ui.hash.pageTitle') }}</h1>
-  <p class="page-sub" v-html="T('ui.hash.sub')"></p>
+  <p class="page-sub" v-safe-html="T('ui.hash.sub')"></p>
 
   <HelpTip :title="T('ui.hash.helpTitle')" icon="bi-info-circle" open>
     <ol class="howto">
-      <li v-html="T('ui.hash.help1')"></li>
-      <li v-html="T('ui.hash.help2')"></li>
-      <li v-html="T('ui.hash.help3')"></li>
+      <li v-safe-html="T('ui.hash.help1')"></li>
+      <li v-safe-html="T('ui.hash.help2')"></li>
+      <li v-safe-html="T('ui.hash.help3')"></li>
     </ol>
-    <p style="margin:8px 0 0" v-html="T('ui.hash.helpNote')"></p>
+    <p style="margin:8px 0 0" v-safe-html="T('ui.hash.helpNote')"></p>
   </HelpTip>
 
   <div class="tabs">
@@ -231,7 +231,7 @@ async function runDup() {
       </div>
     </div>
     <p v-else-if="dupResult" class="hint">{{ T('ui.hash.noDup', { n: dupResult.scanned }) }}</p>
-    <p class="hint" v-html="T('ui.hash.dupHint')"></p>
+    <p class="hint" v-safe-html="T('ui.hash.dupHint')"></p>
   </div>
 
   <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>

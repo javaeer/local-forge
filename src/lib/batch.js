@@ -16,6 +16,14 @@ import { createZip } from './archive.js'
 import { stripMetadata } from './exif.js'
 
 const IMG_RE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i
+const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
+// 输出格式选项（单一来源：图片工具与批处理共用，避免各自硬编码）
+export const OUT_MIMES = [
+  { id: 'image/jpeg', label: 'JPG', ext: 'jpg' },
+  { id: 'image/png', label: 'PNG', ext: 'png' },
+  { id: 'image/webp', label: 'WEBP', ext: 'webp' },
+  { id: 'image/avif', label: 'AVIF', ext: 'avif' },
+]
 
 /* ---------------- 操作注册表 ---------------- */
 // run(file, params, ctx) → { name, blob }（blob 为处理结果）
@@ -28,7 +36,7 @@ export const OPS = {
     defaults: { outMime: 'image/jpeg', quality: 0.8, losslessPng: false },
     async run(file, p, ctx) {
       const blob = await compressImage(file, p)
-      const ext = p.outMime === 'image/png' ? 'png' : p.outMime === 'image/webp' ? 'webp' : 'jpg'
+      const ext = EXT_OF[p.outMime] || 'jpg'
       return { name: file.name.replace(/\.[^.]+$/, '') + '-min.' + ext, blob }
     },
   },
@@ -40,7 +48,7 @@ export const OPS = {
     defaults: { outMime: 'image/webp', quality: 0.9 },
     async run(file, p) {
       const blob = await compressImage(file, p)
-      const ext = p.outMime === 'image/png' ? 'png' : p.outMime === 'image/jpeg' ? 'jpg' : 'webp'
+      const ext = EXT_OF[p.outMime] || 'webp'
       return { name: file.name.replace(/\.[^.]+$/, '') + '.' + ext, blob }
     },
   },
@@ -66,7 +74,7 @@ export const OPS = {
     defaults: { maxEdge: 1600, outMime: 'image/jpeg', quality: 0.85 },
     async run(file, p) {
       const blob = await resizeImage(file, p)
-      const ext = p.outMime === 'image/png' ? 'png' : p.outMime === 'image/webp' ? 'webp' : 'jpg'
+      const ext = EXT_OF[p.outMime] || 'jpg'
       return { name: file.name.replace(/\.[^.]+$/, '') + `-${p.maxEdge}.${ext}`, blob }
     },
   },
@@ -78,7 +86,7 @@ export const OPS = {
     defaults: { text: 'LocalForge', position: 'bottom-right', opacity: 0.35, outMime: 'image/png' },
     async run(file, p) {
       const blob = await watermarkImage(file, p)
-      const ext = p.outMime === 'image/jpeg' ? 'jpg' : p.outMime === 'image/webp' ? 'webp' : 'png'
+      const ext = EXT_OF[p.outMime] || 'png'
       return { name: file.name.replace(/\.[^.]+$/, '') + '-wm.' + ext, blob }
     },
   },
@@ -135,11 +143,14 @@ export const OPS = {
     defaults: { scale: 2, format: 'image/png' },
     async run(file, p, ctx) {
       const { pdfToImages } = await import('./pdfpro.js')
-      const pages = await pdfToImages(file, p)
-      // 队列约定：一次 run 只产出一个结果。多页 PDF 这里只放第一页，
-      // 完整多页导出由"打包为 ZIP"入口处理（见 runBatchZip）。
-      const first = pages[0]
-      return { name: file.name.replace(/\.pdf$/i, '') + '-p1.png', blob: first.blob }
+      // pdfToImages 返回 { parts, pages }（不是数组）；旧实现 pages[0] 恒 undefined 会直接抛错。
+      const { parts } = await pdfToImages(file, { scale: p.scale, format: p.format })
+      const base = file.name.replace(/\.pdf$/i, '')
+      if (parts.length === 1) return { name: base + '-p1.' + (p.format === 'image/jpeg' ? 'jpg' : 'png'), blob: parts[0].blob }
+      // 多页：打包为 ZIP 一次产出，避免队列里只保留第一页造成误解
+      const zipFiles = parts.map((pg) => new File([pg.blob], `${base}-${pg.name}`, { type: pg.blob.type || 'image/png' }))
+      const blob = await createZip(zipFiles, { level: 4 })
+      return { name: base + '-pages.zip', blob }
     },
   },
   'zip-pack': {

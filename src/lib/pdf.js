@@ -46,6 +46,64 @@ export async function splitPdf(file, { onprogress } = {}) {
   return parts
 }
 
+// 页码范围解析："1-3,5,8-10" → [1,2,3,5,8,9,10]；从 1 开始、闭区间、去重排序、越界报错
+export function parsePageRange(input, total) {
+  // 归一化「4 - 6」「4~6」这类带空格的连字符写法
+  const s = String(input || '').trim().replace(/\s*[-–—~]\s*/g, '-')
+  if (!s) throw new Error('页码范围为空')
+  const pages = new Set()
+  for (const part of s.split(/[,，、;；\s]+/).filter(Boolean)) {
+    const m = /^(\d+)(?:\s*[-–—~]\s*(\d+))?$/.exec(part)
+    if (!m) throw new Error('页码范围格式无效：' + part)
+    const a = parseInt(m[1], 10)
+    const b = m[2] ? parseInt(m[2], 10) : a
+    if (a < 1 || b < a) throw new Error('页码范围无效：' + part)
+    if (Number.isInteger(total) && total > 0 && b > total) throw new Error(`页码超出总页数 ${total}：${part}`)
+    // 单段过大时限制数量，避免误输入 1-999999 内存爆炸
+    if (b - a > 2000) throw new Error('单段范围过大：' + part)
+    for (let i = a; i <= b; i++) pages.add(i)
+  }
+  if (!pages.size) throw new Error('页码范围为空')
+  return [...pages].sort((x, y) => x - y)
+}
+
+function rangeSlug(nums) {
+  const parts = []
+  let start = nums[0]
+  let prev = nums[0]
+  for (let i = 1; i <= nums.length; i++) {
+    const cur = nums[i]
+    if (cur !== prev + 1) {
+      parts.push(start === prev ? String(start) : `${start}-${prev}`)
+      start = cur
+    }
+    prev = cur
+  }
+  return parts.join('_')
+}
+
+// 按页码范围提取：复制选中页重建 PDF
+export async function extractPdfPages(file, rangeInput, { onprogress } = {}) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true })
+  const total = src.getPageCount()
+  const nums = parsePageRange(rangeInput, total)
+  const out = await PDFDocument.create()
+  const copied = await out.copyPages(src, nums.map((n) => n - 1))
+  copied.forEach((p) => out.addPage(p))
+  if (onprogress) onprogress(60)
+  const saved = await out.save({ useObjectStreams: true, objectsPerTick: 200 })
+  if (onprogress) onprogress(100)
+  const base = file.name.replace(/\.pdf$/i, '') || 'doc'
+  return {
+    blob: new Blob([saved], { type: 'application/pdf' }),
+    name: `${base}-p${rangeSlug(nums)}.pdf`,
+    pages: nums,
+    total,
+    size: saved.length,
+  }
+}
+
 // 浏览器内自检（供回显层调用）：覆盖合并/拆分/压缩/pdf.js 预览加载。
 // 返回统一结构 { module, items:[{id,title,ok,detail?,error?}] } —— 任何子测试失败都原样记录错误。
 export async function selfTest() {

@@ -7,6 +7,7 @@ import { setRunner, installDispatcher } from './lib/task-dispatcher.js'
 import { run as taskRun } from './lib/task-runner.js'
 import { removeSeoShell } from './lib/seo.js'
 import { pushToast } from './lib/toast.js'
+import { safeHtmlDirective } from './lib/safehtml.js'
 import { t } from './lib/i18n.js'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 import './styles/main.css'
@@ -23,6 +24,8 @@ setRunner(taskRun)
 installDispatcher()
 
 const app = createApp(App)
+// 富文本安全渲染：所有 v-html 统一替换为 v-safe-html（白名单净化）
+app.directive('safe-html', safeHtmlDirective)
 // 全局错误边界：任一视图或重型内核初始化崩溃时，不白屏、给出可理解的降级提示与刷新重试入口
 app.config.errorHandler = (err, _instance, info) => {
   console.error('[LocalForge] unhandled view error:', err, info)

@@ -4,7 +4,7 @@
 import { ref, computed } from 'vue'
 import HelpTip from '../components/HelpTip.vue'
 import PhaseProgress from '../components/PhaseProgress.vue'
-import { parseMarkdown, markdownToPdf, markdownToHtml, hasWideChars } from '../lib/docconvert.js'
+import { parseMarkdown, markdownToPdf, markdownToHtml, htmlToMarkdown, hasWideChars } from '../lib/docconvert.js'
 import { createProgress } from '../lib/progress.js'
 import { downloadBlob } from '../utils.js'
 import { pushToast } from '../lib/toast.js'
@@ -33,6 +33,7 @@ forge.convert('markdown', 'pdf')
 `
 
 const md = ref(SAMPLE)
+const htmlSrc = ref('')
 const pageSize = ref('a4')
 const busy = ref(false)
 const previewHtml = ref('')
@@ -84,6 +85,30 @@ function toHtml() {
 function preview() {
   previewHtml.value = markdownToHtml(md.value, { title: T('ui.doc.previewTitle') })
 }
+
+// HTML → Markdown：零依赖解析，结果可直接下载为 document.md，也能粘回上方继续导出 PDF
+function onHtmlFile(list) {
+  const f = list[0]
+  if (!f) return
+  const r = new FileReader()
+  r.onload = () => { htmlSrc.value = String(r.result || '') }
+  r.readAsText(f)
+}
+function toMarkdown() {
+  if (busy.value) return
+  const src = htmlSrc.value.trim()
+  if (!src) {
+    pushToast('err', T('ui.doc.toastMdFail'))
+    return
+  }
+  try {
+    const out = htmlToMarkdown(src)
+    downloadBlob(new Blob([out], { type: 'text/markdown;charset=utf-8' }), 'document.md')
+    pushToast('ok', T('ui.doc.toastMdOk'))
+  } catch (e) {
+    pushToast('err', T('ui.doc.toastMdFail') + ' ' + (e.message || e))
+  }
+}
 </script>
 
 <template>
@@ -92,7 +117,7 @@ function preview() {
 
   <HelpTip :title="T('ui.doc.stepTitle')" icon="bi-file-earmark-arrow-down" open tone="tip">
     <ol class="howto">
-      <li v-html="T('ui.doc.step1')"></li>
+      <li v-safe-html="T('ui.doc.step1')"></li>
       <li>{{ T('ui.doc.step2') }}</li>
       <li>{{ T('ui.doc.step3') }}</li>
     </ol>
@@ -128,6 +153,17 @@ function preview() {
     <PhaseProgress v-if="busy" :progress="phase" />
 
     <iframe v-if="previewHtml" class="preview" :srcdoc="previewHtml" sandbox=""></iframe>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h3 class="sec-title"><i class="bi bi-filetype-html"></i> {{ T('ui.doc.htmlTitle') }}</h3>
+    <label class="lbl">{{ T('ui.doc.htmlContent') }}</label>
+    <textarea v-model="htmlSrc" class="md-input" spellcheck="false" :placeholder="T('ui.doc.htmlPh')" data-testid="doc-html-src"></textarea>
+    <input type="file" accept=".html,.htm" class="sr-only" ref="htmlInput" @change="onHtmlFile($event.target.files)" />
+    <div class="row wrap">
+      <button class="btn" data-testid="doc-html-to-md" @click="toMarkdown"><i class="bi bi-markdown"></i> {{ T('ui.doc.btnMd') }}</button>
+      <button class="btn ghost" @click="$refs.htmlInput.click()"><i class="bi bi-upload"></i> {{ T('ui.doc.btnLoadHtml') }}</button>
+    </div>
   </div>
 </template>
 

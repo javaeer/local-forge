@@ -174,7 +174,7 @@ for (const line of registrySrc.split('\n')) {
   registryRows.push(row)
 }
 // offline.js 的 CORE_GROUPS_META id（资源合法性校验基准）
-const coreGroupIds = [...(read('src/lib/offline.js').match(/\{\s*id:\s*'([^']+)',\s*label:/g) || [])]
+const coreGroupIds = [...(read('src/lib/offline.js').match(/\{\s*id:\s*'([^']+)',\s*labelKey:/g) || [])]
   .map((m) => (m.match(/id:\s*'([^']+)'/) || [])[1])
 // 二级分组标题 key：task.child.<id>.title；词条里以 '<id>': { title: ... } 嵌套，取 id 段匹配。
 const childTitleKeys = childGroups.map((c) => c.id)

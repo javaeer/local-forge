@@ -175,15 +175,15 @@ function openUrl(u) { window.open(u, '_blank', 'noopener') }
 
 <template>
   <h1 class="page-title">{{ T('views.wechatSearch.title') }}</h1>
-  <p class="page-sub" v-html="T('views.wechatSearch.sub')"></p>
+  <p class="page-sub" v-safe-html="T('views.wechatSearch.sub')"></p>
 
   <HelpTip :title="T('views.wechatSearch.helpTitle')" icon="bi-info-circle" open>
     <ol class="howto">
-      <li v-html="T('views.wechatSearch.help1')"></li>
-      <li v-html="T('views.wechatSearch.help2')"></li>
-      <li v-html="T('views.wechatSearch.help3')"></li>
+      <li v-safe-html="T('views.wechatSearch.help1')"></li>
+      <li v-safe-html="T('views.wechatSearch.help2')"></li>
+      <li v-safe-html="T('views.wechatSearch.help3')"></li>
     </ol>
-    <p style="margin:8px 0 0" v-html="T('views.wechatSearch.helpNote')"></p>
+    <p style="margin:8px 0 0" v-safe-html="T('views.wechatSearch.helpNote')"></p>
   </HelpTip>
 
   <div class="panel">

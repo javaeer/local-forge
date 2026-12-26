@@ -1,4 +1,7 @@
 <script setup>
+// 图片工坊：把既有图片内核（image.js / crop.js / exif.js）全部集成到单一入口。
+// 旧版只暴露「转换 / 压缩 / 查看」，改尺寸 / 水印 / 裁剪 / 去 EXIF 只能在批处理里用，
+// 属于「引擎已拥有、入口没整合」。本页现在覆盖六种单文件工序，并可一键投递任务中心。
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { T } from '../lib/i18n.dev.js'
@@ -7,20 +10,24 @@ import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
 import NextSteps from '../components/NextSteps.vue'
-import { compressImage } from '../lib/image.js'
+import CropBox from '../components/CropBox.vue'
+import { compressImage, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from '../lib/image.js'
+import { planCrop, cropImageData, ratioSlug } from '../lib/crop.js'
+import { stripMetadata } from '../lib/exif.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
-const mode = ref(route.query.mode || 'convert') // convert | compress | view
+const mode = ref(route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif
 const OUTS = [
   { id: 'image/png', label: 'PNG', ext: 'png' },
   { id: 'image/jpeg', label: 'JPG', ext: 'jpg' },
   { id: 'image/webp', label: 'WEBP', ext: 'webp' },
   { id: 'image/avif', label: 'AVIF', ext: 'avif' },
 ]
+const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
 const file = ref(null)
 const outMime = ref('image/png')
 const quality = ref(0.8)
@@ -30,14 +37,29 @@ const message = ref(null)
 const result = ref(null)
 const resultUrl = ref(null)
 const previewUrl = ref(null)
+
+// 改尺寸
+const maxEdge = ref(1600)
+// 水印
+const wmText = ref('LocalForge')
+const wmPos = ref('bottom-right')
+const wmOpacity = ref(0.35)
+// 裁剪（单图交互，归一化 rect）
+const cropRatio = ref('1:1')
+const cropLoc = ref('smart')
+const cropSrc = ref(null)
+const cropRect = ref(null)
+const cropDirty = ref(false)
+const cropIssues = ref([])
+
 const savingPct = computed(() => {
   if (!result.value || !file.value) return null
   const r = 1 - result.value.blob.size / file.value.size
   return Math.round(r * 100)
 })
+const showOutFormat = computed(() => ['convert', 'compress', 'resize', 'watermark', 'crop'].includes(mode.value))
 
 onMounted(() => {
-  // 可恢复任务：恢复上次的非敏感选项（输出格式/质量/无损 PNG）。
   const snap = getResume('/image-convert')
   if (snap && snap.settings) {
     const s = snap.settings
@@ -49,7 +71,6 @@ onMounted(() => {
     quality.value = 0.6
     outMime.value = 'image/png'
   }
-  // 跨工具工作流：若从上一步传来文件，自动载入
   const pending = consumePending()
   if (pending && pending.files.length) {
     onFiles([pending.files[0]])
@@ -63,29 +84,100 @@ watch([outMime, quality, losslessPng], () => {
     settings: { outMime: outMime.value, quality: quality.value, losslessPng: losslessPng.value },
   })
 })
+watch(mode, (m) => {
+  if (m === 'resize' && outMime.value === 'image/png') outMime.value = 'image/jpeg'
+  if (m === 'crop' && file.value && !cropSrc.value) prepareCrop()
+})
 
 function onFiles(list) {
   file.value = list[0] || null
   result.value = null
   message.value = null
+  cropSrc.value = null
+  cropRect.value = null
+  cropDirty.value = false
   if (resultUrl.value) { URL.revokeObjectURL(resultUrl.value); resultUrl.value = null }
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = file.value ? URL.createObjectURL(file.value) : null
+  if (mode.value === 'crop' && file.value) prepareCrop()
 }
+
+// 裁剪：按当前比例/定位生成默认框（智能显著性 / 九宫格锚点），归一化后交给 CropBox
+async function prepareCrop() {
+  if (!file.value) return
+  try {
+    const imageData = cropSrc.value || await decodeToImageData(file.value)
+    cropSrc.value = imageData
+    const plan = planCrop(imageData, { ratio: cropRatio.value, location: cropLoc.value, anchor: 'center', safeArea: 0.08 })
+    cropRect.value = {
+      x: plan.rect.x / imageData.width, y: plan.rect.y / imageData.height,
+      w: plan.rect.w / imageData.width, h: plan.rect.h / imageData.height,
+    }
+    cropIssues.value = plan.issues || []
+    cropDirty.value = false
+  } catch (e) {
+    message.value = { type: 'err', text: T('ui.imageconvert.failed', { msg: e.message || e }) }
+  }
+}
+function onCropRect(r) {
+  cropRect.value = r
+  cropDirty.value = true
+}
+
 async function run() {
   if (!file.value) return
   busy.value = true
   message.value = { type: 'info', text: T('ui.imageconvert.processing') }
   try {
-    const blob = await compressImage(file.value, {
-      outMime: outMime.value,
-      quality: quality.value,
-      losslessPng: losslessPng.value,
-    })
-    const ext = OUTS.find((o) => o.id === outMime.value).ext
+    const base = basename(file.value.name) || 'image'
+    let blob
+    let ext = EXT_OF[outMime.value] || 'png'
+    let baseOut = base
+    if (mode.value === 'resize') {
+      blob = await resizeImage(file.value, {
+        maxEdge: Number(maxEdge.value) || 1600,
+        outMime: outMime.value,
+        quality: quality.value,
+      })
+    } else if (mode.value === 'watermark') {
+      blob = await watermarkImage(file.value, {
+        text: wmText.value || 'LocalForge',
+        position: wmPos.value,
+        opacity: Number(wmOpacity.value),
+        outMime: outMime.value,
+        quality: quality.value,
+      })
+      baseOut += '-wm'
+    } else if (mode.value === 'crop') {
+      const src = cropSrc.value || await decodeToImageData(file.value)
+      let rect = null
+      if (cropDirty.value && cropRect.value) {
+        const r = cropRect.value
+        rect = {
+          x: Math.round(r.x * src.width), y: Math.round(r.y * src.height),
+          w: Math.round(r.w * src.width), h: Math.round(r.h * src.height),
+        }
+      }
+      const plan = planCrop(src, { ratio: cropRatio.value, location: cropLoc.value, anchor: 'center', rect, safeArea: 0.08 })
+      cropIssues.value = plan.issues || []
+      const out = cropImageData(src, plan.rect, plan.target)
+      blob = await encodeBlob(out, outMime.value, quality.value)
+      baseOut += '-crop-' + ratioSlug(cropRatio.value)
+    } else if (mode.value === 'exif') {
+      const res = await stripMetadata(file.value)
+      blob = res.blob
+      ext = res.kind === 'png' ? 'png' : 'jpg'
+      baseOut += '-clean'
+    } else {
+      blob = await compressImage(file.value, {
+        outMime: outMime.value,
+        quality: quality.value,
+        losslessPng: losslessPng.value,
+      })
+    }
     if (resultUrl.value) URL.revokeObjectURL(resultUrl.value)
     resultUrl.value = URL.createObjectURL(blob)
-    result.value = { blob, name: (basename(file.value.name) || 'image') + '.' + ext }
+    result.value = { blob, name: baseOut + '.' + ext }
     const pct = Math.round((1 - blob.size / file.value.size) * 100)
     message.value = {
       type: 'ok',
@@ -100,13 +192,29 @@ async function run() {
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
 }
-// 后台队列：把当前文件与参数投递到全局任务中心（view 模式不处理，调用处已排除）。
+
+// 后台队列：与批处理共用同一 OPS 参数口径（task-runner 直接消费），view 模式不处理。
+function queueSpec() {
+  const base = { outMime: outMime.value, quality: quality.value }
+  if (mode.value === 'resize') return { tool: 'image-resize', engine: 'image', params: { maxEdge: Number(maxEdge.value) || 1600, ...base } }
+  if (mode.value === 'watermark') return { tool: 'image-watermark', engine: 'image', params: { text: wmText.value || 'LocalForge', position: wmPos.value, opacity: Number(wmOpacity.value), ...base } }
+  if (mode.value === 'crop') {
+    const params = {
+      ratio: cropRatio.value, location: cropDirty.value ? 'manual' : cropLoc.value,
+      anchor: 'center', safeArea: 0.08, ...base, rects: {},
+    }
+    if (cropDirty.value && cropRect.value) params.rects[file.value.name] = cropRect.value
+    return { tool: 'image-crop', engine: 'image', params }
+  }
+  if (mode.value === 'exif') return { tool: 'exif-clean', engine: 'exif', params: {} }
+  return { tool: 'image-convert', engine: 'image', params: { ...base, losslessPng: losslessPng.value } }
+}
 function enqueueTask() {
-  if (!file.value) return
+  if (!file.value || mode.value === 'view') return
+  const spec = queueSpec()
   enqueue({
-    tool: 'image-convert', engine: 'image', label: T('ui.imageconvert.title'),
-    files: [file.value],
-    params: { outMime: outMime.value, quality: quality.value, losslessPng: losslessPng.value },
+    tool: spec.tool, engine: spec.engine, label: T('ui.imageconvert.title'),
+    files: [file.value], params: spec.params,
   })
   pushToast('info', T('taskCenter.queuedToast'))
 }
@@ -117,7 +225,7 @@ function enqueueTask() {
   <p class="page-sub">{{ T('ui.imageconvert.sub') }}</p>
 
   <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open>
-    <div v-html="T('ui.imageconvert.help')"></div>
+    <div v-safe-html="T('ui.imageconvert.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="false" accept="image/*" :single="T('ui.imageconvert.dropSingle')" :hint="T('ui.imageconvert.dropHint')" formats="PNG / JPG / WEBP / AVIF" @files="onFiles" />
@@ -133,9 +241,16 @@ function enqueueTask() {
       <div class="row wrap">
         <div class="field">
           <label>{{ T('ui.imageconvert.modeLabel') }}</label>
-          <select v-model="mode"><option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option><option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option></select>
+          <select v-model="mode">
+            <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
+            <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
+            <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
+            <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
+            <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
+            <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
+          </select>
         </div>
-        <div class="field" v-if="mode === 'convert' || mode === 'compress'">
+        <div class="field" v-if="showOutFormat">
           <label>{{ T('ui.imageconvert.outFormat') }}</label>
           <select v-model="outMime"><option v-for="o in OUTS" :key="o.id" :value="o.id">{{ o.label }}</option></select>
         </div>
@@ -143,15 +258,61 @@ function enqueueTask() {
           <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
           <input type="range" min="0.1" max="1" step="0.05" v-model="quality" style="width:160px" />
         </div>
-        <div class="field" v-if="outMime === 'image/png' && mode !== 'view'">
-          <label class="chk"><input type="checkbox" v-model="losslessPng" /> {{ T('ui.imageconvert.lossless') }}</label>
+        <div class="field" v-if="mode === 'resize'">
+          <label>{{ T('ui.imageconvert.maxEdge') }}</label>
+          <input type="number" min="64" max="8000" step="16" v-model.number="maxEdge" style="width:110px" />
+        </div>
+        <div class="field" v-if="mode === 'watermark'">
+          <label>{{ T('ui.imageconvert.wmText') }}</label>
+          <input type="text" v-model="wmText" style="width:150px" />
+        </div>
+        <div class="field" v-if="mode === 'watermark'">
+          <label>{{ T('ui.imageconvert.wmPos') }}</label>
+          <select v-model="wmPos">
+            <option value="bottom-right">{{ T('ui.batch.posBottomRight') }}</option>
+            <option value="bottom-left">{{ T('ui.batch.posBottomLeft') }}</option>
+            <option value="top-right">{{ T('ui.batch.posTopRight') }}</option>
+            <option value="center">{{ T('ui.batch.posCenter') }}</option>
+            <option value="tile">{{ T('ui.batch.posTile') }}</option>
+          </select>
+        </div>
+        <div class="field" v-if="mode === 'watermark'">
+          <label>{{ T('ui.imageconvert.wmOpacity', { p: Math.round(wmOpacity * 100) }) }}</label>
+          <input type="range" min="0.05" max="0.8" step="0.05" v-model.number="wmOpacity" style="width:130px" />
+        </div>
+        <div class="field" v-if="mode === 'crop'">
+          <label>{{ T('ui.batch.cropRatioLabel') }}</label>
+          <select v-model="cropRatio" @change="prepareCrop">
+            <option value="1:1">1:1</option>
+            <option value="4:3">4:3</option>
+            <option value="16:9">16:9</option>
+            <option value="9:16">9:16</option>
+            <option value="3:2">3:2</option>
+            <option value="2:3">2:3</option>
+          </select>
+        </div>
+        <div class="field" v-if="mode === 'crop'">
+          <label>{{ T('ui.batch.cropLocation') }}</label>
+          <select v-model="cropLoc" @change="prepareCrop">
+            <option value="smart">{{ T('ui.batch.cropSmart') }}</option>
+            <option value="anchor">{{ T('ui.batch.cropAnchor') }}</option>
+          </select>
         </div>
         <button class="btn" :disabled="busy" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
         <button v-if="mode !== 'view'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
       </div>
-      <p v-if="outMime === 'image/png' && !losslessPng && mode !== 'view'" class="hint">
+      <div v-if="mode === 'crop' && cropSrc && cropRect" class="crop-single">
+        <CropBox :imageData="cropSrc" :rect="cropRect" :ratio="cropRatio" :displayW="320" @update:rect="onCropRect" />
+        <p class="hint">{{ T('ui.imageconvert.cropHint') }}</p>
+        <p v-if="cropIssues.length" class="msg warn">{{ T('ui.batch.cropOutOfBounds') }}</p>
+      </div>
+      <p v-if="mode === 'exif'" class="hint">{{ T('ui.imageconvert.exifHint') }}</p>
+      <p v-if="mode === 'convert' && outMime === 'image/png' && !losslessPng" class="hint">
         {{ T('ui.imageconvert.losslessHint') }}
       </p>
+      <div class="field" v-if="mode === 'convert' && outMime === 'image/png'">
+        <label class="chk"><input type="checkbox" v-model="losslessPng" /> {{ T('ui.imageconvert.lossless') }}</label>
+      </div>
       <div v-if="result" class="img-preview"><img :src="resultUrl" :alt="result.name" /></div>
     </template>
     <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
@@ -159,3 +320,9 @@ function enqueueTask() {
     <NextSteps v-if="result" from="/image-convert" :files="[result]" />
   </div>
 </template>
+
+<style scoped>
+.crop-single { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); display: inline-block; }
+.crop-single .hint { margin: 8px 0 0; }
+.msg.warn { margin-top: 8px; }
+</style>

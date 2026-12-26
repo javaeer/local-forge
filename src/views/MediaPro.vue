@@ -81,14 +81,14 @@ async function doRun(fn) {
 
 <template>
   <h1 class="page-title">{{ T('ui.mediapro.pageTitle') }}</h1>
-  <p class="page-sub" v-html="T('ui.mediapro.sub')"></p>
+  <p class="page-sub" v-safe-html="T('ui.mediapro.sub')"></p>
 
   <HelpTip :title="T('ui.mediapro.helpTitle')" icon="bi-info-circle" open>
     <ol class="howto">
-      <li v-html="T('ui.mediapro.helpGif')"></li>
-      <li v-html="T('ui.mediapro.helpAudio')"></li>
-      <li v-html="T('ui.mediapro.helpFrames')"></li>
-      <li v-html="T('ui.mediapro.helpClip')"></li>
+      <li v-safe-html="T('ui.mediapro.helpGif')"></li>
+      <li v-safe-html="T('ui.mediapro.helpAudio')"></li>
+      <li v-safe-html="T('ui.mediapro.helpFrames')"></li>
+      <li v-safe-html="T('ui.mediapro.helpClip')"></li>
     </ol>
     <p style="margin:8px 0 0">{{ T('ui.mediapro.helpNote') }}</p>
   </HelpTip>

@@ -106,6 +106,91 @@ function deriveName(url, res) {
   return 'media'
 }
 
+// ---------- m3u8 / HLS 清单解析与分片合并 ----------
+export function isM3u8Url(url) {
+  const s = String(url || '').trim()
+  if (!s) return false
+  try {
+    return /\.m3u8$/i.test(new URL(s, 'https://x.invalid/').pathname)
+  } catch {
+    return /\.m3u8(\?|#|$)/i.test(s)
+  }
+}
+
+// 解析 m3u8 文本：master（多码率）返回 variants；media 返回分片列表。
+// 相对路径按 baseUrl 解析为绝对地址；识别 AES-128 等加密标记（暂不解密）。
+export function parseM3u8(text, baseUrl = 'https://x.invalid/') {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (!lines.length || !lines[0].startsWith('#EXTM3U')) throw new Error('不是有效的 m3u8 清单（缺少 #EXTM3U）')
+  const resolve = (u) => {
+    try {
+      return new URL(u, baseUrl).href
+    } catch {
+      return u
+    }
+  }
+  const variants = []
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].startsWith('#EXT-X-STREAM-INF:')) continue
+    const attrs = lines[i].slice('#EXT-X-STREAM-INF:'.length)
+    const next = lines.slice(i + 1).find((l) => !l.startsWith('#'))
+    if (!next) continue
+    const bw = /BANDWIDTH=(\d+)/i.exec(attrs)
+    const res = /RESOLUTION=(\d+x\d+)/i.exec(attrs)
+    variants.push({ url: resolve(next), bandwidth: bw ? Number(bw[1]) : 0, resolution: res ? res[1] : '' })
+  }
+  if (variants.length) return { type: 'master', variants }
+  const segments = []
+  let encrypted = false
+  for (const line of lines) {
+    if (line.startsWith('#EXT-X-KEY:')) {
+      if (!/METHOD=NONE/i.test(line)) encrypted = true
+      continue
+    }
+    if (line.startsWith('#')) continue
+    segments.push(resolve(line))
+  }
+  if (!segments.length) throw new Error('m3u8 清单中没有分片')
+  return { type: 'media', segments, encrypted }
+}
+
+// 拉取 m3u8 并按顺序合并分片为单个 .ts Blob（master 自动取最高码率）。
+// 加密清单（#EXT-X-KEY 非 NONE）明确拒绝；合并后可交给「音视频进阶」转为 MP4。
+export async function fetchHls(url, { onProgress, viaBridge = false, pick = 'best' } = {}) {
+  const proxy = (u) => (viaBridge ? applyBridge(getBridgeUrl(), u) : u)
+  const fetchText = async (u) => {
+    const r = await fetch(proxy(u))
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`)
+    return r.text()
+  }
+  let playlist = parseM3u8(await fetchText(url), url)
+  if (playlist.type === 'master') {
+    const sorted = [...playlist.variants].sort((a, b) => b.bandwidth - a.bandwidth)
+    const chosen = pick === 'lowest' ? sorted[sorted.length - 1] : sorted[0]
+    playlist = parseM3u8(await fetchText(chosen.url), chosen.url)
+    if (playlist.type !== 'media') throw new Error('m3u8 嵌套层级过深，暂不支持')
+  }
+  if (playlist.encrypted) throw new Error('该 m3u8 使用加密分片（#EXT-X-KEY），浏览器内暂不支持解密拉取')
+  const chunks = []
+  let total = 0
+  for (let i = 0; i < playlist.segments.length; i++) {
+    const r = await fetch(proxy(playlist.segments[i]))
+    if (!r.ok) throw new Error(`分片 ${i + 1} 拉取失败：HTTP ${r.status}`)
+    const buf = await r.arrayBuffer()
+    chunks.push(buf)
+    total += buf.byteLength
+    if (onProgress) onProgress(Math.round(((i + 1) / playlist.segments.length) * 100))
+  }
+  let name = deriveName(url, null)
+  if (!/\.m3u8$/i.test(name)) name = name.replace(/\.[^./]+$/, '') + '.m3u8'
+  name = name.replace(/\.m3u8$/i, '.ts')
+  const blob = new Blob(chunks, { type: 'video/mp2t' })
+  return { blob, size: total, filename: name, segments: playlist.segments.length }
+}
+
 // ---------- 本地合并（复用 media.js 的 ffmpeg 管线）----------
 // 把多个 Blob（同容器 / 同编码的分片或文件）用 ffmpeg concat 合并为一个。
 // 返回合并后的 Blob；失败时抛出（message + stack 由调用方记录）。
