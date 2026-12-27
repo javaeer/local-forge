@@ -92,6 +92,19 @@ if (exists('dist/index.html')) {
   ok('dist/theme-boot.js 已随构建产出', exists('dist/theme-boot.js'))
 }
 
+// 源码：CSP 无 unsafe-eval，`new Function` / `eval(` 在模块求值或调用时直接抛 EvalError
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+  const full = join(dir, d.name)
+  if (d.isDirectory()) return walk(full)
+  return /\.(js|mjs|vue)$/.test(d.name) ? [full] : []
+})
+for (const file of walk(join(root, 'src'))) {
+  const text = fs.readFileSync(file, 'utf8')
+  const rel = file.slice(root.length + 1)
+  ok(`禁止 new Function（CSP 无 unsafe-eval）：${rel}`, !/\bnew Function\s*\(/.test(text))
+  ok(`禁止直接 eval（CSP 无 unsafe-eval）：${rel}`, !/(^|[^.\w$])eval\s*\(/.test(text))
+}
+
 if (problems.length) {
   console.error('=== CSP / 内联脚本护栏：失败 ===')
   for (const p of problems) console.error('✗ ' + p)

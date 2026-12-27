@@ -87,11 +87,13 @@ let detectorPromise = null
 // 原生动态 import 的间接引用：Vite 在 dev 下会把源码里字面的 `import(variable)`
 // 静态改写为 `import(url + '?import')` 并交给 transform 中间件；public 目录下的
 // .mjs 带 ?import 会被当作源码模块加载而返回 500（"should not be imported from
-// source code"）。用 Function 构造可让 Vite 完全无法静态分析，浏览器运行时按
-// 裸 URL 请求 public 文件（200 text/javascript），dev 与生产行为一致。
+// source code"）。用 `@vite-ignore` 让 Vite 跳过静态改写，浏览器运行时按裸 URL
+// 请求 public 文件（200 text/javascript），dev 与生产行为一致。
+// 不能再用 `new Function` 构造：CSP（script-src 'self' 'wasm-unsafe-eval'）禁止
+// unsafe-eval，模块求值阶段就会抛 EvalError，导致整个页面 setup 中断。
 // bundle 无 import.meta.url 依赖，wasm 路径由 FilesetResolver(wasmDir) 决定，
 // 因此不经 Vite 处理不影响模型加载。
-const nativeImport = new Function('u', 'return import(u)')
+const nativeImport = (u) => import(/* @vite-ignore */ u)
 
 /**
  * 懒加载 FaceDetector（单例）。bundle 从 public 动态加载，不进 JS chunk ——
