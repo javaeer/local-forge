@@ -19,8 +19,10 @@ import { consumePending } from '../lib/workflow.js'
 
 const file = ref(null)
 const source = ref(null)                       // { data, width, height }，一次解码复用
-const fit = ref('cover')                       // cover 裁剪填满 | contain 完整保留
+const fit = ref('cover')                       // cover 裁剪填满 | contain 完整保留 | stretch 拉伸填满
+const align = ref('center')                    // 裁剪/留白对齐：center/top/bottom/left/right + 四角
 const background = ref('#ffffff')              // 纯色背景（contain 留白 / 透明区合成）
+const transparentBg = ref(false)               // 无色背景（透明，允许 alpha 的预设生效）
 const selected = ref([...DEFAULT_PRESET_IDS])
 const entries = ref([])
 const busy = ref(false)
@@ -32,7 +34,8 @@ const groups = computed(() => ICON_GROUPS.map((g) => ({
   presets: ICON_PRESETS.filter((p) => p.group === g.id),
 })))
 const plan = computed(() => planIconSet({
-  presetIds: selected.value, fit: fit.value, background: background.value,
+  presetIds: selected.value, fit: fit.value, align: align.value,
+  background: transparentBg.value ? 'transparent' : background.value,
 }))
 const planIssues = computed(() => plan.value.issues || [])
 const allIssues = computed(() => [
@@ -45,6 +48,8 @@ const isSelected = (id) => selected.value.includes(id)
 const ISSUE_TEXT = {
   'bg-invalid': () => T('views.appIcon.issueBg'),
   'fit-invalid': () => T('views.appIcon.issueFit'),
+  'align-invalid': () => T('views.appIcon.issueAlign'),
+  'bg-transparent-opaque': () => T('views.appIcon.issueBgTransparentOpaque'),
   'no-preset': () => T('views.appIcon.issueNoPreset'),
   'icon-size-mismatch': () => T('views.appIcon.issueSize'),
   'icon-alpha-channel': () => T('views.appIcon.issueAlpha'),
@@ -102,7 +107,7 @@ async function run() {
     await new Promise((r) => setTimeout(r, 16))
     const p = plan.value
     const outs = renderIconSet(source.value, p.presets, {
-      fit: p.fit, background: p.background.rgb,
+      fit: p.fit, align: p.align, background: p.background,
     })
     revokeAll()
     const urls = {}
@@ -205,21 +210,38 @@ onUnmounted(() => {
         <select v-model="fit" class="fit-select">
           <option value="cover">{{ T('views.appIcon.fitCover') }}</option>
           <option value="contain">{{ T('views.appIcon.fitContain') }}</option>
+          <option value="stretch">{{ T('views.appIcon.fitStretch') }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{ T('views.appIcon.alignLabel') }}</label>
+        <select v-model="align" class="align-select" :disabled="fit === 'stretch'">
+          <option value="center">{{ T('views.appIcon.alignCenter') }}</option>
+          <option value="top">{{ T('views.appIcon.alignTop') }}</option>
+          <option value="bottom">{{ T('views.appIcon.alignBottom') }}</option>
+          <option value="left">{{ T('views.appIcon.alignLeft') }}</option>
+          <option value="right">{{ T('views.appIcon.alignRight') }}</option>
+          <option value="top-left">{{ T('views.appIcon.alignTopLeft') }}</option>
+          <option value="top-right">{{ T('views.appIcon.alignTopRight') }}</option>
+          <option value="bottom-left">{{ T('views.appIcon.alignBottomLeft') }}</option>
+          <option value="bottom-right">{{ T('views.appIcon.alignBottomRight') }}</option>
         </select>
       </div>
       <div class="field">
         <label>{{ T('views.appIcon.bgLabel') }}</label>
         <span class="row" style="gap:6px">
-          <input type="color" v-model="background" class="bg-color" aria-label="background" />
-          <input type="text" v-model="background" class="bg-text" maxlength="7" spellcheck="false" />
+          <input type="color" v-model="background" class="bg-color" :disabled="transparentBg" aria-label="background" />
+          <input type="text" v-model="background" class="bg-text" maxlength="7" spellcheck="false" :disabled="transparentBg" />
+          <label class="chk"><input type="checkbox" v-model="transparentBg" data-testid="icon-transparent" /> {{ T('views.appIcon.bgTransparent') }}</label>
         </span>
       </div>
       <button class="btn" :disabled="busy || !source" @click="run">
         <i class="bi bi-grid-1x2"></i> {{ T('views.appIcon.btnGenerate') }}
       </button>
     </div>
-    <p class="hint">{{ fit === 'cover' ? T('views.appIcon.fitCoverHint') : T('views.appIcon.fitContainHint') }}</p>
-    <p class="hint">{{ T('views.appIcon.bgHint') }}</p>
+    <p class="hint">{{ fit === 'cover' ? T('views.appIcon.fitCoverHint') : fit === 'contain' ? T('views.appIcon.fitContainHint') : T('views.appIcon.fitStretchHint') }}</p>
+    <p class="hint" v-if="fit !== 'stretch'">{{ T('views.appIcon.alignHint') }}</p>
+    <p class="hint">{{ transparentBg ? T('views.appIcon.bgTransparentHint') : T('views.appIcon.bgHint') }}</p>
 
     <div class="preset-head">
       <strong>{{ T('views.appIcon.presetTitle') }}</strong>
@@ -305,6 +327,9 @@ onUnmounted(() => {
 .preset-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: var(--accent); color: #fff; }
 .btn.tiny { padding: 3px 9px; font-size: 12px; }
 .bg-color { width: 40px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.bg-color:disabled, .bg-text:disabled, .align-select:disabled { opacity: .5; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.chk input { accent-color: var(--accent); }
 .bg-text { width: 92px; font-family: ui-monospace, monospace; }
 .icon-result { margin-top: 18px; }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }

@@ -100,14 +100,21 @@ test('normalizeBackground：#rgb / #rrggbb 正常，注入串回退白色并告�
   assert.equal(normalizeBackground('').issues.length, 0) // 空串按默认白，不报错
 })
 
-test('planIconSet：非法 fit 回退 cover，无预设报 error，非法背景透传 warning', () => {
+test('planIconSet：非法 fit/align 回退，无预设报 error，非法背景透传 warning', () => {
   const ok = planIconSet({ presetIds: DEFAULT_PRESET_IDS })
   assert.equal(ok.fit, 'cover')
+  assert.equal(ok.align, 'center')
   assert.equal(ok.issues.length, 0)
-  const bad = planIconSet({ presetIds: [], fit: 'stretch', background: 'evil' })
+  const stretch = planIconSet({ presetIds: DEFAULT_PRESET_IDS, fit: 'stretch', align: 'top-right' })
+  assert.equal(stretch.fit, 'stretch')
+  assert.equal(stretch.align, 'top-right')
+  assert.equal(stretch.issues.length, 0)
+  const bad = planIconSet({ presetIds: [], fit: 'zoom', align: 'diagonal', background: 'evil' })
   assert.equal(bad.fit, 'cover')
+  assert.equal(bad.align, 'center')
   const codes = bad.issues.map((i) => i.code)
   assert.ok(codes.includes('fit-invalid'))
+  assert.ok(codes.includes('align-invalid'))
   assert.ok(codes.includes('bg-invalid'))
   // required（App Store 1024）保证计划永不为空，即便用户取消全部勾选
   assert.ok(!codes.includes('no-preset'))
@@ -236,4 +243,96 @@ test('背景色确实进入产物像素（contain 留白区取自定义色）', 
   const rgba = scaleRgba(src, 40, 'contain', [17, 34, 51])
   const i = (0 * 40 + 20) * 4 // 顶部留白
   assert.deepEqual(Array.from(rgba.data.slice(i, i + 4)), [17, 34, 51, 255])
+})
+
+
+test('normalizeBackground：支持 transparent / none 无色，且标记 transparent', () => {
+  for (const v of ['transparent', 'NONE', '  transparent  ']) {
+    const bg = normalizeBackground(v)
+    assert.equal(bg.transparent, true)
+    assert.equal(bg.hex, 'transparent')
+    assert.equal(bg.issues.length, 0)
+  }
+  assert.equal(normalizeBackground('#fff').transparent, false)
+  assert.equal(normalizeBackground('').transparent, false)
+})
+
+test('planIconSet：透明底对需不透明预设给出兜底告警（仅透明时触发）', () => {
+  const solid = planIconSet({ presetIds: DEFAULT_PRESET_IDS, background: '#111' })
+  assert.ok(!solid.issues.some((i) => i.code === 'bg-transparent-opaque'))
+  const clear = planIconSet({ presetIds: DEFAULT_PRESET_IDS, background: 'transparent' })
+  assert.equal(clear.background.transparent, true)
+  const codes = clear.issues.map((i) => i.code)
+  assert.ok(codes.includes('bg-transparent-opaque'))
+  // 即便只勾 Google Play 512，required 的 App Store 1024 仍会被强制带入，故仍提示兜底
+  const play = planIconSet({ presetIds: ['store-512'], background: 'transparent' })
+  assert.ok(play.presets.some((p) => p.id === 'store-1024'))
+  assert.ok(play.issues.some((i) => i.code === 'bg-transparent-opaque'))
+})
+
+test('scaleRgba(align)：cover 以非居中锚点裁切（顶部/左侧），contain 以非居中锚点对齐', () => {
+  // 造上半红、下半蓝的竖图 10×20，cover 到 10×10：居中取 y 5..15（红蓝各半），top 取 y 0..10（全红）
+  const mk = () => {
+    const d = new Uint8ClampedArray(10 * 20 * 4)
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) {
+      const i = (y * 10 + x) * 4
+      d[i] = y < 10 ? 200 : 10; d[i+1] = 0; d[i+2] = 0; d[i+3] = 255
+    }
+    return { data: d, width: 10, height: 20 }
+  }
+  const center = scaleRgba(mk(), 10, 'cover', [0,0,0], { align: 'center' })
+  const top = scaleRgba(mk(), 10, 'cover', [0,0,0], { align: 'top' })
+  const bottom = scaleRgba(mk(), 10, 'cover', [0,0,0], { align: 'bottom' })
+  const px = (rgba, x, y) => rgba.data.slice((y * 10 + x) * 4, (y * 10 + x) * 4 + 4)
+  assert.ok(px(top, 5, 2)[0] > 150, 'top 顶部应仍是红色区域')
+  assert.ok(px(top, 5, 8)[0] > 150, 'top 整幅都应来自红色上半')
+  assert.ok(px(bottom, 5, 8)[0] < 60, 'bottom 底部应来自蓝色下半')
+  assert.ok(px(center, 5, 2)[0] > 100 && px(center, 5, 8)[0] < 120, 'center 应横跨红蓝')
+
+  // contain 4×20 到 8×8：左右留白；align left 时图像贴左，right 时贴右
+  const wide = { data: new Uint8ClampedArray(4 * 20 * 4).fill(255), width: 4, height: 20 }
+  for (let i = 3; i < wide.data.length; i += 4) wide.data[i] = 255
+  const left = scaleRgba(wide, 8, 'contain', [5, 6, 7], { align: 'left' })
+  const right = scaleRgba(wide, 8, 'contain', [5, 6, 7], { align: 'right' })
+  const at = (rgba, x, y) => Array.from(rgba.data.slice((y * 8 + x) * 4, (y * 8 + x) * 4 + 4))
+  // 8×8 里源图 4×20 contain → 显示宽 1.6? 实际 scale=8/20=0.4, dw=1.6; left 时右侧大片是背景
+  assert.deepEqual(at(left, 7, 4), [5, 6, 7, 255])
+  assert.deepEqual(at(right, 0, 4), [5, 6, 7, 255])
+})
+
+test('scaleRgba(stretch)：非等比拉伸铺满且不透明', () => {
+  const src = makeSource(60, 20, { alpha: false })
+  const rgba = scaleRgba(src, 20, 'stretch', [9, 9, 9])
+  assert.equal(rgba.width, 20); assert.equal(rgba.height, 20)
+  for (let i = 3; i < rgba.data.length; i += 4) assert.equal(rgba.data[i], 255)
+  // 角落不应落到背景（说明真的被拉伸铺满）
+  const corner = Array.from(rgba.data.slice(0, 4))
+  assert.deepEqual(corner, [220, 40, 60, 255])
+})
+
+test('scaleRgba(transparent)：保留 alpha 且留白为透明；不透明兜底仍全 alpha=255', () => {
+  const src = makeSource(64, 64)
+  const clear = scaleRgba(src, 32, 'contain', [255, 255, 255], { flatten: false, transparent: true })
+  let hasAlpha = false
+  for (let i = 3; i < clear.data.length; i += 4) if (clear.data[i] < 255) { hasAlpha = true; break }
+  assert.ok(hasAlpha, '透明背景应保留源 alpha')
+  // 更强的留白透明断言：上下留白全透明
+  const wide = makeSource(120, 60, { alpha: false })
+  const pad = scaleRgba(wide, 60, 'contain', [255, 255, 255], { flatten: false, transparent: true })
+  const at = (x, y) => Array.from(pad.data.slice((y * 60 + x) * 4, (y * 60 + x) * 4 + 4))
+  assert.deepEqual(at(30, 2), [0, 0, 0, 0])
+
+  const opaque = scaleRgba(src, 32, 'contain', [255, 255, 255], { flatten: true, transparent: true })
+  for (let i = 3; i < opaque.data.length; i += 4) assert.equal(opaque.data[i], 255)
+})
+
+test('renderIconSet(transparent)：允许 alpha 的预设输出 colorType=6，需不透明的预设仍为 2', () => {
+  const src = makeSource(64, 64)
+  const plan = planIconSet({ presetIds: ['store-1024', 'store-512'], background: 'transparent' })
+  const outs = renderIconSet(src, plan.presets, { fit: plan.fit, align: plan.align, background: plan.background })
+  for (const o of outs) assert.deepEqual(o.issues, [], o.name)
+  const a = outs.find((o) => o.preset.id === 'store-1024')
+  const g = outs.find((o) => o.preset.id === 'store-512')
+  assert.equal(a.colorType, 2, 'App Store 必须不透明')
+  assert.equal(g.colorType, 6, 'Google Play 应保留透明/alpha')
 })

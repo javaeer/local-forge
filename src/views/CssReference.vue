@@ -151,12 +151,12 @@ if (typeof window !== 'undefined') {
 
 .css-overlay {
   position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.5);
-  display: flex; align-items: flex-end; justify-content: center;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .css-modal {
   width: 100%; max-width: 720px; max-height: 86vh; overflow-y: auto;
   background: var(--panel-solid); border: 1px solid var(--line-strong);
-  border-radius: 20px 20px 0 0; padding: 16px 20px 28px; box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+  border-radius: 20px; padding: 16px 20px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.45);
 }
 .css-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .css-prop { font-size: 20px; font-weight: 700; font-family: var(--mono); }

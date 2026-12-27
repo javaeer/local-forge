@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { T } from '../../lib/i18n.dev.js'
 import DropZone from '../../components/DropZone.vue'
@@ -35,6 +35,26 @@ const readPct = ref(0)
 const message = ref(null)
 const result = ref(null)
 const sizeWarn = ref(null)
+const inputUrl = ref('')
+const resultUrl = ref('')
+
+function mediaKind(name, mime) {
+  const m = String(mime || '').toLowerCase()
+  if (m.startsWith('video/')) return 'video'
+  if (m.startsWith('audio/')) return 'audio'
+  const ext = (String(name || '').split('.').pop() || '').toLowerCase()
+  if (['mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv', 'avi', '3gp'].includes(ext)) return 'video'
+  if (['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus'].includes(ext)) return 'audio'
+  return ''
+}
+function revokeUrl(refObj) {
+  if (refObj.value) {
+    try { URL.revokeObjectURL(refObj.value) } catch { /* ignore */ }
+    refObj.value = ''
+  }
+}
+const inputKind = computed(() => (file.value ? mediaKind(file.value.name, file.value.type) : ''))
+const outputKind = computed(() => (result.value ? mediaKind(result.value.name, result.value.blob?.type || preset.value?.mime) : ''))
 
 // A-5 阶段进度：加载内核 → 读取文件 → 转码
 const phase = createProgress([
@@ -58,12 +78,15 @@ onMounted(() => {
 })
 
 function onFiles(list) {
+  revokeUrl(inputUrl)
+  revokeUrl(resultUrl)
   file.value = list[0] || null
   result.value = null
   message.value = null
   progress.value = 0
   readPct.value = 0
   sizeWarn.value = file.value ? guardSize(file.value) : null
+  if (file.value && inputKind.value) inputUrl.value = URL.createObjectURL(file.value)
 }
 async function resolveInputData() {
   // 若从 ZIP 内提取媒体
@@ -91,6 +114,8 @@ async function convert() {
   readPct.value = 0
   phase.reset()
   showPhase.value = true
+  revokeUrl(resultUrl)
+  result.value = null
   message.value = { type: 'info', text: T('ui.mediaconvert.loading') }
   try {
     // 内核已加载时直接置满，避免阶段卡在"内核"
@@ -100,6 +125,7 @@ async function convert() {
     const args = preset.value.args.map((a) => (a === 'IN' ? name : a === 'OUT' ? outName : a))
     const blob = await convertMedia(data, name, args, outName, preset.value.mime)
     result.value = { blob, name: outName }
+    if (mediaKind(outName, preset.value.mime)) resultUrl.value = URL.createObjectURL(blob)
     progress.value = 100
     phase.finish()
     message.value = { type: 'ok', text: T('ui.mediaconvert.doneMsg', { size: formatSize(blob.size) }) }
@@ -112,6 +138,11 @@ async function convert() {
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
 }
+
+onUnmounted(() => {
+  revokeUrl(inputUrl)
+  revokeUrl(resultUrl)
+})
 
 // 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
 _onMountedStaged(() => {
@@ -152,6 +183,27 @@ _onMountedStaged(() => {
       <button class="btn" :disabled="busy" @click="convert"><i class="bi bi-arrow-left-right"></i> {{ T('ui.mediaconvert.btnStart') }}</button>
     </div>
     <div class="status">{{ T('ui.mediaconvert.sourceFile') }}<b style="color:var(--txt)">{{ file.name }}</b> · {{ formatSize(file.size) }}</div>
+    <div class="mc-preview">
+      <div v-if="inputKind" class="mc-preview-card" data-testid="mc-input-preview">
+        <div class="mc-preview-head">{{ T('ui.mediaconvert.previewInput') }}</div>
+        <video v-if="inputKind === 'video'" :src="inputUrl" controls playsinline preload="metadata"></video>
+        <audio v-else :src="inputUrl" controls preload="metadata"></audio>
+      </div>
+      <div v-else class="mc-preview-card mc-preview-empty" data-testid="mc-input-preview">
+        <div class="mc-preview-head">{{ T('ui.mediaconvert.previewInput') }}</div>
+        <span class="hint">{{ T('ui.mediaconvert.previewUnsupported') }}</span>
+      </div>
+      <div v-if="result" class="mc-preview-card" data-testid="mc-output-preview">
+        <div class="mc-preview-head">{{ T('ui.mediaconvert.previewOutput') }}</div>
+        <video v-if="outputKind === 'video'" :src="resultUrl" controls playsinline preload="metadata"></video>
+        <audio v-else-if="outputKind === 'audio'" :src="resultUrl" controls preload="metadata"></audio>
+        <span v-else class="hint">{{ T('ui.mediaconvert.previewUnsupported') }}</span>
+      </div>
+      <div v-else class="mc-preview-card mc-preview-empty">
+        <div class="mc-preview-head">{{ T('ui.mediaconvert.previewOutput') }}</div>
+        <span class="hint">{{ T('ui.mediaconvert.previewPending') }}</span>
+      </div>
+    </div>
     <div v-if="sizeWarn && sizeWarn.level !== 'ok'" class="msg" :class="sizeWarn.level === 'block' ? 'err' : 'info'">
       <i class="bi" :class="sizeWarn.level === 'block' ? 'bi-x-octagon' : 'bi-exclamation-triangle'"></i>
       {{ sizeWarn.message }}
@@ -162,3 +214,16 @@ _onMountedStaged(() => {
     <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.common.download') }} {{ result.name }} ({{ formatSize(result.blob.size) }})</button>
   </div>
 </template>
+
+<style scoped>
+.mc-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+.mc-preview-card {
+  min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel-2);
+}
+.mc-preview-head { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.mc-preview-card video, .mc-preview-card audio { width: 100%; max-height: 280px; display: block; border-radius: 8px; background: var(--bg-2); }
+.mc-preview-card audio { background: transparent; }
+.mc-preview-empty { display: flex; flex-direction: column; justify-content: center; min-height: 96px; }
+@media (max-width: 899px) { .mc-preview { grid-template-columns: 1fr; } }
+</style>

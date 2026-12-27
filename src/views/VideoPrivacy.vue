@@ -50,7 +50,7 @@ async function onFiles(fs) {
     setMsg('ok', T('ui.videoPrivacy.msgRead', { dur: fmtDur(info.value.duration), res, size: formatSize(info.value.fileSize) }))
   } catch (e) {
     state.value = 'error'
-    setMsg('err', T('ui.videoPrivacy.errRead') + e.message)
+    setMsg('err', T('ui.videoPrivacy.errRead') + (errText(e) || T('ui.videoPrivacy.errUnknown')))
   }
   resetRegions()
 }
@@ -60,7 +60,12 @@ function fmtDur(s) {
   const sec = Math.floor(s % 60)
   return `${m}:${String(sec).padStart(2, '0')}${T('ui.videoPrivacy.durTail', { s: s.toFixed(1) })}`
 }
-async function guard() {
+function errText(e) {
+  if (!e) return ''
+  if (typeof e === 'string') return e
+  return e.message || e.reason?.message || e.error?.message || e.name || ''
+}
+function guard() {
   if (!file.value) { setMsg('err', T('ui.videoPrivacy.errNoFile')); return false }
   return true
 }
@@ -76,7 +81,7 @@ async function doRun(fn) {
     state.value = 'done'
   } catch (e) {
     state.value = 'error'
-    setMsg('err', T('ui.videoPrivacy.errProcess') + e.message)
+    setMsg('err', T('ui.videoPrivacy.errProcess') + (errText(e) || T('ui.videoPrivacy.errUnknown')))
   } finally {
     busy.value = false
   }
@@ -168,7 +173,7 @@ async function runDetect() {
     state.value = 'done'
   } catch (e) {
     state.value = 'error'
-    setMsg('err', T('ui.videoPrivacy.aiErrDetect') + e.message)
+    setMsg('err', T('ui.videoPrivacy.aiErrDetect') + (errText(e) || T('ui.videoPrivacy.errUnknown')))
   } finally {
     busy.value = false
     aiPhase.value = ''

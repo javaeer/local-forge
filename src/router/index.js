@@ -121,7 +121,7 @@ const routes = Object.entries(fileToPath).map(([file, path]) => ({
   name: path === '/' ? 'home' : path.slice(1),
   component: views[file.replace('.vue', '')],
   // 只存 key，真正的文案在渲染时按当前语言取（见 pageTitle）
-  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/wechat-article', '/text']).has(path) },
+  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/text']).has(path) },
 }))
 
 // 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）

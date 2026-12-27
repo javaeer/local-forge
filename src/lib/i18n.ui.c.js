@@ -117,7 +117,8 @@ export const UI_C_MESSAGES = {
         "msgRead": "已读取：{dur}{res} · {size}。选择上方功能开始处理。",
         "msgFrames": "已抽取 {n} 帧并打包下载（{size}）。",
         "msgDone": "处理完成：{size}，已开始下载。",
-        "errProcess": "处理失败："
+        "errProcess": "处理失败：",
+        "errUnknown": "未知错误"
       },
       "archive": {
         "pageTitle": "归档工具箱",
@@ -528,7 +529,8 @@ export const UI_C_MESSAGES = {
         "msgRead": "Read: {dur}{res} · {size}. Pick a feature above to start.",
         "msgFrames": "Extracted {n} frames and packed them for download ({size}).",
         "msgDone": "Done: {size}. Download started.",
-        "errProcess": "Processing failed: "
+        "errProcess": "Processing failed: ",
+        "errUnknown": "Unknown error"
       },
       "archive": {
         "pageTitle": "Archive toolbox",
@@ -939,7 +941,8 @@ export const UI_C_MESSAGES = {
         "msgRead": "読み込み完了：{dur}{res} · {size}。上の機能を選んで処理を開始してください。",
         "msgFrames": "{n} フレームを抽出して ZIP にまとめました（{size}）。",
         "msgDone": "処理完了：{size}。ダウンロードを開始しました。",
-        "errProcess": "処理に失敗しました："
+        "errProcess": "処理に失敗しました：",
+        "errUnknown": "不明なエラー"
       },
       "archive": {
         "pageTitle": "アーカイブツールボックス",
@@ -1350,7 +1353,8 @@ export const UI_C_MESSAGES = {
         "msgRead": "읽기 완료: {dur}{res} · {size}. 위 기능을 선택해 처리하세요.",
         "msgFrames": "{n}프레임을 추출해 ZIP으로 묶었습니다({size}).",
         "msgDone": "처리 완료: {size}. 다운로드를 시작했습니다.",
-        "errProcess": "처리 실패: "
+        "errProcess": "처리 실패: ",
+        "errUnknown": "알 수 없는 오류"
       },
       "archive": {
         "pageTitle": "아카이브 도구 상자",
@@ -1761,7 +1765,8 @@ export const UI_C_MESSAGES = {
         "msgRead": "Leído: {dur}{res} · {size}. Elige una función arriba para empezar.",
         "msgFrames": "Se extrajeron {n} fotogramas y se empaquetaron para descargar ({size}).",
         "msgDone": "Listo: {size}. La descarga ha comenzado.",
-        "errProcess": "Error al procesar: "
+        "errProcess": "Error al procesar: ",
+        "errUnknown": "Error desconocido"
       },
       "archive": {
         "pageTitle": "Caja de herramientas de archivos",

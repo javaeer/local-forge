@@ -64,6 +64,7 @@ if (exists('docker/nginx.conf')) configs.push(['docker/nginx.conf', extractFromN
 for (const [name, val] of configs) {
   ok(`${name} 的 CSP 与 _headers 完全一致`, val === csp, val ? '不一致' : '缺少 CSP')
 }
+ok('CSP script-src 含 blob:（@ffmpeg/ffmpeg 以 blob URL 动态 import 核心模块）', /script-src[^;]*\bblob:/.test(csp))
 ok('部署头仍保留 COOP/COEP（SharedArrayBuffer 前提）',
   headerSrc.includes('Cross-Origin-Opener-Policy: same-origin') && headerSrc.includes('Cross-Origin-Embedder-Policy: require-corp'))
 ok('vite.config.js 仍保留 COOP/COEP（preview 与 dev）',

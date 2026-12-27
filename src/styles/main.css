@@ -995,7 +995,7 @@ textarea:focus {
 .content.sk-B.content--flush > .panel { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin-top: 12px; }
 .content.sk-B.content--flush > .panel > .split { flex: 1; min-height: 0; }
 .content.sk-B .split, .content.sk-B .qr-grid, .content.sk-B .io {
-    display: flex; flex: 1; min-height: 0; gap: 0;
+    display: flex; flex: 1; min-height: 0; gap: 14px;
 }
 .content.sk-B .split > .pane,
 .content.sk-B .qr-grid > .panel,

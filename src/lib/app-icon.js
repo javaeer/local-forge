@@ -53,23 +53,29 @@ export function resolvePresets(ids) {
   return ICON_PRESETS.filter((p) => p.required || wanted.has(p.id))
 }
 
-// ---------- 背景色（严格白名单，防止任意字符串进入样式 / 颜色计算） ----------
-const DEFAULT_BG = { hex: '#ffffff', rgb: [255, 255, 255] }
+// ---------- 背景色 / 裁剪方式（严格白名单，防止任意字符串进入样式 / 颜色计算） ----------
+const DEFAULT_BG = { hex: '#ffffff', rgb: [255, 255, 255], transparent: false }
+export const ICON_FITS = ['cover', 'contain', 'stretch']
+export const ICON_ALIGNS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right']
 
-/** 只接受 #rgb / #rrggbb；非法输入回退白色并给出 code 化告警 */
+/** 接受 #rgb / #rrggbb / transparent|none；非法输入回退白色并给出 code 化告警 */
 export function normalizeBackground(input) {
   const s = String(input == null ? '' : input).trim()
   // 空串 = 未指定，走默认白且不告警（UI 清空输入框时的正常状态）
   if (!s) return { ...DEFAULT_BG, rgb: [...DEFAULT_BG.rgb], issues: [] }
+  if (/^(transparent|none)$/i.test(s)) {
+    // 无色：允许 alpha 的预设保留透明；要求不透明的预设会以白色兜底（见 planIconSet 告警）
+    return { hex: 'transparent', rgb: [255, 255, 255], transparent: true, issues: [] }
+  }
   let m = /^#([0-9a-fA-F]{3})$/.exec(s)
   if (m) {
     const rgb = m[1].split('').map((c) => parseInt(c + c, 16))
-    return { hex: '#' + m[1].toLowerCase(), rgb, issues: [] }
+    return { hex: '#' + m[1].toLowerCase(), rgb, transparent: false, issues: [] }
   }
   m = /^#([0-9a-fA-F]{6})$/.exec(s)
   if (m) {
     const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16))
-    return { hex: '#' + m[1].toLowerCase(), rgb, issues: [] }
+    return { hex: '#' + m[1].toLowerCase(), rgb, transparent: false, issues: [] }
   }
   return {
     ...DEFAULT_BG, rgb: [...DEFAULT_BG.rgb],
@@ -78,18 +84,27 @@ export function normalizeBackground(input) {
 }
 
 /** 生成执行计划（纯函数，视图与单测共用） */
-export function planIconSet({ presetIds, fit = 'cover', background = '#ffffff' } = {}) {
+export function planIconSet({ presetIds, fit = 'cover', background = '#ffffff', align = 'center' } = {}) {
   const issues = []
   const presets = resolvePresets(presetIds)
   const bg = normalizeBackground(background)
   issues.push(...bg.issues)
   let mode = fit
-  if (fit !== 'cover' && fit !== 'contain') {
+  if (!ICON_FITS.includes(fit)) {
     mode = 'cover'
     issues.push({ code: 'fit-invalid', level: 'warning', params: { value: String(fit) } })
   }
+  let anchor = align
+  if (!ICON_ALIGNS.includes(align)) {
+    anchor = 'center'
+    issues.push({ code: 'align-invalid', level: 'warning', params: { value: String(align) } })
+  }
+  if (bg.transparent && presets.some((p) => p.opaque)) {
+    // App Store 1024 / iOS / Android 传统尺寸要求不含 alpha 通道：透明底自动以白色兜底
+    issues.push({ code: 'bg-transparent-opaque', level: 'warning', params: { names: presets.filter((p) => p.opaque).map((p) => p.name).join(', ') } })
+  }
   if (!presets.length) issues.push({ code: 'no-preset', level: 'error' })
-  return { presets, fit: mode, background: bg, issues }
+  return { presets, fit: mode, align: anchor, background: bg, issues }
 }
 
 export function iconFileName(preset) {
@@ -135,32 +150,46 @@ export function checkIconOutput(preset, bytes, width, height) {
 }
 
 /**
- * 面积平均缩放（box filter）+ 两种裁剪语义，输出 size×size 的 RGBA。
- *  cover   等比放大到铺满方形后居中裁切（源图透明区按 alpha 合成到 bg）
- *  contain 等比缩到完整可见，四周由 bg 填充
- * flatten=true 时强制不透明（a=255）；false 时保留源 alpha（仅留白区为不透明 bg）。
+ * 面积平均缩放（box filter）+ 三种适配语义，输出 size×size 的 RGBA。
+ *  cover   等比放大铺满方形后按 align 裁切（默认居中；源图透明区按 alpha 合成到 bg）
+ *  contain 等比缩到完整可见，四周由 bg 填充，并按 align 对齐
+ *  stretch 非等比拉伸铺满方形
+ * align: center / top / bottom / left / right / top-left / top-right / bottom-left / bottom-right
+ * flatten=true 时强制不透明（a=255）；false 时保留源 alpha（transparent 时留白也为透明）。
  */
-export function scaleRgba(src, size, fit = 'cover', bg = DEFAULT_BG.rgb, { flatten = true } = {}) {
+export function scaleRgba(src, size, fit = 'cover', bg = DEFAULT_BG.rgb, { flatten = true, align = 'center', transparent = false } = {}) {
   const sw = src.width
   const sh = src.height
   const s = src.data
   const out = new Uint8ClampedArray(size * size * 4)
-  const [br, bgc, bb] = bg
-  const scale = fit === 'contain' ? Math.min(size / sw, size / sh) : Math.max(size / sw, size / sh)
-  // 目标画布上的绘制框（contain 时正值留白；cover 时负值实现裁切）
-  const dw = sw * scale
-  const dh = sh * scale
-  const offX = (size - dw) / 2
-  const offY = (size - dh) / 2
+  const [br, bgc, bb] = Array.isArray(bg) ? bg : DEFAULT_BG.rgb
+  let scaleX
+  let scaleY
+  if (fit === 'stretch') {
+    scaleX = size / sw
+    scaleY = size / sh
+  } else {
+    const sc = fit === 'contain' ? Math.min(size / sw, size / sh) : Math.max(size / sw, size / sh)
+    scaleX = sc
+    scaleY = sc
+  }
+  const ax = align.includes('left') ? 0 : align.includes('right') ? 1 : 0.5
+  const ay = align.includes('top') ? 0 : align.includes('bottom') ? 1 : 0.5
+  const dw = sw * scaleX
+  const dh = sh * scaleY
+  // 目标画布上的绘制框：cover 时 (size-dw)<0 表示裁切；contain 时 >0 表示留白
+  const offX = (size - dw) * ax
+  const offY = (size - dh) * ay
+  const emptyAlpha = !flatten && transparent
 
   for (let dy = 0; dy < size; dy++) {
-    const sy0 = (dy - offY) / scale
-    const sy1 = (dy + 1 - offY) / scale
+    const sy0 = (dy - offY) / scaleY
+    const sy1 = (dy + 1 - offY) / scaleY
     const y0 = Math.max(0, Math.floor(sy0))
     const y1 = Math.min(sh, Math.ceil(sy1))
     for (let dx = 0; dx < size; dx++) {
-      const sx0 = (dx - offX) / scale
-      const sx1 = (dx + 1 - offX) / scale
+      const sx0 = (dx - offX) / scaleX
+      const sx1 = (dx + 1 - offX) / scaleX
       const x0 = Math.max(0, Math.floor(sx0))
       const x1 = Math.min(sw, Math.ceil(sx1))
       let pr = 0, pg = 0, pb = 0, pa = 0, wsum = 0
@@ -182,8 +211,12 @@ export function scaleRgba(src, size, fit = 'cover', bg = DEFAULT_BG.rgb, { flatt
       }
       const o = (dy * size + dx) * 4
       if (wsum <= 0) {
-        // contain 的留白区（或浮点边界）：纯背景
-        out[o] = br; out[o + 1] = bgc; out[o + 2] = bb; out[o + 3] = 255
+        // contain 的留白区（或浮点边界）：纯背景；透明底且允许 alpha 时留透明
+        if (emptyAlpha) {
+          out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 0
+        } else {
+          out[o] = br; out[o + 1] = bgc; out[o + 2] = bb; out[o + 3] = 255
+        }
         continue
       }
       const cr = pr / wsum, cg = pg / wsum, cb = pb / wsum, ca = pa / wsum
@@ -196,6 +229,8 @@ export function scaleRgba(src, size, fit = 'cover', bg = DEFAULT_BG.rgb, { flatt
       } else if (ca > 0) {
         out[o] = cr / ca; out[o + 1] = cg / ca; out[o + 2] = cb / ca
         out[o + 3] = Math.round(ca * 255)
+      } else if (emptyAlpha) {
+        out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 0
       } else {
         out[o] = br; out[o + 1] = bgc; out[o + 2] = bb; out[o + 3] = 255
       }
@@ -214,10 +249,14 @@ export function encodeIconPng(rgba) {
 
 /** 一次缩放 + 编码 + 校验，批量产出全部尺寸 */
 export function renderIconSet(imageData, presets, opts = {}) {
-  const { fit = 'cover', background = DEFAULT_BG.rgb } = opts
-  const bg = Array.isArray(background) ? background : normalizeBackground(background).rgb
+  const { fit = 'cover', background = DEFAULT_BG.rgb, align = 'center' } = opts
+  const bg = Array.isArray(background)
+    ? { rgb: background, transparent: false }
+    : (background && typeof background === 'object' && 'rgb' in background ? background : normalizeBackground(background))
   return presets.map((preset) => {
-    const rgba = scaleRgba(imageData, preset.size, fit, bg, { flatten: preset.opaque })
+    const rgba = scaleRgba(imageData, preset.size, fit, bg.rgb, {
+      flatten: preset.opaque, align, transparent: !!bg.transparent,
+    })
     const bytes = encodeIconPng(rgba)
     const issues = checkIconOutput(preset, bytes, rgba.width, rgba.height)
     return {

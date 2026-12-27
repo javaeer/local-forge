@@ -44,6 +44,7 @@ try {
   for (const d of ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", 'worker-src', "frame-ancestors 'none'", "object-src 'none'"]) {
     check(`CSP 含指令 ${d}`, csp.includes(d))
   }
+  check('CSP script-src 含 blob:（ffmpeg 核心以 blob URL 动态 import）', /script-src[^;]*\bblob:/.test(csp))
   check('响应头含 COOP/COEP（SharedArrayBuffer 前提）',
     headers['cross-origin-opener-policy'] === 'same-origin' && headers['cross-origin-embedder-policy'] === 'require-corp',
     JSON.stringify({ coop: headers['cross-origin-opener-policy'], coep: headers['cross-origin-embedder-policy'] }))

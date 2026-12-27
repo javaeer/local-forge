@@ -91,16 +91,19 @@ if (isPro) {
     !/to="\/batch" class="sb-link"/.test(app) && !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
 }
 
-// 7) flush 白名单：仅「B 骨架全高分栏 + 内部 pane 各自滚动」的两页（长滚动页放进来会被 100dvh + overflow:hidden 裁死）
+// 7) flush 白名单：仅真正「单屏 B 骨架 + 内部 pane 各自滚动」的页面；长滚动页放进来会被 100dvh + overflow:hidden 裁死
 const routerSrc = read('src/router/index.js')
 const flushLit = (routerSrc.match(/flush: new Set\(\[([^\]]*)\]\)/) || [])[1] || ''
 const flushPaths = [...flushLit.matchAll(/'([^']+)'/g)].map((m) => m[1])
 const skB = (routerSrc.match(/const SKELETON_B = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
-ok('flush 白名单恰为 /wechat-article 与 /text（长滚动页 /recipe-pro 不得入内）',
-  flushPaths.length === 2 && flushPaths.includes('/wechat-article') && flushPaths.includes('/text'),
+ok('flush 白名单仅 /text（/wechat-article、/recipe-pro 等长滚动页不得入内）',
+  flushPaths.length === 1 && flushPaths[0] === '/text' && !flushLit.includes('/wechat-article') && !flushLit.includes('/recipe-pro'),
   flushPaths.join(','))
 ok('flush 路由必须都在 B 骨架集合内',
   flushPaths.length > 0 && flushPaths.every((p) => skB.includes("'" + p + "'")))
+// 公众号排版自带编辑/预览分栏与大量报告区，必须走整页滚动（不能锁 100dvh 裁切）
+ok('公众号排版页保留 B 骨架（分栏）但不进 flush（可整页滚动）',
+  skB.includes("'/wechat-article'") && !flushPaths.includes('/wechat-article'))
 
 if (problems.length) {
   console.error('=== 导航体系护栏：失败 ===')

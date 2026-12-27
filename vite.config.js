@@ -11,7 +11,7 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
   // 与 public/_headers、vercel.json、netlify.toml、docker/nginx.conf 完全一致；
   // preview 也下发同一策略，e2e 验证的就是线上真 CSP（而非无 CSP 环境）。
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; manifest-src 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; manifest-src 'self'",
   'X-Content-Type-Options': 'nosniff'
 }
 
