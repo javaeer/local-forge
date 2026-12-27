@@ -42,6 +42,8 @@
     /* 顶栏 / 底部标签栏背景（随主题） */
     --btn-bg: #e8833a;
     --btn-fg: #1a1109;
+    --ok-bg: #2e9e6e;
+    --ok-fg: #06170f;
     --topbar-bg: rgba(16, 12, 9, 0.7);
     --tabbar-bg: rgba(16, 12, 9, 0.94);
 }
@@ -62,29 +64,6 @@ body {
     background: var(--bg);
     position: relative;
     overflow-x: hidden;
-}
-
-/* 网格 + 极光背景（固定，置于内容之后） */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background: radial-gradient(900px 520px at 78% -8%, rgba(217, 114, 59, 0.20), transparent 60%),
-    radial-gradient(820px 480px at 12% 8%, rgba(240, 160, 75, 0.16), transparent 58%),
-    radial-gradient(700px 520px at 60% 100%, rgba(184, 70, 46, 0.14), transparent 60%),
-    linear-gradient(180deg, var(--bg-2), var(--bg));
-}
-
-body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background-image: linear-gradient(rgba(210, 170, 110, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(210, 170, 110, 0.045) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 80%);
 }
 
 .app {
@@ -201,7 +180,6 @@ p.page-sub {
     transition: .2s;
     position: relative;
     overflow: hidden;
-    backdrop-filter: blur(8px);
 }
 
 .tool-card::before {
@@ -228,7 +206,6 @@ p.page-sub {
 .tool-card i {
     font-size: 26px;
     color: var(--accent);
-    filter: drop-shadow(0 0 8px rgba(232, 149, 74, .4));
     position: relative;
 }
 
@@ -246,14 +223,13 @@ p.page-sub {
     position: relative;
 }
 
-/* ---------- 面板（玻璃拟态） ---------- */
+/* ---------- 面板（实色纸感） ---------- */
 .panel {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 20px;
     margin-top: 16px;
-    backdrop-filter: blur(10px);
     box-shadow: var(--shadow);
 }
 
@@ -282,7 +258,6 @@ p.page-sub {
     display: block;
     margin-bottom: 10px;
     color: var(--accent);
-    filter: drop-shadow(0 0 8px rgba(232, 149, 74, .4));
 }
 
 .dropzone .link {
@@ -411,8 +386,9 @@ textarea:focus {
 }
 
 .btn.green {
-    background: var(--grad);
-    box-shadow: 0 4px 16px rgba(180, 85, 31, .22);
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
 }
 
 /* ---------- 进度条（辉光） ---------- */
@@ -743,21 +719,13 @@ textarea:focus {
 
     --btn-bg: #b84e14;
     --btn-fg: #ffffff;
+    --ok-bg: #1f6b4d;
+    --ok-fg: #ffffff;
     --topbar-bg: rgba(250, 244, 235, 0.85);
     --tabbar-bg: rgba(250, 244, 235, 0.95);
 }
 
-:root[data-theme="light"] body::before {
-    background: radial-gradient(900px 520px at 78% -8%, rgba(217, 121, 58, 0.12), transparent 60%),
-    radial-gradient(820px 480px at 12% 8%, rgba(240, 160, 75, 0.14), transparent 58%),
-    radial-gradient(700px 520px at 60% 100%, rgba(163, 74, 38, 0.10), transparent 60%),
-    linear-gradient(180deg, var(--bg-2), var(--bg));
-}
 
-:root[data-theme="light"] body::after {
-    background-image: linear-gradient(rgba(90, 60, 30, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(90, 60, 30, 0.05) 1px, transparent 1px);
-}
 
 /* 尊重"减少动效"偏好：关闭装饰性动画，避免眩晕 */
 @media (prefers-reduced-motion: reduce) {
@@ -865,11 +833,6 @@ textarea:focus {
 /* ============================================================
    完整重构视觉收敛（单一外壳 / 三层实色 / 平台底线）
    ============================================================ */
-body[data-skeleton="B"]::before, body[data-skeleton="B"]::after,
-body[data-skeleton="C"]::before, body[data-skeleton="C"]::after {
-    display: none;
-}
-body::after { opacity: .45; }
 .content--flush { max-width: none; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .content--flush > .split, .content--flush > .sk-b, .content--flush > .qr-grid, .content--flush > .io { flex: 1; min-height: 0; }
 
@@ -1005,7 +968,7 @@ body::after { opacity: .45; }
 @media (max-width: 899px) {
     .a-grid { grid-template-columns: minmax(0, 1fr) 260px; }
 }
-@media (max-width: 599px), (pointer: coarse) {
+@media (max-width: 599px) {
     .a-grid { grid-template-columns: 1fr; }
     .content.sk-A .a-params { display: none; }
     .param-summary {
@@ -1053,7 +1016,7 @@ body::after { opacity: .45; }
     .content.sk-B .split > .pane:nth-child(3),
     .content.sk-B .qr-grid > .panel:nth-child(3) { display: none; }
 }
-@media (max-width: 599px), (pointer: coarse) {
+@media (max-width: 599px) {
     .content.sk-B.content--flush > h1.page-title,
     .content.sk-B.content--flush > p.page-sub,
     .content.sk-B.content--flush > .panel,
@@ -1097,19 +1060,17 @@ body::after { opacity: .45; }
 .c-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .c-bar .btn { min-height: 36px; }
 .c-bar .c-toc-toggle { display: none; }
-.c-bar .c-search { display: none; flex: 1; min-width: 140px; }
 .content.sk-C .c-prev-next { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 
 @media (max-width: 899px) {
     .content.sk-C .reader { grid-template-columns: 190px minmax(0, 72ch); gap: 16px; }
 }
-@media (max-width: 599px), (pointer: coarse) {
+@media (max-width: 599px) {
     .content.sk-C .reader { grid-template-columns: 1fr; gap: 10px; }
     .content.sk-C .reader .toc { display: none; width: 100%; max-height: 46vh; }
     .content.sk-C.c-toc-open .reader .toc { display: block; }
     .content.sk-C.c-toc-open .reader .piece { display: none; }
     .c-bar .c-toc-toggle { display: inline-flex; }
-    .c-bar .c-search { display: block; }
     .c-bar .btn { min-height: 44px; }
 }
 

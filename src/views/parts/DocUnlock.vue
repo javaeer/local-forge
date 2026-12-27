@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, shallowRef, computed } from 'vue'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
@@ -178,6 +180,11 @@ async function runDecrypt() {
     decryptBusy.value = false
   }
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>

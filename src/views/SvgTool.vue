@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import SVGTool from '../lib/svgtool.js'
 import { T } from '../lib/i18n.dev.js'
@@ -65,6 +67,12 @@ function setMsg(type, text) { message.value = { type, text } }
 function loadSample() { source.value = SAMPLE; output.value = ''; setMsg('info', T('svg.loadedSample')) }
 function clearAll() { source.value = ''; output.value = ''; message.value = null }
 function onPickFile() { fileInput.value && fileInput.value.click() }
+function loadStagedFile(f) {
+  if (!f) return
+  const r = new FileReader()
+  r.onload = () => { source.value = String(r.result || ''); output.value = ''; setMsg('ok', T('svg.loadedFile', { name: f.name })) }
+  r.readAsText(f)
+}
 function onFile(e) {
   const f = e.target.files && e.target.files[0]
   if (!f) return
@@ -170,6 +178,11 @@ function downloadOutput() {
   a.click()
   URL.revokeObjectURL(a.href)
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) loadStagedFile(staged[0])
+})
 </script>
 
 <template>

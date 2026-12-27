@@ -28,6 +28,11 @@ const pages = ref([]) // 预览：[{ url, w, h, label }]
 const pageRange = ref('') // 提取模式：页码范围，如 1-3,5,8-10
 const sheetOpen = ref(false)
 const fileLabel = computed(() => file.value ? file.value.name + ' · ' + formatSize(file.value.size) : T('shell.emptyPick'))
+const paramSummary = computed(() => {
+  if (mode.value === 'merge') return files.value.length + ' PDF · ' + (files.value[0]?.name || T('shell.emptyPick'))
+  if (mode.value === 'extract') return pageRange.value || fileLabel.value
+  return fileLabel.value
+})
 
 function onFiles(list) {
   file.value = list[0] || null
@@ -198,10 +203,10 @@ _onMountedStaged(() => {
     <button :class="{ active: mode === 'extract' }" @click="mode = 'extract'">{{ T('ui.pdftools.tabExtract') }}</button>
   </div>
 
-  <!-- 压缩（骨架 A：左文件 / 右参数与固定主操作） -->
+  <!-- 压缩 / 预览 / 合并 / 提取 / 拆分：统一骨架 A（左文件，右参数与固定主操作） -->
   <template v-if="mode === 'compress'">
     <button type="button" class="param-summary" @click="sheetOpen = true">
-      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ fileLabel }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
     </button>
     <div class="a-grid">
       <div class="panel">
@@ -209,7 +214,7 @@ _onMountedStaged(() => {
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
@@ -222,65 +227,122 @@ _onMountedStaged(() => {
     <div class="sticky-action">
       <button class="btn" :disabled="busy || !file" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
     </div>
-    <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
-      <p class="hint">{{ fileLabel }}</p>
-      <button class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
-    </MobileSheet>
   </template>
 
   <!-- 预览 -->
-  <div v-if="mode === 'preview'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
-    <div v-if="file" class="row wrap">
-      <button class="btn" :disabled="busy" @click="preview"><i class="bi bi-eye"></i> {{ T('ui.pdftools.btnPreview') }}</button>
+  <template v-else-if="mode === 'preview'">
+    <button type="button" class="param-summary" @click="sheetOpen = true">
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+    </button>
+    <div class="a-grid">
+      <div class="panel">
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
+        <div v-if="pages.length" class="pdf-pages">
+          <figure v-for="p in pages" :key="p.label">
+            <img :src="p.url" :alt="p.label" :style="{ width: Math.min(p.w, 520) + 'px' }" />
+            <figcaption>{{ p.label }} · {{ p.w }}×{{ p.h }}</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="panel a-params">
+        <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+        <p class="hint">{{ fileLabel }}</p>
+        <button class="btn a-submit" :disabled="busy || !file" @click="preview"><i class="bi bi-eye"></i> {{ T('ui.pdftools.btnPreview') }}</button>
+      </div>
     </div>
-    <div v-if="pages.length" class="pdf-pages">
-      <figure v-for="p in pages" :key="p.label">
-        <img :src="p.url" :alt="p.label" :style="{ width: Math.min(p.w, 520) + 'px' }" />
-        <figcaption>{{ p.label }} · {{ p.w }}×{{ p.h }}</figcaption>
-      </figure>
+    <div class="sticky-action">
+      <button class="btn" :disabled="busy || !file" @click="preview"><i class="bi bi-eye"></i> {{ T('ui.pdftools.btnPreview') }}</button>
     </div>
-  </div>
+  </template>
 
   <!-- 合并 -->
-  <div v-if="mode === 'merge'" class="panel">
-    <DropZone multiple accept=".pdf" single="PDF" :hint="T('ui.pdftools.mergeDropHint')" formats=".PDF" @files="onFiles" />
-    <div v-if="files.length" class="row wrap">
+  <template v-else-if="mode === 'merge'">
+    <button type="button" class="param-summary" @click="sheetOpen = true">
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+    </button>
+    <div class="a-grid">
+      <div class="panel">
+        <DropZone multiple accept=".pdf" single="PDF" :hint="T('ui.pdftools.mergeDropHint')" formats=".PDF" @files="onFiles" />
+        <ul v-if="files.length" class="files">
+          <li v-for="f in files" :key="f.name + f.size"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ f.name }}</span><span class="size">{{ formatSize(f.size) }}</span></li>
+        </ul>
+        <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
+        <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
+        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+      </div>
+      <div class="panel a-params">
+        <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+        <p class="hint">{{ T('ui.pdftools.mergeDropHint') }}</p>
+        <button class="btn a-submit" :disabled="busy || files.length < 2" @click="merge"><i class="bi bi-intersect"></i> {{ T('ui.pdftools.btnMerge', { n: files.length }) }}</button>
+      </div>
+    </div>
+    <div class="sticky-action">
       <button class="btn" :disabled="busy || files.length < 2" @click="merge"><i class="bi bi-intersect"></i> {{ T('ui.pdftools.btnMerge', { n: files.length }) }}</button>
     </div>
-    <ul v-if="files.length" class="files">
-      <li v-for="f in files" :key="f.name + f.size"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ f.name }}</span><span class="size">{{ formatSize(f.size) }}</span></li>
-    </ul>
-    <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
-    <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-    <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
-  </div>
+  </template>
 
   <!-- 按页提取 -->
-  <div v-if="mode === 'extract'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
-    <div v-if="file" class="field">
-      <label>{{ T('ui.pdftools.rangeLabel') }}</label>
-      <input v-model="pageRange" :placeholder="T('ui.pdftools.rangePh')" style="width:100%" data-testid="pdf-range" />
+  <template v-else-if="mode === 'extract'">
+    <button type="button" class="param-summary" @click="sheetOpen = true">
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+    </button>
+    <div class="a-grid">
+      <div class="panel">
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
+        <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
+        <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
+        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+      </div>
+      <div class="panel a-params">
+        <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+        <p class="hint">{{ fileLabel }}</p>
+        <div class="field">
+          <label>{{ T('ui.pdftools.rangeLabel') }}</label>
+          <input v-model="pageRange" :placeholder="T('ui.pdftools.rangePh')" style="width:100%" data-testid="pdf-range" />
+        </div>
+        <button class="btn a-submit" :disabled="busy || !pageRange.trim()" @click="extract"><i class="bi bi-file-earmark-plus"></i> {{ T('ui.pdftools.btnExtract') }}</button>
+      </div>
     </div>
-    <div v-if="file" class="row wrap">
+    <div class="sticky-action">
       <button class="btn" :disabled="busy || !pageRange.trim()" @click="extract"><i class="bi bi-file-earmark-plus"></i> {{ T('ui.pdftools.btnExtract') }}</button>
     </div>
-    <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
-    <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-    <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
-  </div>
+  </template>
 
   <!-- 拆分 -->
-  <div v-if="mode === 'split'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
-    <div v-if="file" class="row wrap">
-      <button class="btn" :disabled="busy" @click="split"><i class="bi bi-scissors"></i> {{ T('ui.pdftools.btnSplit') }}</button>
+  <template v-else>
+    <button type="button" class="param-summary" @click="sheetOpen = true">
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+    </button>
+    <div class="a-grid">
+      <div class="panel">
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
+        <ul v-if="splitParts.length" class="files">
+          <li v-for="p in splitParts" :key="p.name"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ p.name }}</span><button class="btn ghost" style="padding:4px 9px" @click="downloadPart(p)"><i class="bi bi-download"></i></button></li>
+        </ul>
+      </div>
+      <div class="panel a-params">
+        <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+        <p class="hint">{{ fileLabel }}</p>
+        <button class="btn a-submit" :disabled="busy || !file" @click="split"><i class="bi bi-scissors"></i> {{ T('ui.pdftools.btnSplit') }}</button>
+      </div>
     </div>
-    <ul v-if="splitParts.length" class="files">
-      <li v-for="p in splitParts" :key="p.name"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ p.name }}</span><button class="btn ghost" style="padding:4px 9px" @click="downloadPart(p)"><i class="bi bi-download"></i></button></li>
-    </ul>
-  </div>
+    <div class="sticky-action">
+      <button class="btn" :disabled="busy || !file" @click="split"><i class="bi bi-scissors"></i> {{ T('ui.pdftools.btnSplit') }}</button>
+    </div>
+  </template>
+
+  <!-- 移动端参数抽屉：与当前模式一一对应，避免出现点开是空白的抽屉 -->
+  <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
+    <p class="hint">{{ paramSummary }}</p>
+    <div v-if="mode === 'extract'" class="field">
+      <label>{{ T('ui.pdftools.rangeLabel') }}</label>
+      <input v-model="pageRange" :placeholder="T('ui.pdftools.rangePh')" style="width:100%" />
+    </div>
+    <button v-if="mode === 'compress'" class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
+  </MobileSheet>
 
   <div v-if="busy || progress" class="progress"><span :style="{ width: progress + '%' }"></span></div>
   <div class="row wrap" style="margin:10px 0 0">

@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { saveResume, getResume } from '../../lib/resume.js'
@@ -133,6 +135,11 @@ function enqueueTask() {
   })
   pushToast('info', T('taskCenter.queuedToast'))
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
@@ -180,7 +187,7 @@ function enqueueTask() {
           <i class="bi bi-download"></i> {{ v.name }} ({{ formatSize(v.blob.size) }})
         </button>
       </div>
-      <NextSteps v-if="volumes.length" from="/zip-compress" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
+      <NextSteps v-if="volumes.length" from="/archive" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
     </div>
 
     <div class="panel a-params">

@@ -70,12 +70,26 @@ try {
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   for (const path of ['/wechat-article', '/text', '/qr-code']) {
     await goto(path)
-    const tabs = await page.evaluate(() => getComputedStyle(document.querySelector('.b-pane-tabs')).display)
+    const info = await page.evaluate(() => {
+      const bar = document.querySelector('.b-pane-tabs')
+      return {
+        tabs: bar ? getComputedStyle(bar).display : 'none',
+        count: bar ? bar.querySelectorAll('.seg button').length : 0,
+        labels: bar ? [...bar.querySelectorAll('.seg button')].map((b) => b.textContent.trim()) : [],
+      }
+    })
     await page.evaluate(() => document.querySelector('.b-pane-tabs .seg button:nth-child(2)').click())
     await wait(120)
-    const pane = await page.evaluate(() => document.querySelector('.content.sk-B')?.dataset.pane)
-    check(`B 骨架手机 ${path}：Segmented 切换编辑/预览`,
-      tabs === 'flex' && pane === 'preview', `tabs=${tabs} pane=${pane}`)
+    const pane = await page.evaluate(() => {
+      const el = document.querySelector('.content.sk-B')
+      const shown = [...document.querySelectorAll('.content.sk-B .split > .pane, .content.sk-B .qr-grid > .panel, .content.sk-B .io > .field')]
+        .filter((x) => getComputedStyle(x).display !== 'none')
+      return { pane: el?.dataset.pane, shown: shown.length, h: shown.reduce((m, x) => Math.max(m, x.getBoundingClientRect().height), 0) }
+    })
+    check(`B 骨架手机 ${path}：只有真实存在的分栏 Tab（无空白属性 Tab）`,
+      info.tabs === 'flex' && info.count === 2, JSON.stringify(info))
+    check(`B 骨架手机 ${path}：Segmented 切换后分栏有内容`,
+      pane.pane === 'preview' && pane.shown === 1 && pane.h > 40, JSON.stringify(pane))
   }
 
   // ---------- 骨架 C：240px 目录 + 72ch 正文、关极光、行高 1.85、移动目录抽屉 ----------
@@ -89,12 +103,12 @@ try {
       return {
         cols: reader ? getComputedStyle(reader).gridTemplateColumns.split(' ').length : 0,
         lh: body ? parseFloat(getComputedStyle(body).lineHeight) / parseFloat(getComputedStyle(body).fontSize) : 0,
-        aurora: before.display,
+        aurora: before.content,
         hasBar: !!document.querySelector('.c-bar'),
       }
     })
-    check(`C 骨架桌面 ${path}：目录 + 正文 + 1.85 行高 + 关极光`,
-      c.cols === 2 && c.lh >= 1.84 && c.aurora === 'none' && c.hasBar, JSON.stringify(c))
+    check(`C 骨架桌面 ${path}：目录 + 正文 + 1.85 行高 + 无极光/网格伪元素`,
+      c.cols === 2 && c.lh >= 1.84 && (c.aurora === 'none' || c.aurora === 'normal') && c.hasBar, JSON.stringify(c))
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   await goto('/bencao', 'domcontentloaded')
@@ -117,6 +131,32 @@ try {
   check('C 骨架手机：A+ 字号生效', c0.size === '16px' && c2 === '17px', `${c0.size} → ${c2}`)
   await page.evaluate(() => document.querySelector('.c-bar button[aria-pressed]').click())
   check('C 骨架：衬线切换生效', await page.evaluate(() => document.querySelector('.content.sk-C').classList.contains('serif-on')))
+
+  // 复现评审 P0：在阅读页打开目录/衬线后跳走，残留 c-toc-open 会把下一页正文隐藏
+  await page.evaluate(() => document.querySelector('.c-bar .c-toc-toggle').click())
+  await wait(120)
+  await goto('/me')
+  const leaked = await page.evaluate(() => {
+    const el = document.querySelector('.content')
+    return {
+      toc: el.classList.contains('c-toc-open'),
+      serif: el.classList.contains('serif-on'),
+      size: el.style.getPropertyValue('--reader-size'),
+      pane: el.dataset.pane || '',
+      bodyH: document.body.scrollHeight,
+    }
+  })
+  check('跨路由状态复位：目录抽屉/衬线/字号不泄漏到下一页',
+    !leaked.toc && !leaked.serif && !leaked.size && !leaked.pane && leaked.bodyH > 200, JSON.stringify(leaked))
+
+  // 复现评审 P0：B 骨架切到「预览」后跳到非 B 页，data-pane 不得残留
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
+  await goto('/qr-code')
+  await page.evaluate(() => document.querySelector('.b-pane-tabs .seg button:nth-child(2)').click())
+  await wait(120)
+  await goto('/me')
+  check('跨路由状态复位：B 骨架 data-pane 不残留',
+    await page.evaluate(() => !document.querySelector('.content').dataset.pane))
 
   console.log(`\n结果：${results.length - failed}/${results.length} 通过`)
   if (failed) process.exitCode = 1

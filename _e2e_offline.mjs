@@ -1,5 +1,5 @@
 // A-3 离线预缓存 e2e：验证 Service Worker 的 PRECACHE_CORES / CORE_STATUS / CLEAR_CORES 协议，
-// 以及首页「离线内核」面板的交互与进度回显。
+// 以及「我的」页「离线内核」面板的交互与进度回显。
 import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/'
@@ -33,7 +33,9 @@ try {
   })
   check('A3：Service Worker 已激活', swReady === 'active', swReady)
 
-  /* 2) 离线内核面板渲染 */
+  /* 2) 离线内核面板渲染（已从首页迁到「我的」页，首页只保留智能拖放与空间入口） */
+  await page.goto(BASE + 'me', { waitUntil: 'networkidle0' })
+  await wait(700)
   const panel = await page.evaluate(() => {
     const el = document.querySelector('.offline')
     if (!el) return null
@@ -43,7 +45,7 @@ try {
       hasFetchAll: !!Array.from(el.querySelectorAll('button')).find((b) => /全部下载|Download all/i.test(b.textContent)),
     }
   })
-  check('A3：首页「离线内核」面板可见', !!panel, panel ? panel.title : 'missing')
+  check('A3：「我的」页离线内核面板可见', !!panel, panel ? panel.title : 'missing')
   check('A3：展示 12 个内核组（8 个内核 + 诗文基础/全量库 + 中医药数据 + 本地 AI 人脸）', !!panel && panel.cards === 12, panel ? `cards=${panel.cards}` : '')
   check('A3：存在「全部下载」按钮', !!panel && panel.hasFetchAll)
 

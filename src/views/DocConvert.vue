@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 // 文档转换（B-3）：Markdown → PDF / HTML。
 // 自带零依赖 Markdown 解析器；PDF 渲染支持中日韩（canvas 位图通道）。
 import { ref, computed } from 'vue'
@@ -109,6 +111,14 @@ function toMarkdown() {
     pushToast('err', T('ui.doc.toastMdFail') + ' ' + (e.message || e))
   }
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (!staged || !staged.length) return
+  const f = staged[0]
+  if (/\.html?$/i.test(f.name || '')) onHtmlFile([f])
+  else onFile([f])
+})
 </script>
 
 <template>

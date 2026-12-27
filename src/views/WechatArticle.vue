@@ -1,6 +1,8 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { usePane } from '../lib/pane.js'
-const { pane, setPane } = usePane('edit')
+const { pane, panes, hasPane, setPane } = usePane('edit', ['edit', 'preview'])
 // 公众号排版：Markdown → 微信兼容内联样式 HTML，并支持多端输出 / 模板 / 自定义主题 /
 // 图片压缩 / 粘贴截图 / SVG→PNG / 元数据校对 / 报告导出 / 批量 / 草稿 / 离线发布包。
 // 纯浏览器本地编译：不联网、不上传、不调用微信接口；产物只写入剪贴板 / 下载为文件。
@@ -151,13 +153,16 @@ async function addImageFile(f) {
   return key
 }
 
-function onFile(e) {
-  const f = e.target.files && e.target.files[0]
+function loadStagedFile(f) {
   if (!f) return
   readAsText(f).then((txt) => {
     md.value = txt
     pushToast('ok', T('views.wechatArticle.toastLoaded', { name: f.name }))
   })
+}
+function onFile(e) {
+  const f = e.target.files && e.target.files[0]
+  if (f) loadStagedFile(f)
   e.target.value = ''
 }
 
@@ -373,6 +378,11 @@ onMounted(() => {
   }
   loadDrafts()
 })
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) loadStagedFile(staged[0])
+})
 </script>
 
 <template>
@@ -385,9 +395,9 @@ onMounted(() => {
 
   <div class="b-pane-tabs">
     <div class="seg" role="tablist">
-      <button type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
+      <button v-if="hasPane('edit')" type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
+      <button v-if="hasPane('preview')" type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
+      <button v-if="hasPane('props')" type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
     </div>
   </div>
   <div class="panel">

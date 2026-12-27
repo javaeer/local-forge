@@ -67,6 +67,16 @@ try {
   check('折叠态：64px 且文案隐藏', c.w <= 66 && c.txt === 'none', JSON.stringify(c))
   check('折叠态：保留 3 空间图标且不渲染工具链接', c.icons === 3 && c.links === 0, JSON.stringify(c))
   check('折叠态：展开按钮 ≥44×44 且含 title', c.btnW >= 44 && c.btnH >= 44 && !!c.title, JSON.stringify(c))
+  const head = await page.evaluate(() => {
+    const h = document.querySelector('.sb-head')
+    return {
+      scrollW: h.scrollWidth, clientW: h.clientWidth,
+      kids: [...h.children].map((k) => Math.round(k.getBoundingClientRect().width)),
+      sidebarW: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width),
+    }
+  })
+  check('折叠态：sb-head 不横向溢出（品牌 44 + 折叠按钮 44 纵向堆叠）',
+    head.scrollW <= head.clientW + 1 && head.kids.every((w) => w <= 44) && head.sidebarW <= 66, JSON.stringify(head))
   await page.keyboard.press('BracketLeft')
   await wait(250)
   check('折叠态：[ 键可展开侧栏', await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().width > 200))

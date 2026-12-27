@@ -29,10 +29,11 @@ const BY_TYPE = {
     { route: '/media?ws=convert', titleKey: 'nav.mediaConvert', confidence: 0.96, reasonKey: 'shell.hintMedia' },
     { route: '/media?ws=pro', titleKey: 'nav.mediaPro', confidence: 0.62, reasonKey: 'shell.hintAdvanced' },
   ],
+  // 文本类文件（.txt/.md/.log…）没有「只粘贴文本」的消费方，只推荐真正能打开文件的工序：
+  // 文档转换（md/txt → PDF）与公众号排版（md → 微信 HTML）。
   text: [
-    { route: '/text', titleKey: 'nav.text', confidence: 0.94, reasonKey: 'shell.hintText' },
-    { route: '/doc-convert', titleKey: 'nav.docConvert', confidence: 0.70, reasonKey: 'shell.hintConvert' },
-    { route: '/wechat-article', titleKey: 'nav.wechatArticle', confidence: 0.52, reasonKey: 'shell.hintWechat' },
+    { route: '/doc-convert', titleKey: 'nav.docConvert', confidence: 0.94, reasonKey: 'shell.hintConvert' },
+    { route: '/wechat-article', titleKey: 'nav.wechatArticle', confidence: 0.72, reasonKey: 'shell.hintWechat' },
   ],
   other: [
     { route: '/hash', titleKey: 'nav.hash', confidence: 0.86, reasonKey: 'shell.hintHash' },

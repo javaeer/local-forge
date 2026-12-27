@@ -68,6 +68,13 @@ function pick(it) {
   current.value = it
 }
 
+const curIdx = computed(() => {
+  if (!current.value) return -1
+  return list.value.findIndex((x) => x.id === current.value.id)
+})
+const canPrev = computed(() => curIdx.value > 0)
+const canNext = computed(() => curIdx.value >= 0 && curIdx.value < list.value.length - 1)
+
 function shift(step) {
   const arr = list.value
   if (!arr.length || !current.value) return
@@ -315,7 +322,7 @@ function flash(msg) {
 </script>
 
 <template>
-  <ReaderBar :has-toc="true" @search="(q) => (query = q)" />
+  <ReaderBar :has-toc="true" :can-prev="canPrev" :can-next="canNext" @prev="shift(-1)" @next="shift(1)" />
   <h1 class="page-title">{{ T('views.classics.title') }}</h1>
   <p class="page-sub">{{ T('views.classics.sub') }}</p>
 

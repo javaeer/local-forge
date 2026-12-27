@@ -76,12 +76,26 @@ const themeIcon = computed(() => (theme.value === 'light' ? 'bi-moon-stars' : 'b
 const localeLabel = computed(() => LOCALE_SHORT[locale.value] || 'EN')
 const toolsOfCategory = (id) => (CATEGORIES.find((c) => c.id === id)?.routes || []).map(navByPath).filter(Boolean)
 const recentItems = computed(() => recent.value.slice(0, 5))
+const recentBase = (r) => String((r && (r.path || r.route)) || '').split('?')[0]
+const recentTool = (r) => navTitle(navByPath(recentBase(r))) || recentBase(r)
+const recentIcon = (r) => (navByPath(recentBase(r)) || {}).icon || 'bi-clock-history'
+
 async function loadRecent() {
   try { recent.value = (await getHistory()).slice(0, 5) } catch { recent.value = [] }
 }
 
+// 路由切换必须清掉上一页写在 <main> 上的临时态（阅读字号/衬线/目录抽屉/分栏 Tab），
+// 否则 c-toc-open 会把下一组阅读页正文隐藏、data-pane 会把 B 骨架页停在空白分栏。
+function resetContentState() {
+  const el = document.querySelector('.content')
+  if (!el) return
+  el.classList.remove('c-toc-open', 'serif-on')
+  el.style.removeProperty('--reader-size')
+  if (el.dataset.pane) delete el.dataset.pane
+}
 watch(() => route.fullPath, () => {
   closeOverlays()
+  resetContentState()
   const sp = spaceOfRoute(route.path)
   if (sp && !expandedSpaces.value.includes(sp)) expandedSpaces.value = [...expandedSpaces.value, sp]
   document.body.dataset.skeleton = route.meta?.skeleton || ''
@@ -123,7 +137,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-leaf': isLeafTool }">
+  <div class="app" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-leaf': isLeafTool, 'is-flush': route.meta?.flush }">
     <!-- ============ 唯一桌面外壳：可折叠侧栏 ============ -->
     <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }" :aria-label="shellText('spaceNav')">
       <div class="sb-head">
@@ -176,9 +190,12 @@ onUnmounted(() => {
         <div v-if="!sidebarCollapsed && recentItems.length" class="sb-recent">
           <div class="sb-group">{{ shellText('recent') }}</div>
           <RouterLink v-for="r in recentItems" :key="(r.id || r.path) + r.t"
-            :to="r.path || r.route" class="sb-link" :title="r.name || navTitle(navByPath(r.path || r.route))">
-            <i class="bi bi-clock-history"></i>
-            <span class="sb-text">{{ r.name || navTitle(navByPath(r.path || r.route)) }}</span>
+            :to="r.path || r.route" class="sb-link" :title="recentTool(r) + (r.name ? ' · ' + r.name : '')">
+            <i class="bi" :class="recentIcon(r)"></i>
+            <span class="sb-text sb-recent-text">
+              <span class="sb-recent-tool">{{ recentTool(r) }}</span>
+              <small v-if="r.name" class="sb-recent-name">{{ r.name }}</small>
+            </span>
           </RouterLink>
         </div>
       </nav>
@@ -278,7 +295,7 @@ onUnmounted(() => {
           <RouterLink to="/me" class="sheet-item" @click="closeOverlays">
             <i class="bi bi-person"></i><span>{{ shellText('me') }}</span>
           </RouterLink>
-          <RouterLink to="/#offline" class="sheet-item" @click="closeOverlays">
+          <RouterLink to="/me#offline" class="sheet-item" @click="closeOverlays">
             <i class="bi bi-cloud-download"></i><span>{{ shellText('offlineCores') }}</span>
           </RouterLink>
           <button type="button" class="sheet-item" @click="onToggleTheme">
@@ -294,10 +311,6 @@ onUnmounted(() => {
           <RouterLink to="/privacy" class="sheet-item" @click="closeOverlays">
             <i class="bi bi-shield-lock"></i><span>{{ shellText('privacy') }}</span>
           </RouterLink>
-          <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer"
-            class="sheet-item pro-entry-about" data-testid="pro-entry-about">
-            <i class="bi bi-stars"></i><span>{{ T('proPromo.title') }}</span>
-          </a>
         </div>
       </div>
     </Teleport>
@@ -309,6 +322,11 @@ onUnmounted(() => {
 
 <style scoped>
 .app { display: flex; flex-direction: row; min-height: 100%; }
+/* 骨架 B 铺满页：锁一屏高、隐藏页脚，内部面板各自滚动，不再出现页面级双滚动条 */
+.app.is-flush { height: 100vh; height: 100dvh; overflow: hidden; }
+.app.is-flush .main-col { height: 100%; min-height: 0; overflow: hidden; }
+.app.is-flush .content--flush { flex: 1; min-height: 0; overflow: hidden; }
+.app.is-flush .footer { display: none; }
 .ctx-brand {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 44px; height: 44px; border-radius: 10px; text-decoration: none;
@@ -348,6 +366,10 @@ onUnmounted(() => {
 }
 .sb-collapse:hover { color: var(--txt); border-color: var(--line-strong); }
 .sidebar.collapsed .sb-collapse { width: 44px; }
+/* 折叠态内容区只有 44px：品牌与折叠按钮纵向堆叠，避免横向挤压溢出 64px 侧栏 */
+.sidebar.collapsed .sb-head { flex-direction: column; align-items: center; gap: 6px; padding: 10px 10px 8px; }
+.sidebar.collapsed .sb-head .brand { flex: none; width: 44px; height: 44px; justify-content: center; gap: 0; }
+.sidebar.collapsed .sb-head .brand i { font-size: 20px; }
 
 .sb-search {
   display: flex; align-items: center; gap: 8px; flex: none;
@@ -387,6 +409,9 @@ onUnmounted(() => {
 .sb-link:hover { background: var(--bg-2); color: var(--txt); }
 .sb-link.active { background: var(--bg-2); color: var(--accent); font-weight: 600; }
 .sb-recent { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sb-recent-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.sb-recent-tool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-recent-name { color: var(--faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sb-foot { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .sb-theme {

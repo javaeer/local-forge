@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { hintsForFiles, allHintRoutes } from '../../src/lib/route-hint.js'
 import { getByRoute } from '../../src/lib/tool-registry.js'
 import { stageFiles, consumeStagedFiles, peekStagedFiles } from '../../src/lib/drop-files.js'
@@ -64,4 +66,37 @@ test('拖放暂存：仅内存、一次性消费、peek 不清除', () => {
   assert.deepEqual(peekStagedFiles(), ['a.pdf', 'b.png'])
   assert.deepEqual(consumeStagedFiles(), ['a.pdf', 'b.png'])
   assert.equal(consumeStagedFiles(), null)
+})
+
+test('智能推荐：每个候选目标视图都真实消费暂存文件（不允许静默丢文件）', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const routerSrc = readFileSync(root + 'src/router/index.js', 'utf8')
+  const toFile = {}
+  for (const m of routerSrc.matchAll(/'([A-Za-z0-9_]+\.vue)':\s*'(\/[^']*)'/g)) toFile[m[2]] = m[1]
+
+  // 工作区壳：/archive + ws=convert → parts/ArchiveTool.vue
+  const workspaceComp = (wsViewFile, wsId) => {
+    const src = readFileSync(root + 'src/views/' + wsViewFile, 'utf8')
+    const re = new RegExp("id: '" + wsId + "'[^}]*comp: ([A-Za-z0-9]+)")
+    return (src.match(re) || [])[1]
+  }
+
+  for (const route of allHintRoutes()) {
+    const [base, query] = route.split('?')
+    const ws = new URLSearchParams(query || '').get('ws') || ''
+    let file = toFile[base]
+    assert.ok(file, `推荐路由未在路由表登记：${base}`)
+    if (file.endsWith('Workspace.vue')) {
+      const comp = workspaceComp(file, ws)
+      assert.ok(comp, `${base}?ws=${ws} 找不到对应工作区面板`)
+      file = comp + '.vue'
+      const p = root + 'src/views/parts/' + file
+      assert.ok(existsSync(p), `面板视图不存在：parts/${file}`)
+      assert.ok(readFileSync(p, 'utf8').includes('consumeStagedFiles'), `parts/${file} 未消费暂存文件`)
+      continue
+    }
+    const p = root + 'src/views/' + file
+    assert.ok(existsSync(p), `视图不存在：${file}`)
+    assert.ok(readFileSync(p, 'utf8').includes('consumeStagedFiles'), `${file} 未消费暂存文件`)
+  }
 })

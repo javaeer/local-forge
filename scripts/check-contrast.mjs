@@ -50,6 +50,11 @@ for (const [name, src] of [['dark', darkBlock], ['light', lightBlock]]) {
   for (const k of ['txt', 'muted', 'faint', 'accent', 'accent-ink', 'accent-2', 'warn', 'danger']) {
     expect(`${name}.${k}`, t[k], t.bg, k === 'txt' ? 7 : 4.5)
   }
+  // 绿色（下载/完成态）按钮同样要求 ≥4.5，浅色下白字压橙渐变只有 3.1:1
+  for (const [name2, fgKey, bgKey] of [['green', 'ok-fg', 'ok-bg']]) {
+    expect(`${name}.${name2}`, token(src, fgKey), token(src, bgKey), 4.5)
+  }
+
   const grad = hexOf(token(src, 'grad'))
   const titleGrad = hexOf(token(src, 'title-grad'))
   if (!grad.length) problems.push(`${name}.--grad 解析不到色值`)

@@ -56,7 +56,20 @@ if (isPro) {
   ok('FOSS 首页无 PRO 横幅', !/pro-banner/.test(home))
   ok('FOSS 关于页保留克制的 Pro 文本链接', fs.existsSync(join(root, 'src/views/About.vue')) &&
     read('src/views/About.vue').includes('data-testid="pro-entry-about"'))
+  ok('FOSS more-sheet 不再常驻 Pro 外链', !/pro-entry-about/.test(app))
 }
+
+// 5) 交互细节回归护栏（评审二轮抓出的硬伤）
+const offlineCores = fs.existsSync(join(root, 'src/components/OfflineCores.vue')) ? read('src/components/OfflineCores.vue') : ''
+ok('离线内核锚点存在且不再指向死链 /#offline',
+  !/to="\/#offline"/.test(app) && offlineCores.includes('id="offline"') && app.includes('/me#offline'))
+ok('全局极光/网格伪元素已移除', !/body::before/.test(css) && !/body::after/.test(css))
+ok('面板与卡片不再使用玻璃拟态/图标辉光', !/backdrop-filter/.test(css) && !/drop-shadow/.test(css))
+ok('骨架布局断点不再被 pointer: coarse 污染',
+  !/@media \(max-width: 599px\), \(pointer: coarse\) \{[^}]*a-grid/.test(css))
+ok('智能拖放推荐目标全部消费暂存文件',
+  fs.existsSync(join(root, 'tests/unit/route-hint.test.mjs')) &&
+  read('tests/unit/route-hint.test.mjs').includes('consumeStagedFiles'))
 
 if (problems.length) {
   console.error('=== 导航体系护栏：失败 ===')

@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref } from 'vue'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
@@ -95,6 +97,11 @@ function fmtValue(v) {
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>

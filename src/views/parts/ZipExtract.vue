@@ -208,7 +208,7 @@ _onMountedStaged(() => {
     <div v-if="progress" class="progress"><span :style="{ width: progress + '%' }"></span></div>
     <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
 
-    <NextSteps v-if="nonDirEntries.length" from="/zip-extract" :get-files="collectEntries"
+    <NextSteps v-if="nonDirEntries.length" from="/archive" :get-files="collectEntries"
       :title="T('views.zipExtract.nextTitle', { n: nonDirEntries.length })" />
   </div>
 </template>

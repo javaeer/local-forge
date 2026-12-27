@@ -88,9 +88,15 @@ test('移动平台底线：表单 16px、热区 ≥44px、四向 safe-area、三
   assert.match(css, /max-width: 599px/)
   assert.match(css, /max-width: 899px/)
   assert.match(css, /min-width: 1200px/)
-  assert.match(css, /data-skeleton="B"/)
-  assert.match(css, /data-skeleton="C"/)
   assert.match(css, /font-variant-numeric: tabular-nums/)
+  // 视觉噪音已清除：不再有全局伪元素极光/网格、玻璃拟态、图标辉光
+  assert.ok(!css.includes('body::before') && !css.includes('body::after'), '全局极光/网格伪元素必须移除')
+  assert.ok(!css.includes('backdrop-filter'), '面板/卡片不得再使用玻璃拟态')
+  assert.ok(!css.includes('drop-shadow'), '图标不得再使用辉光')
+  // 布局断点只按视口宽度；粗指针只用于触控热区，不允许把平板/触屏本切进手机单栏
+  const coarseBlocks = [...css.matchAll(/@media \(max-width: 599px\), \(pointer: coarse\) \{([\s\S]*?)\n\}/g)].map((m) => m[1])
+  assert.ok(coarseBlocks.every((b) => !/a-grid|\.a-params|content\.sk-B|content\.sk-C/.test(b)),
+    '布局断点被 pointer: coarse 污染（触屏平板会被切成手机单栏）')
 })
 
 test('主按钮对比度与触屏面板形态', () => {
@@ -105,4 +111,38 @@ test('主按钮对比度与触屏面板形态', () => {
   const tip = read('src/components/HelpTip.vue')
   assert.match(tip, /lf-warn-tip-shown/)
   assert.ok(!/^\s*<HelpTip[^>]*\sopen[\s>]/m.test(read('src/views/parts/ZipCompress.vue')))
+})
+
+test('骨架 C 阅读工具条：三页接入翻页、无重复搜索框、卸载复位不留残留', () => {
+  for (const f of ['Bencao', 'Classics', 'TcmBooks']) {
+    const src = read('src/views/' + f + '.vue')
+    assert.match(src, /:can-prev="canPrev"/, `${f} 未接线 canPrev`)
+    assert.match(src, /:can-next="canNext"/, `${f} 未接线 canNext`)
+    assert.match(src, /@prev="(prevItem|shift\(-1\))"/, `${f} 未接线 prev`)
+    assert.match(src, /@next="(nextItem|shift\(1\))"/, `${f} 未接线 next`)
+    assert.ok(!src.includes('@search='), `${f} 仍绑定已被移除的重复搜索框`)
+  }
+  const bar = read('src/components/ReaderBar.vue')
+  assert.ok(!bar.includes('c-search'), 'ReaderBar 不应再内嵌重复搜索框')
+  assert.ok(bar.includes('onUnmounted(reset)'), 'ReaderBar 缺少卸载复位（c-toc-open 会残留）')
+  assert.match(bar, /removeProperty\('--reader-size'\)/)
+  const pane = read('src/lib/pane.js')
+  assert.ok(pane.includes('onUnmounted(reset)'), 'pane 缺少卸载复位（data-pane 会残留）')
+  assert.ok(pane.includes('hasPane'), 'pane 未按真实分栏暴露 Tab')
+})
+
+test('骨架 B 三个工作台页只声明真实存在的分栏（无空白「属性」Tab）', () => {
+  for (const f of ['QrCode', 'WechatArticle', 'TextTool']) {
+    const src = read('src/views/' + f + '.vue')
+    assert.ok(src.includes("usePane('edit', ['edit', 'preview'])"), `${f} 分栏清单未收敛`)
+    assert.match(src, /v-if="hasPane\('props'\)"/, `${f} 未按存在性渲染属性 Tab`)
+  }
+})
+
+test('骨架 C 路由标记：阅读类页在 C 集合、工作台类页在 B 集合', () => {
+  const router = read('src/router/index.js')
+  const b = (router.match(/const SKELETON_B = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
+  const c = (router.match(/const SKELETON_C = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
+  for (const p of ["'/wechat-article'", "'/text'", "'/qr-code'"]) assert.ok(b.includes(p), `SKELETON_B 缺 ${p}`)
+  for (const p of ["'/bencao'", "'/classics'", "'/tcmbooks'"]) assert.ok(c.includes(p), `SKELETON_C 缺 ${p}`)
 })

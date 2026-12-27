@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import DropZone from '../../components/DropZone.vue'
@@ -10,7 +12,7 @@ import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
-const tab = ref(route.query.mode || 'extract')
+const tab = ref(route.query.mode || (route.query.ws === 'convert' ? 'convert' : 'extract'))
 
 const files = ref([]) // 创建/转换的源文件
 const archives = ref([]) // 合并的多归档
@@ -134,6 +136,11 @@ async function downloadAll() {
     }
   }
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>

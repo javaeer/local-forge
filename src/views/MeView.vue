@@ -72,7 +72,7 @@ function ago(ts) {
         <RouterLink to="/privacy" class="btn ghost">{{ shellText('privacy') }}</RouterLink>
         <RouterLink to="/terms" class="btn ghost">{{ shellText('terms') }}</RouterLink>
       </div>
-      <p class="pro-note"><a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-about">{{ shellText('proLink') }} <i class="bi bi-arrow-right"></i></a></p>
+      <p class="pro-note"><a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-me">{{ shellText('proLink') }} <i class="bi bi-arrow-right"></i></a></p>
     </div>
 
     <OfflineCores />

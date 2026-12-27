@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DropZone from '../../components/DropZone.vue'
@@ -77,6 +79,11 @@ async function doRun(fn) {
     busy.value = false
   }
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>

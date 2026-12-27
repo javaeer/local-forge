@@ -11,7 +11,6 @@ import { T } from '../lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from '../lib/app-commands.js'
 import { hintsForFiles } from '../lib/route-hint.js'
 import { stageFiles } from '../lib/drop-files.js'
-import OfflineCores from '../components/OfflineCores.vue'
 import TaskBoard from '../components/TaskBoard.vue'
 
 const router = useRouter()
@@ -57,8 +56,8 @@ async function clearAllResume() {
   resumable.value = []
 }
 function resumeTo(r) { if (r && r.route) router.push(r.route) }
-function iconOf(path) { return (navByPath(path) || {}).icon || 'bi-clock-history' }
-function titleOf(path) { return navTitle(navByPath(path)) || path }
+function iconOf(path) { return (navByPath(String(path || '').split('?')[0]) || {}).icon || 'bi-clock-history' }
+function titleOf(path) { const b = String(path || '').split('?')[0]; return navTitle(navByPath(b)) || b }
 function ago(ts) {
   const s = Math.floor((Date.now() - (ts || 0)) / 1000)
   if (s < 60) return t('home.justNow')
@@ -91,10 +90,6 @@ onMounted(loadRecent)
   <div class="drop-smart" :class="{ drag: smartDrag }" data-testid="drop-smart" @dragover.prevent="smartDrag = true"
        @dragleave.prevent="smartDrag = false" @drop.prevent="onSmartDrop">
     <i class="bi bi-cloud-arrow-up"></i>
-    <div class="ds-body">
-      <strong>{{ T('shell.dropSmartTitle') }}</strong>
-      <p>{{ T('shell.dropSmartSub') }}</p>
-    </div>
     <button type="button" class="btn" @click="smartInput?.click()">{{ T('shell.dropSmartPick') }}</button>
     <input ref="smartInput" type="file" multiple hidden @change="onSmartPick" />
   </div>
@@ -199,8 +194,6 @@ onMounted(loadRecent)
     </div>
   </div>
 
-  <!-- 离线内核（A-3：按需预缓存，真·离线可用） -->
-  <OfflineCores />
 </template>
 
 <style scoped>
@@ -302,16 +295,14 @@ onMounted(loadRecent)
 .btn.sm { padding: 6px 11px; font-size: 13px; }
 
 .drop-smart {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 18px 20px; margin: 14px 0 18px;
+  display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px 20px; margin: 14px 0 18px;
   border: 1px dashed var(--line-strong); border-radius: 12px;
   background: var(--panel-solid);
 }
 .drop-smart.drag { border-color: var(--accent); border-style: solid; }
 .drop-smart > i { font-size: 28px; color: var(--accent); flex: none; }
-.ds-body { flex: 1; min-width: 200px; }
-.ds-body strong { font-size: 16px; color: var(--txt); }
-.ds-body p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
 .space-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .space-card {
   display: block; padding: 16px; border: 1px solid var(--line); border-radius: 12px;

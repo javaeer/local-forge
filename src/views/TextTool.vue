@@ -1,6 +1,7 @@
 <script setup>
 import { usePane } from '../lib/pane.js'
-const { pane, setPane } = usePane('edit')
+const { pane, panes, hasPane, setPane } = usePane('edit', ['edit', 'preview'])
+const hasIo = computed(() => ['json', 'codec', 'jwt', 'time'].includes(tab.value))
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import HelpTip from '../components/HelpTip.vue'
 import {
@@ -157,11 +158,11 @@ onMounted(() => {
   </div>
 
   <!-- JSON -->
-  <div class="b-pane-tabs">
+  <div v-if="hasIo" class="b-pane-tabs">
     <div class="seg" role="tablist">
-      <button type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
+      <button v-if="hasPane('edit')" type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
+      <button v-if="hasPane('preview')" type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
+      <button v-if="hasPane('props')" type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
     </div>
   </div>
   <div v-if="tab === 'json'" class="panel">

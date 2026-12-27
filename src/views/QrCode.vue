@@ -1,6 +1,8 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { usePane } from '../lib/pane.js'
-const { pane, setPane } = usePane('edit')
+const { pane, panes, hasPane, setPane } = usePane('edit', ['edit', 'preview'])
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
@@ -415,6 +417,13 @@ onMounted(() => {
     pushToast('info', T('ui.qr.fromText', { from: pt.from }))
   }
 })
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (!staged || !staged.length) return
+  tab.value = 'decode'
+  onDecodeFiles(staged)
+})
 </script>
 
 <template>
@@ -445,9 +454,9 @@ onMounted(() => {
   <!-- ================= 生成 ================= -->
   <div class="b-pane-tabs">
     <div class="seg" role="tablist">
-      <button type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
-      <button type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
+      <button v-if="hasPane('edit')" type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
+      <button v-if="hasPane('preview')" type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
+      <button v-if="hasPane('props')" type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
     </div>
   </div>
   <div v-if="tab === 'make'" class="qr-grid">

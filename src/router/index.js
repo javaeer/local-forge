@@ -98,7 +98,6 @@ const fileToPath = {
   'About.vue': '/about',
   'Privacy.vue': '/privacy',
   'Terms.vue': '/terms',
-  'SpaceView.vue': '/spaces/files',
   'MeView.vue': '/me',
   'NotFound.vue': '/404',
 }

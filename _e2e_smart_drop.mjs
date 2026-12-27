@@ -65,6 +65,14 @@ try {
   })
   check('智能拖放闭环：目标视图自动填入文件', filled.enabled && /已选择 1 个文件|selected 1 file/i.test(filled.msg), JSON.stringify(filled))
 
+  // 此前会静默丢文件的推荐目标：文本类 → 文档转换页应自动载入正文
+  await dropFiles(['notes.md'])
+  await page.evaluate(() => document.querySelector('[data-testid="smart-hint"] .hint-item[data-route="/doc-convert"]').click())
+  await page.waitForFunction(() => location.pathname === '/doc-convert', { timeout: 10000 })
+  await wait(300)
+  const mdLoaded = await page.evaluate(() => document.querySelector('.content textarea')?.value || '')
+  check('智能拖放闭环：文本文件在文档转换页自动载入', mdLoaded.includes('dummy-local-content'), mdLoaded.slice(0, 40))
+
   // 收起推荐
   await dropFiles(['a.pdf'])
   await page.evaluate(() => document.querySelector('[data-testid="smart-hint"] .hint-head .btn').click())

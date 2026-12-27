@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { saveResume, getResume } from '../lib/resume.js'
@@ -250,6 +252,14 @@ function sendToText() {
   stashText(text, '/ocr')
   router.push('/text')
 }
+
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (!staged || !staged.length) return
+  const f = staged[0]
+  if (/\.pdf$/i.test(f.name || '')) onPdfFiles([f])
+  else onImageFiles([f])
+})
 </script>
 
 <template>

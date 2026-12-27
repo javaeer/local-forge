@@ -191,6 +191,16 @@ function pickEntry(e) {
   openCurrent()
 }
 
+/* 上一篇 / 下一篇：按当前列表（检索结果优先）翻页 */
+const curIdx = computed(() => {
+  if (!current.value) return -1
+  return list.value.findIndex((e) => entryG(e) === current.value.g)
+})
+const canPrev = computed(() => curIdx.value > 0)
+const canNext = computed(() => curIdx.value >= 0 && curIdx.value < list.value.length - 1)
+function prevItem() { if (canPrev.value) pickEntry(list.value[curIdx.value - 1]) }
+function nextItem() { if (canNext.value) pickEntry(list.value[curIdx.value + 1]) }
+
 async function openCurrent() {
   if (!current.value) {
     currentText.value = ''
@@ -243,7 +253,7 @@ async function copyText() {
 </script>
 
 <template>
-  <ReaderBar :has-toc="true" @search="(q) => (query = q)" />
+  <ReaderBar :has-toc="true" :can-prev="canPrev" :can-next="canNext" @prev="prevItem" @next="nextItem" />
   <h1 class="page-title">{{ T(`${MSG}.title`) }}</h1>
   <p class="page-sub">{{ T(`${MSG}.sub`) }}</p>
 

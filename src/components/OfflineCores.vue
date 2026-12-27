@@ -81,7 +81,7 @@ onMounted(refresh)
 </script>
 
 <template>
-  <div class="panel offline">
+  <div id="offline" class="panel offline">
     <div class="offline-head">
       <h3 style="margin:0"><i class="bi bi-cloud-arrow-down"></i> {{ t('offline.title') }}</h3>
       <span class="badge" :class="{ ok: readyCount > 0 }">
