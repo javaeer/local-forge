@@ -285,7 +285,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     {{ T('ui.dict.sub3') }}
   </p>
 
-  <HelpTip :title="T('ui.dict.helpTitle')" icon="bi-shield-lock" open>
+  <HelpTip :title="T('ui.dict.helpTitle')" icon="bi-shield-lock">
     <p style="margin:0">
       {{ T('ui.dict.helpLead') }}<strong>{{ T('ui.dict.helpUnauth') }}</strong>{{ T('ui.dict.helpNoWeb') }}
       {{ T('ui.dict.helpRest') }}

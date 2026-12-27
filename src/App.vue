@@ -1,9 +1,12 @@
 <script setup>
 import { ref, computed, provide, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { NAV, NAV_GROUPS, TAB_ITEMS, navTitle, navShort, groupLabel } from './lib/nav.js'
-import { currentTheme, toggleTheme, currentLayout, setLayout } from './lib/theme.js'
-import { recordUsage } from './lib/history.js'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import {
+  SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace,
+  NAV, navByPath, navTitle, navShort, groupLabel, TAB_ITEMS, activeTabOf, spaceTitle, shellText,
+} from './lib/nav.js'
+import { currentTheme, toggleTheme } from './lib/theme.js'
+import { recordUsage, getHistory } from './lib/history.js'
 import { setDownloadHook } from './utils.js'
 import { typeOfName } from './lib/filetype.js'
 import { locale, t, setLocale, initLocale, availableLocales, LOCALE_NAMES, LOCALE_SHORT } from './lib/i18n.js'
@@ -13,227 +16,229 @@ import CommandPalette from './components/CommandPalette.vue'
 import ToastHost from './components/ToastHost.vue'
 import TaskCenter from './components/TaskCenter.vue'
 
-// 挂载前同步 <html lang>（i18n 已按 localStorage/系统语言初始化）
 initLocale()
 
 const route = useRoute()
-const layout = ref(currentLayout())      // 'topbar'（默认）| 'sidebar'
-const sidebarOpen = ref(false)           // 移动端抽屉
-const sidebarCollapsed = ref(true)       // 桌面侧栏：图标窄栏（默认收起，点击展开）
+const router = useRouter()
+const sidebarCollapsed = ref(false)          // 默认展开带文字；折叠是专注当前任务的临时态
+const expandedSpaces = ref(['files'])
 const paletteOpen = ref(false)
+const moreOpen = ref(false)
+const langMenu = ref(false)
 const theme = ref(currentTheme())
-const sbCloseEl = ref(null)
+const recent = ref([])
+const lastFocus = ref(null)
 
-function closeSidebar() { sidebarOpen.value = false }
-function openPalette() { paletteOpen.value = true }
-// ⌘/Ctrl+点击导航项：同源新标签打开（多标签并行），普通点击保持 RouterLink 默认跳转。
+function openPalette() { closeOverlays(); paletteOpen.value = true }
+function closeOverlays() {
+  paletteOpen.value = false
+  moreOpen.value = false
+  langMenu.value = false
+}
+function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value }
+function onToggleTheme() { theme.value = toggleTheme() }
+function pickLocale(l) { setLocale(l); langMenu.value = false; moreOpen.value = false }
+function toggleLangMenu() { langMenu.value = !langMenu.value }
+function onSpaceToggle(id) {
+  if (sidebarCollapsed.value) {
+    router.push('/spaces/' + id)
+    return
+  }
+  expandedSpaces.value = expandedSpaces.value.includes(id)
+    ? expandedSpaces.value.filter((x) => x !== id)
+    : [...expandedSpaces.value, id]
+}
 function onNavClick(e, path) {
   if (e.metaKey || e.ctrlKey) {
     e.preventDefault()
     window.open(path, '_blank', 'noopener,noreferrer')
   }
 }
-// 首页任务入口的「⌘K」按钮复用本组件已有的命令面板状态，不另建实例。
-// 用 Symbol key 统一挂载全局命令，后续新增动作无需再散落 provide 字符串。
-provide(APP_COMMANDS_KEY, { openPalette })
-function onToggleTheme() { theme.value = toggleTheme() }
-const langMenu = ref('') // '' | 'side' | 'top'，两处菜单互斥，避免跨布局残留展开态
-function pickLocale(l) { setLocale(l); langMenu.value = '' }
-function toggleLangMenu(which) { langMenu.value = langMenu.value === which ? '' : which }
-function onDocClick(e) { if (!e.target.closest('.lang-wrap')) langMenu.value = '' }
-function onEscKey(e) { if (e.key === 'Escape') langMenu.value = '' }
-function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value }
-// 汉堡按钮三态：顶栏布局（没有侧栏）→ 打开「全部工具」；移动端侧栏布局 → 打开抽屉；桌面侧栏 → 切换窄栏。
-// 修复：原实现把 v-if / v-else 两支的处理函数写反了，两种桌面布局下该按钮都是「点了没反应」的死按钮。
-function onNavToggle() {
-  if (!isSidebar.value) { paletteOpen.value = true; return }
-  if (window.matchMedia('(max-width: 960px)').matches) { sidebarOpen.value = true; return }
-  toggleCollapsed()
-}
-function switchLayout(v) {
-  layout.value = v
-  setLayout(v)
-  langMenu.value = ''
-  sidebarOpen.value = false
+function goBack() {
+  if (window.history.length > 1) router.back()
+  else router.push('/')
 }
 
-// 任意视图成功下载都自动记入"最近处理"（取下载发生时的当前路由，并推断文件类型）
+provide(APP_COMMANDS_KEY, { openPalette })
 setDownloadHook(({ filename }) => { recordUsage(route.path, filename, typeOfName(filename)) })
 
-const groupItems = (g) => NAV.filter((n) => n.group === g)
+const activeTab = computed(() => activeTabOf(route.path))
+const currentSpace = computed(() => spaceOfRoute(route.path))
+const isHome = computed(() => route.path === '/')
+const isLeafTool = computed(() =>
+  activeTab.value !== 'home' && activeTab.value !== 'me' && !route.path.startsWith('/spaces/'))
+const pageLabel = computed(() => {
+  const n = navByPath(route.path)
+  return (n && navTitle(n)) || (route.meta && route.meta.titleKey && T(route.meta.titleKey)) || t('app.brand')
+})
 const themeLabel = computed(() => (theme.value === 'light' ? t('app.darkMode') : t('app.lightMode')))
 const themeIcon = computed(() => (theme.value === 'light' ? 'bi-moon-stars' : 'bi-sun'))
 const localeLabel = computed(() => LOCALE_SHORT[locale.value] || 'EN')
-const isSidebar = computed(() => layout.value === 'sidebar')
-// 桌面顶栏布局下，只展示最常用入口，避免拥挤；其余走搜索/命令面板
-const TOP_QUICK = ['/zip-compress', '/image-convert', '/pdf-tools', '/qr-code', '/ocr', '/hash']
-const topQuickItems = computed(() => TOP_QUICK.map((p) => NAV.find((n) => n.path === p)).filter(Boolean))
+const toolsOfCategory = (id) => (CATEGORIES.find((c) => c.id === id)?.routes || []).map(navByPath).filter(Boolean)
+const recentItems = computed(() => recent.value.slice(0, 5))
+async function loadRecent() {
+  try { recent.value = (await getHistory()).slice(0, 5) } catch { recent.value = [] }
+}
 
-// 路由变化时收起移动端抽屉
-watch(() => route.fullPath, closeSidebar)
-watch(sidebarOpen, (v) => { if (v) nextTick(() => sbCloseEl.value && sbCloseEl.value.focus()) })
+watch(() => route.fullPath, () => {
+  closeOverlays()
+  const sp = spaceOfRoute(route.path)
+  if (sp && !expandedSpaces.value.includes(sp)) expandedSpaces.value = [...expandedSpaces.value, sp]
+  document.body.dataset.skeleton = route.meta?.skeleton || ''
+  loadRecent()
+}, { immediate: true })
 
 function onGlobalKey(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
-    paletteOpen.value = true
-  } else if (e.key === 'Escape' && sidebarOpen.value) {
-    closeSidebar()
+    openPalette()
+  } else if (e.key === '[' && !e.ctrlKey && !e.metaKey && !e.altKey &&
+    !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
+    sidebarCollapsed.value = !sidebarCollapsed.value
+  } else if (e.key === 'Escape') {
+    if (moreOpen.value || langMenu.value) {
+      closeOverlays()
+      lastFocus.value?.focus?.()
+    }
   }
+}
+function onDocClick(e) {
+  if (!e.target.closest('.lang-wrap')) langMenu.value = false
+}
+function openMore() {
+  lastFocus.value = document.activeElement
+  closeOverlays()
+  moreOpen.value = true
+  nextTick(() => document.querySelector('.more-sheet [data-close]')?.focus())
 }
 onMounted(() => {
   window.addEventListener('keydown', onGlobalKey)
   document.addEventListener('click', onDocClick)
-  document.addEventListener('keydown', onEscKey)
+  loadRecent()
 })
-onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
-onUnmounted(() => document.removeEventListener('click', onDocClick))
-onUnmounted(() => document.removeEventListener('keydown', onEscKey))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onGlobalKey)
+  document.removeEventListener('click', onDocClick)
+})
 </script>
 
 <template>
-  <div class="app" :class="'layout-' + layout">
-    <!-- 移动端抽屉遮罩 -->
-    <div v-if="sidebarOpen" class="scrim" @click="closeSidebar"></div>
-
-    <!-- ============ 侧边栏布局（可选） ============ -->
-    <aside
-      v-if="isSidebar"
-      class="sidebar"
-      :class="{ open: sidebarOpen, collapsed: sidebarCollapsed }"
-      :aria-label="t('app.mainNav')"
-    >
+  <div class="app" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-leaf': isLeafTool }">
+    <!-- ============ 唯一桌面外壳：可折叠侧栏 ============ -->
+    <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }" :aria-label="shellText('spaceNav')">
       <div class="sb-head">
-        <RouterLink to="/" class="brand" @click="closeSidebar">
+        <RouterLink to="/" class="brand" :title="t('app.brand')">
           <i class="bi bi-box-seam"></i>
-          <span class="brand-text">Local<b>Forge</b></span>
+          <span class="sb-text">Local<b>Forge</b></span>
         </RouterLink>
-        <button ref="sbCloseEl" class="sb-close" type="button" @click="closeSidebar" :aria-label="t('app.closeMenu')">
-          <i class="bi bi-x-lg"></i>
+        <button class="sb-collapse" type="button" data-testid="sidebar-collapse" @click="toggleCollapsed"
+          :title="sidebarCollapsed ? shellText('expandSidebar') : shellText('collapseSidebar')"
+          :aria-label="sidebarCollapsed ? shellText('expandSidebar') : shellText('collapseSidebar')"
+          :aria-expanded="!sidebarCollapsed">
+          <i class="bi" :class="sidebarCollapsed ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset'"></i>
+          <span class="sb-text">{{ sidebarCollapsed ? shellText('expandSidebar') : shellText('collapseSidebar') }}</span>
         </button>
       </div>
 
-      <button class="sb-search" type="button" @click="openPalette" :title="t('app.searchHint')">
+      <button class="sb-search" type="button" data-testid="shell-search" @click="openPalette"
+        :title="shellText('search')" :aria-label="shellText('search')">
         <i class="bi bi-search"></i>
-        <span class="sb-text">{{ t('app.search') }}</span>
-        <kbd class="sb-text">Ctrl K</kbd>
+        <span class="sb-text">{{ shellText('search') }}</span>
+        <kbd class="sb-text">⌘K</kbd>
       </button>
 
-      <!-- Pro 宣传入口：侧栏第一眼可见，直接外链跳正式版（本地版零商业逻辑） -->
-      <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" class="sb-pro" data-testid="pro-entry-side" :title="T('proPromo.title')">
-        <i class="bi bi-stars"></i>
-        <span class="sb-text">
-          <b>{{ T('proPromo.badge') }}</b>
-          <small>{{ T('proPromo.cta') }}</small>
-        </span>
-      </a>
 
       <nav class="sb-nav">
-        <template v-for="g in NAV_GROUPS" :key="g">
-          <div v-if="groupItems(g).length" class="sb-group sb-text">{{ groupLabel(g) }}</div>
-          <RouterLink
-            v-for="n in groupItems(g)" :key="n.path" :to="n.path"
-            class="sb-link" @click="onNavClick($event, n.path); closeSidebar()" :title="navTitle(n)"
-          >
-            <i class="bi" :class="n.icon"></i>
-            <span class="sb-text">{{ navTitle(n) }}</span>
+        <div v-for="sp in SPACES" :key="sp.id" class="sb-space">
+          <button class="sb-space-btn" type="button" :data-space="sp.id"
+            :class="{ active: activeTab === sp.id, open: expandedSpaces.includes(sp.id) }"
+            @click="onSpaceToggle(sp.id)" :title="spaceTitle(sp.id)"
+            :aria-expanded="expandedSpaces.includes(sp.id)">
+            <i class="bi" :class="sp.icon"></i>
+            <span class="sb-text">{{ spaceTitle(sp.id) }}</span>
+            <i class="bi bi-chevron-down sb-text sb-caret"></i>
+          </button>
+          <div v-if="!sidebarCollapsed && expandedSpaces.includes(sp.id)" class="sb-space-body">
+            <template v-for="c in categoriesOfSpace(sp.id)" :key="c.id">
+              <div v-if="toolsOfCategory(c.id).length" class="sb-group">{{ groupLabel(c.id) }}</div>
+              <RouterLink
+                v-for="n in toolsOfCategory(c.id)" :key="n.path" :to="n.path"
+                class="sb-link" :class="{ active: route.path === n.path }"
+                @click="onNavClick($event, n.path)" :title="navTitle(n)"
+              >
+                <i class="bi" :class="n.icon"></i>
+                <span class="sb-text">{{ navTitle(n) }}</span>
+              </RouterLink>
+            </template>
+          </div>
+        </div>
+
+        <div v-if="!sidebarCollapsed && recentItems.length" class="sb-recent">
+          <div class="sb-group">{{ shellText('recent') }}</div>
+          <RouterLink v-for="r in recentItems" :key="(r.id || r.path) + r.t"
+            :to="r.path || r.route" class="sb-link" :title="r.name || navTitle(navByPath(r.path || r.route))">
+            <i class="bi bi-clock-history"></i>
+            <span class="sb-text">{{ r.name || navTitle(navByPath(r.path || r.route)) }}</span>
           </RouterLink>
-        </template>
+        </div>
       </nav>
 
       <div class="sb-foot">
         <div class="lang-wrap">
-          <button class="sb-theme" type="button" @click="toggleLangMenu('side')" :aria-expanded="langMenu === 'side'" :title="T('ui.app.switchLang')">
+          <button class="sb-theme" type="button" data-testid="locale-toggle" @click="toggleLangMenu" :aria-expanded="langMenu"
+            :title="T('ui.app.switchLang')" :aria-label="T('ui.app.switchLang')">
             <i class="bi bi-translate"></i>
             <span class="sb-text">{{ LOCALE_NAMES[locale] }}</span>
           </button>
-          <div v-if="langMenu === 'side'" class="lang-menu up" role="menu">
-            <button
-              v-for="l in availableLocales" :key="l" type="button" class="lang-item"
-              :class="{ active: l === locale }" role="menuitem" @click="pickLocale(l)"
-            >
+          <div v-if="langMenu" class="lang-menu up" role="menu">
+            <button v-for="l in availableLocales" :key="l" type="button" class="lang-item"
+              :class="{ active: l === locale }" role="menuitem" @click="pickLocale(l)">
               <i class="bi" :class="l === locale ? 'bi-check-circle-fill' : 'bi-circle'"></i>
               {{ LOCALE_NAMES[l] }}
             </button>
           </div>
         </div>
-        <button class="sb-theme" type="button" @click="onToggleTheme" :aria-label="themeLabel" :title="themeLabel">
+        <button class="sb-theme" type="button" data-testid="theme-toggle" @click="onToggleTheme" :aria-label="themeLabel" :title="themeLabel">
           <i class="bi" :class="themeIcon"></i>
           <span class="sb-text">{{ themeLabel }}</span>
         </button>
-        <button class="sb-theme" type="button" @click="switchLayout('topbar')" :title="t('app.toTopbar')">
-          <i class="bi bi-layout-text-window-reverse"></i>
-          <span class="sb-text">{{ t('app.toTopbar') }}</span>
-        </button>
-        <span class="badge sb-text"><i class="bi bi-shield-lock"></i> {{ t('app.localBadge') }}</span>
+        <RouterLink to="/about" class="sb-theme" :title="shellText('about')">
+          <i class="bi bi-info-circle"></i>
+          <span class="sb-text">{{ shellText('about') }}</span>
+        </RouterLink>
       </div>
     </aside>
 
-    <!-- ============ 主区域 ============ -->
+    <!-- ============ 主列 + 极简上下文顶栏 ============ -->
     <div class="main-col">
-      <!-- 顶栏：sidebar 布局下仅在移动端显示；topbar 布局下始终显示 -->
-      <header class="topbar" :class="{ 'only-mobile': isSidebar }">
-        <button
-          class="nav-toggle" type="button" @click="onNavToggle"
-          :aria-label="isSidebar ? t('app.openMenu') : t('app.allTools')"
-          :title="isSidebar ? t('app.openMenu') : t('app.allTools')"
-        >
-          <i class="bi bi-list"></i>
-        </button>
-
-        <RouterLink to="/" class="brand tb-brand">
-          <i class="bi bi-box-seam"></i>
-          <span>Local<b>Forge</b></span>
-        </RouterLink>
-
-        <nav class="tb-nav" v-if="!isSidebar">
-          <RouterLink v-for="n in topQuickItems" :key="n.path" :to="n.path" class="tb-link" @click="onNavClick($event, n.path)">
-            <i class="bi" :class="n.icon"></i> <span>{{ navShort(n) }}</span>
-          </RouterLink>
-          <button class="tb-link tb-more" type="button" @click="openPalette">
-            <i class="bi bi-grid-3x3-gap"></i> <span>{{ t('app.allTools') }}</span>
+      <header class="ctxbar">
+        <div class="ctx-left">
+          <RouterLink v-if="isHome" to="/" class="ctx-brand" :title="t('app.brand')">LF</RouterLink>
+          <button v-else class="icon-btn ctx-back" type="button" @click="goBack"
+            :title="shellText('back')" :aria-label="shellText('back')">
+            <i class="bi bi-arrow-left"></i>
           </button>
-        </nav>
-
-        <button class="top-search" type="button" @click="openPalette" :aria-label="t('app.search')">
-          <i class="bi bi-search"></i>
-          <span class="ts-text">{{ t('app.search') }}</span>
-          <kbd>⌘K</kbd>
-        </button>
-
-        <TaskCenter />
-
-        <div class="lang-wrap">
-          <button class="icon-btn" type="button" data-testid="locale-toggle" @click="toggleLangMenu('top')" :aria-expanded="langMenu === 'top'" :title="T('ui.app.switchLang')">
-            <span class="locale-label">{{ localeLabel }}</span>
-          </button>
-          <div v-if="langMenu === 'top'" class="lang-menu" role="menu">
-            <button
-              v-for="l in availableLocales" :key="l" type="button" class="lang-item"
-              :class="{ active: l === locale }" role="menuitem" @click="pickLocale(l)"
-            >
-              <i class="bi" :class="l === locale ? 'bi-check-circle-fill' : 'bi-circle'"></i>
-              {{ LOCALE_NAMES[l] }}
-            </button>
+          <div class="crumbs">
+            <span v-if="currentSpace" class="crumb">{{ spaceTitle(currentSpace) }}</span>
+            <span v-if="currentSpace" class="crumb-sep">/</span>
+            <span class="crumb-title" :title="pageLabel">{{ pageLabel }}</span>
           </div>
         </div>
-        <button class="icon-btn" type="button" data-testid="theme-toggle" @click="onToggleTheme" :aria-label="themeLabel" :title="themeLabel">
-          <i class="bi" :class="themeIcon"></i>
-        </button>
-        <button
-          class="icon-btn" type="button" data-testid="layout-toggle" @click="switchLayout(isSidebar ? 'topbar' : 'sidebar')"
-          :title="isSidebar ? t('app.toTopbar') : t('app.toSidebar')" :aria-label="isSidebar ? t('app.toTopbar') : t('app.toSidebar')"
-        >
-          <i class="bi" :class="isSidebar ? 'bi-layout-text-window-reverse' : 'bi-layout-sidebar-inset'"></i>
-        </button>
-
-        <!-- Pro 宣传入口：固定在顶栏最右端，桌面/移动通用，直接外链跳正式版 -->
-        <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" class="tb-pro" data-testid="pro-entry" :title="T('proPromo.title')">
-          <i class="bi bi-stars"></i> <span>{{ T('proPromo.badge') }}</span>
-        </a>
+        <div class="ctx-right">
+          <button class="icon-btn ctx-search" type="button" data-testid="mobile-search"
+            @click="openPalette" :title="shellText('search')" :aria-label="shellText('search')">
+            <i class="bi bi-search"></i>
+          </button>
+          <TaskCenter />
+          <button class="icon-btn ctx-more" type="button" data-testid="more-toggle"
+            @click="openMore" :title="shellText('more')" :aria-label="shellText('more')"
+            :aria-expanded="moreOpen">
+            <i class="bi bi-three-dots"></i>
+          </button>
+        </div>
       </header>
 
-      <main class="content">
+      <main class="content" :class="['sk-' + (route.meta?.skeleton || 'A'), { 'content--flush': route.meta?.flush }]">
         <RouterView />
       </main>
 
@@ -249,17 +254,53 @@ onUnmounted(() => document.removeEventListener('keydown', onEscKey))
       </footer>
     </div>
 
-    <!-- 移动端底部标签栏 -->
-    <nav class="tabbar" :aria-label="t('app.quickNav')">
-      <RouterLink v-for="n in TAB_ITEMS" :key="n.path" :to="n.path" class="tab">
-        <i class="bi" :class="n.icon"></i>
-        <span>{{ navShort(n) }}</span>
+    <!-- ============ 移动空间底栏（仅一级页，工具内页让位给吸底主操作栏） ============ -->
+    <nav v-if="!isLeafTool" class="tabbar" :aria-label="shellText('spaceNav')">
+      <RouterLink v-for="item in TAB_ITEMS" :key="item.id" :to="item.path" class="tab"
+        :class="{ active: activeTab === item.id }" :aria-current="activeTab === item.id ? 'page' : undefined">
+        <i class="bi" :class="item.icon"></i>
+        <span>{{ T(item.titleKey) }}</span>
       </RouterLink>
-      <button class="tab" type="button" @click="openPalette">
-        <i class="bi bi-grid-3x3-gap"></i>
-        <span>{{ t('app.all') }}</span>
-      </button>
     </nav>
+
+    <!-- ============ 更多 / 设置抽屉（移动端主入口，桌面亦可） ============ -->
+    <Teleport to="body">
+      <div v-if="moreOpen" class="sheet-scrim" @click.self="closeOverlays(); lastFocus?.focus?.()">
+        <div class="more-sheet" role="dialog" :aria-label="shellText('moreTitle')" aria-modal="true">
+          <div class="sheet-head">
+            <h2>{{ shellText('moreTitle') }}</h2>
+            <button type="button" data-close @click="closeOverlays(); lastFocus?.focus?.()"
+              :aria-label="shellText('closeMenu')"><i class="bi bi-x-lg"></i></button>
+          </div>
+          <button type="button" class="sheet-item" @click="openPalette">
+            <i class="bi bi-search"></i><span>{{ shellText('search') }}</span>
+          </button>
+          <RouterLink to="/me" class="sheet-item" @click="closeOverlays">
+            <i class="bi bi-person"></i><span>{{ shellText('me') }}</span>
+          </RouterLink>
+          <RouterLink to="/#offline" class="sheet-item" @click="closeOverlays">
+            <i class="bi bi-cloud-download"></i><span>{{ shellText('offlineCores') }}</span>
+          </RouterLink>
+          <button type="button" class="sheet-item" @click="onToggleTheme">
+            <i class="bi" :class="themeIcon"></i><span>{{ themeLabel }}</span>
+          </button>
+          <div class="sheet-langs">
+            <button v-for="l in availableLocales" :key="l" type="button"
+              :class="{ active: l === locale }" @click="pickLocale(l)">{{ LOCALE_NAMES[l] }}</button>
+          </div>
+          <RouterLink to="/about" class="sheet-item" @click="closeOverlays">
+            <i class="bi bi-info-circle"></i><span>{{ shellText('about') }}</span>
+          </RouterLink>
+          <RouterLink to="/privacy" class="sheet-item" @click="closeOverlays">
+            <i class="bi bi-shield-lock"></i><span>{{ shellText('privacy') }}</span>
+          </RouterLink>
+          <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer"
+            class="sheet-item pro-entry-about" data-testid="pro-entry-about">
+            <i class="bi bi-stars"></i><span>{{ T('proPromo.title') }}</span>
+          </a>
+        </div>
+      </div>
+    </Teleport>
 
     <CommandPalette v-model:open="paletteOpen" />
     <ToastHost />
@@ -268,224 +309,207 @@ onUnmounted(() => document.removeEventListener('keydown', onEscKey))
 
 <style scoped>
 .app { display: flex; flex-direction: row; min-height: 100%; }
+.ctx-brand {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 10px; text-decoration: none;
+  font-size: 16px; font-weight: 800; letter-spacing: -.5px;
+  color: var(--btn-fg); background: var(--btn-bg);
+}
 .locale-label { font-size: 12px; font-weight: 700; }
 
-/* ---------- 通用品牌 ---------- */
+/* ---------- 品牌 ---------- */
 .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: var(--txt); text-decoration: none; letter-spacing: .3px; }
-.brand i { color: var(--accent); font-size: 21px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent)); }
-.brand b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand i { color: var(--accent); font-size: 20px; }
+.brand b { color: var(--txt); font-weight: 800; }
 
-/* ---------- 侧边栏 ---------- */
+/* ---------- 侧栏：220px 默认展开带文字 / 64px 折叠只留 3 空间 + 搜索 ---------- */
 .sidebar {
-  width: 250px; flex: none;
+  width: 220px; flex: none;
   position: sticky; top: 0; align-self: flex-start;
-  height: 100vh;
-  display: flex; flex-direction: column;
-  background: var(--panel-2);
+  height: 100vh; display: flex; flex-direction: column;
+  background: var(--panel-solid);
   border-right: 1px solid var(--line);
-  backdrop-filter: blur(12px);
   z-index: 40;
-  transition: width .2s ease;
 }
-/* 桌面收起态：56px 图标窄栏，悬停展开 */
-.sidebar.collapsed { position: fixed; left: 0; top: 0; width: 56px; }
-.app:has(> .sidebar.collapsed) { padding-left: 56px; }
+.sidebar.collapsed { width: 64px; }
 .sidebar.collapsed .sb-text { display: none; }
-.sidebar.collapsed .sb-link, .sidebar.collapsed .sb-search, .sidebar.collapsed .sb-theme { justify-content: center; }
-.sidebar.collapsed:hover { width: 250px; box-shadow: 10px 0 32px rgba(0,0,0,.32); }
-.sidebar.collapsed:hover .sb-text { display: inline; }
-.sidebar.collapsed:hover .sb-link, .sidebar.collapsed:hover .sb-search, .sidebar.collapsed:hover .sb-theme { justify-content: flex-start; }
+.sidebar.collapsed .sb-collapse,
+.sidebar.collapsed .sb-search,
+.sidebar.collapsed .sb-space-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+.sidebar.collapsed .lang-wrap { width: 44px; }
+.sidebar.collapsed .sb-foot > .sb-theme { justify-content: center; padding: 0; width: 44px; }
 
-.sb-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; }
+.sb-head { display: flex; align-items: center; gap: 4px; padding: 12px 10px 8px; min-height: 56px; }
 .sb-head .brand { flex: 1; overflow: hidden; white-space: nowrap; }
-.sb-close { display: none; border: none; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
-.sb-close:hover { color: var(--txt); background: var(--panel-solid); }
+.sb-collapse {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  height: 44px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; white-space: nowrap;
+}
+.sb-collapse:hover { color: var(--txt); border-color: var(--line-strong); }
+.sidebar.collapsed .sb-collapse { width: 44px; }
 
 .sb-search {
-  display: flex; align-items: center; gap: 8px;
-  margin: 4px 12px 10px; padding: 9px 11px; cursor: pointer;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px; background: var(--panel-solid);
-  color: var(--muted); font-size: 13.5px; transition: .15s; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px; flex: none;
+  margin: 4px 10px 10px; padding: 0 11px; min-height: 44px; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-2);
+  color: var(--muted); font-size: 14px; transition: .15s; white-space: nowrap;
 }
-.sidebar.collapsed .sb-search { margin: 4px 8px 10px; }
+.sidebar.collapsed .sb-search { margin: 4px 10px 10px; width: 44px; }
 .sb-search:hover { border-color: var(--accent); color: var(--txt); }
-.sb-search i { font-size: 15px; flex: none; }
+.sb-search i { font-size: 16px; flex: none; }
 .sb-search kbd { margin-left: auto; }
 
-/* Pro 宣传入口卡（外链，无本地授权逻辑） */
-.sb-pro {
-  display: flex; align-items: center; gap: 10px; flex: none;
-  margin: 0 12px 12px; padding: 10px 12px; border-radius: 10px;
-  text-decoration: none; color: var(--on-accent);
-  background: var(--grad);
-  border: 1px solid rgba(255,255,255,.18);
-  box-shadow: 0 3px 14px rgba(184,70,46,.3);
-  transition: .15s;
+.sb-nav { flex: 1; overflow: auto; padding: 4px 8px 12px; display: flex; flex-direction: column; gap: 3px; }
+.sb-space { display: flex; flex-direction: column; }
+.sb-space-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+  padding: 0 10px; border: none; border-radius: 8px; background: transparent;
+  color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 600;
+  text-align: left; position: relative; transition: .15s; white-space: nowrap;
 }
-.sidebar.collapsed .sb-pro { margin: 0 8px 10px; justify-content: center; }
-.sb-pro:hover { color: var(--on-accent); filter: brightness(1.1); transform: translateY(-1px); }
-.sb-pro > i { font-size: 18px; flex: none; }
-.sb-pro .sb-text { display: flex; flex-direction: column; line-height: 1.35; white-space: nowrap; }
-.sb-pro .sb-text b { font-size: 13px; font-weight: 800; letter-spacing: .5px; }
-.sb-pro .sb-text small { font-size: 11px; opacity: .88; }
-
-.sb-nav { flex: 1; overflow: auto; padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 1px; }
-.sb-group { font-size: 11px; color: var(--faint); letter-spacing: .5px; text-transform: uppercase; padding: 12px 8px 4px; white-space: nowrap; }
+.sb-space-btn:hover { background: var(--bg-2); color: var(--txt); }
+.sb-space-btn.active { color: var(--txt); background: var(--bg-2); }
+.sb-space-btn.active::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.sb-space-btn i:first-child { font-size: 17px; width: 20px; text-align: center; flex: none; color: var(--accent); }
+.sb-space-btn .sb-caret { margin-left: auto; font-size: 12px; color: var(--faint); transition: .15s; }
+.sb-space-btn:not(.open) .sb-caret { transform: rotate(-90deg); }
+.sb-space-body { display: flex; flex-direction: column; padding: 2px 0 6px 8px; border-left: 1px solid var(--line); margin-left: 18px; }
+.sb-group { font-size: 12px; color: var(--faint); letter-spacing: .4px; padding: 10px 8px 4px; white-space: nowrap; }
 .sb-link {
-  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px;
+  display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 9px; border-radius: 8px;
   color: var(--muted); text-decoration: none; font-size: 13.5px; transition: .15s; white-space: nowrap;
 }
-.sb-link i { font-size: 16px; width: 18px; text-align: center; flex: none; }
-.sb-link:hover { background: var(--panel-solid); color: var(--txt); }
-.sb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.sb-link i { font-size: 15px; width: 18px; text-align: center; flex: none; }
+.sb-link:hover { background: var(--bg-2); color: var(--txt); }
+.sb-link.active { background: var(--bg-2); color: var(--accent); font-weight: 600; }
+.sb-recent { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 
-.sb-foot { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sb-foot { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .sb-theme {
   display: flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap;
-  padding: 9px 11px; border-radius: 10px; font-size: 13.5px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-solid); color: var(--txt); transition: .15s;
+  min-height: 44px; padding: 0 10px; border-radius: 8px; font-size: 13.5px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  text-decoration: none; transition: .15s;
 }
-.sb-theme:hover { border-color: var(--accent); color: var(--accent); }
+.sb-theme:hover { border-color: var(--line-strong); color: var(--txt); }
 .sb-theme i { font-size: 15px; flex: none; }
-
-/* ---------- 主列 + 顶栏 ---------- */
-.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topbar {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 18px; border-bottom: 1px solid var(--line);
-  background: var(--topbar-bg); backdrop-filter: blur(12px);
-  position: sticky; top: 0; z-index: 45;
-}
-.nav-toggle {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; flex: none; border: 1px solid var(--line-strong);
-  border-radius: 10px; background: var(--panel-2);
-  color: var(--txt); cursor: pointer; font-size: 19px;
-}
-.nav-toggle:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tb-brand { flex: none; margin-right: 4px; }
-.tb-nav { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.tb-link {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 9px;
-  color: var(--muted); text-decoration: none; font-size: 13.5px; white-space: nowrap;
-  background: transparent; border: 1px solid transparent; cursor: pointer; transition: .15s;
-}
-.tb-link:hover { background: var(--panel-2); color: var(--txt); border-color: var(--line); }
-.tb-link.router-link-active { background: var(--grad-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-.tb-link i { font-size: 15px; }
-
-.top-search {
-  display: flex; align-items: center; gap: 8px; margin-left: auto;
-  padding: 8px 11px; cursor: pointer; border-radius: 10px; white-space: nowrap;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-solid); color: var(--muted); font-size: 13px;
-}
-.top-search:hover { border-color: var(--accent); color: var(--txt); }
-.top-search kbd { margin-left: 6px; }
-.icon-btn {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 16px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-2); color: var(--txt); transition: .15s;
-}
-.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-/* Pro 宣传徽章：顶栏最右，暖色渐变，第一眼可见（外链，无本地授权逻辑） */
-.tb-pro {
-  display: inline-flex; align-items: center; gap: 6px; flex: none;
-  padding: 7px 13px; border-radius: 9px; text-decoration: none;
-  font-size: 12.5px; font-weight: 800; letter-spacing: .5px;
-  color: var(--on-accent); background: var(--grad);
-  border: 1px solid rgba(255,255,255,.18);
-  box-shadow: 0 3px 14px rgba(184,70,46,.35);
-  transition: .15s;
-}
-.tb-pro:hover { color: var(--on-accent); filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 5px 18px rgba(184,70,46,.5); }
-.tb-pro i { font-size: 14px; }
-
-/* 语言下拉（B-4：中日英韩西五语） */
 .lang-wrap { position: relative; display: inline-flex; }
 .lang-menu {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
   min-width: 150px; padding: 6px; border-radius: 12px;
-  background: var(--topbar-bg); backdrop-filter: blur(16px);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 12px 32px rgba(0,0,0,.4);
-  display: flex; flex-direction: column; gap: 2px;
+  background: var(--panel-solid); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px;
 }
 .lang-menu.up { top: auto; bottom: calc(100% + 8px); right: auto; left: 0; }
 .lang-item {
   display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
-  padding: 8px 10px; border-radius: 8px; border: none; background: transparent; cursor: pointer;
-  color: var(--txt); font-size: 13px; transition: .12s;
+  min-height: 40px; padding: 8px 10px; border-radius: 8px; border: none; background: transparent;
+  cursor: pointer; color: var(--txt); font-size: 13px;
 }
-.lang-item:hover { background: var(--grad-soft); }
+.lang-item:hover { background: var(--bg-2); }
 .lang-item.active { color: var(--accent); }
 .lang-item i { font-size: 13px; color: var(--muted); }
-.lang-item.active i { color: var(--accent); }
 
-.scrim { display: none; position: fixed; inset: 0; z-index: 35; background: rgba(4, 8, 16, 0.5); backdrop-filter: blur(2px); }
+/* ---------- 主列 + 上下文顶栏 ---------- */
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ctxbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 52px; padding: 0 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel-solid);
+  position: sticky; top: 0; z-index: 45;
+}
+.ctx-left, .ctx-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ctx-left { flex: 1; }
+.ctx-right { flex: none; }
+.crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.crumb { color: var(--muted); white-space: nowrap; }
+.crumb-sep { color: var(--faint); }
+.crumb-title { color: var(--txt); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 8px; cursor: pointer; font-size: 17px;
+  border: 1px solid transparent; background: transparent; color: var(--muted); transition: .15s;
+}
+.icon-btn:hover { border-color: var(--line); color: var(--txt); background: var(--bg-2); }
+.icon-btn:focus-visible, .sb-collapse:focus-visible, .sb-space-btn:focus-visible, .sb-theme:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.ctx-search, .ctx-more { display: none; }
 
 .foot-nav { display: flex; gap: 16px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
 .foot-nav a { color: var(--accent); text-decoration: none; font-size: 13px; }
 .foot-nav a:hover { text-decoration: underline; }
-
 kbd {
   font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 5px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-2); color: var(--muted);
+  border: 1px solid var(--line-strong); background: var(--bg-2); color: var(--muted);
 }
 
-/* 底部标签栏：仅移动端显示 */
+/* ---------- 更多抽屉 ---------- */
+.sheet-scrim {
+  position: fixed; inset: 0; z-index: 75; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, .5);
+}
+.more-sheet {
+  width: min(100%, 460px); max-height: 85vh; overflow: auto;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0; background: var(--panel-solid);
+  border: 1px solid var(--line-strong); border-top-width: 2px;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 16px; margin: 0; }
+.sheet-head button { width: 44px; height: 44px; border: none; background: transparent; color: var(--muted); cursor: pointer; }
+.sheet-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0;
+  background: var(--bg-2); color: var(--txt); text-decoration: none; font-size: 15px; cursor: pointer; text-align: left;
+}
+.sheet-item i { color: var(--accent); font-size: 17px; width: 20px; text-align: center; }
+.sheet-langs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sheet-langs button {
+  min-height: 44px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg-2); color: var(--muted); font-size: 13px;
+}
+.sheet-langs button.active { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- 移动空间底栏 ---------- */
 .tabbar { display: none; }
 
-/* ============ 响应式 ============ */
-/* 平板及以下：统一走「移动外壳」——顶栏 + 抽屉 + 底部标签栏 */
-@media (max-width: 960px) {
-  .topbar { padding: 10px 12px; gap: 8px; }
-  .tb-nav { display: none; }              /* 快捷入口下沉到底部标签栏 */
-  .top-search { margin-left: 0; flex: 1; min-height: 40px; }
-  .tb-brand { display: none; }            /* 移动端顶栏只留 菜单/搜索/工具 */
-  .top-search .ts-text { flex: 1; }
-  /* 移动端顶栏空间紧张：布局切换无意义（强制移动外壳），隐藏以容纳任务中心角标；Pro 徽章只留图标。 */
-  .topbar [data-testid="layout-toggle"] { display: none; }
-  .tb-pro span, .tb-pro .sb-text { display: none; }
-
-  .app:has(> .sidebar.collapsed) { padding-left: 0; }
-  .sidebar {
-    position: fixed; top: 0; left: 0; bottom: 0; height: 100%;
-    width: 250px !important;
-    transform: translateX(-100%); transition: transform .22s ease;
-    box-shadow: 0 20px 50px rgba(0,0,0,.5);
-  }
-  .sidebar.open { transform: translateX(0); }
-  .sidebar.collapsed .sb-text { display: inline; }   /* 移动端不做窄栏 */
-  .sidebar.collapsed .sb-link, .sidebar.collapsed .sb-search, .sidebar.collapsed .sb-theme { justify-content: flex-start; }
-  .sb-close { display: inline-flex; }
-  .scrim { display: block; }
-
-  /* 底部标签栏 */
+/* ============ 断点：600 / 900 / 1200 ============ */
+@media (min-width: 600px) and (max-width: 899px) {
+  .sidebar { width: 180px; }
+  .sidebar.collapsed { width: 64px; }
+  .sb-space-btn { font-size: 13px; }
+  .sb-group { display: none; }
+}
+@media (max-width: 599px) {
+  .sidebar { display: none; }
+  .ctxbar { min-height: 52px; padding: 0 6px 0 4px; padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(6px, env(safe-area-inset-right, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+  .ctx-search, .ctx-more { display: inline-flex; }
+  .crumbs { font-size: 15px; }
+  .crumb, .crumb-sep { display: none; }
   .tabbar {
     display: flex; justify-content: space-around; align-items: stretch;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-    background: var(--tabbar-bg); backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel-solid); border-top: 1px solid var(--line);
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
   }
   .tab {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 6px 2px; border: none; background: transparent; cursor: pointer;
-    color: var(--muted); text-decoration: none; font-size: 11px;
+    flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: none; background: transparent; color: var(--muted); text-decoration: none; font-size: 11px;
   }
   .tab i { font-size: 20px; }
-  .tab.router-link-active { color: var(--accent); }
-  /* 给底部标签栏留出空间，避免遮挡页脚 */
-  .content { padding-bottom: 76px; }
-  .footer { padding-bottom: 76px; }
+  .tab.active { color: var(--accent); }
+  .content { padding-bottom: 84px; }
+  .footer { padding-bottom: 84px; }
+  .app.is-leaf .content, .app.is-leaf .footer { padding-bottom: 24px; }
 }
-@media (max-width: 520px) {
-  .top-search kbd { display: none; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .ctxbar { min-height: 44px; }
+  .tabbar { display: none; }
+  .content, .footer { padding-bottom: 20px; }
 }
 </style>

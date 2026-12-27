@@ -1,24 +1,22 @@
-// 统一导航模型：侧边栏、命令面板(Ctrl/Cmd+K)、路由 meta 共用 Tool Registry 这一份数据源。
-// 本文件是「兼容层」：NAV / NAV_GROUPS / searchNav 全部由 tool-registry.js 派生，
-// 保留 navByPath / navTitle / navShort / groupLabel / TAB_ITEMS 等导出，消费方零改动。
+// 统一导航模型：三大空间 / 分类 / 底栏 / 命令面板全部由 tool-registry.js 派生。
+// 本文件保留兼容导出（NAV / NAV_GROUPS / navByPath / navTitle / navShort / groupLabel / TAB_ITEMS / searchNav）。
 import { t, locale } from './i18n.js'
 import { tDev } from './i18n.dev.js'
 import {
   NAV_VIEW, navGroups, searchTools, getByRoute,
+  SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace,
 } from './tool-registry.js'
 
-// 新功能词条（开发者工序等）放在独立补充包，未命中时回退主 i18n
 export const T = (key) => (key ? tDev(key, locale.value, t) : '')
 
-// NAV：从 Tool Registry 派生的只读视图（结构与原硬编码版本逐字段一致）
 export const NAV = NAV_VIEW
 export const NAV_GROUPS = navGroups()
+export { SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace }
 
 export function navByPath(path) {
   return NAV.find((n) => n.path === path) || null
 }
 
-// i18n 辅助：优先用 i18n key，未接入时回退中文
 export function navTitle(n) {
   if (!n) return ''
   return n.titleKey ? T(n.titleKey) : n.title
@@ -30,19 +28,38 @@ export function navShort(n) {
   return navTitle(n).split(' ')[0]
 }
 export function groupLabel(g) {
+  const c = CATEGORIES.find((x) => x.id === g)
+  if (c) return T(c.titleKey)
   const item = NAV.find((n) => n.group === g)
   return item && item.groupKey ? T(item.groupKey) : g
 }
+export const spaceTitle = (id) => T(`space.${id}`) || id
+export const shellText = (key, params) => T('shell.' + key, params)
 
-// 移动端底部标签栏：5 个主入口（+ App.vue 里的「全部」按钮共 6 个），其余走命令面板
-export const TAB_ITEMS = ['/', '/zip-compress', '/image-convert', '/qr-code', '/ocr'].map(
-  (p) => navByPath(p),
-).filter(Boolean)
+// 移动端空间底栏：首页 / 工坊 / 创作 / 书斋 / 我的（5 格，语义稳定，按空间高亮）
+export const TAB_ITEMS = [
+  { id: 'home', path: '/', icon: 'bi-house', titleKey: 'shell.home' },
+  ...SPACES.map((s) => ({ id: s.id, path: '/spaces/' + s.id, icon: s.icon, titleKey: s.titleKey })),
+  { id: 'me', path: '/me', icon: 'bi-person', titleKey: 'shell.me' },
+]
 
-// 命令面板检索：委托给 Tool Registry 的 searchTools，注入当前语言的标题/分组名作为匹配文本。
+// 当前路由所属底栏空间（唯一归属）：首页→home，空间工具→对应空间，关于/条款/我的→me
+export function activeTabOf(path) {
+  const p = (path || '').split('?')[0]
+  if (p === '/') return 'home'
+  if (p.startsWith('/spaces/')) {
+    const id = p.slice('/spaces/'.length)
+    return SPACES.some((s) => s.id === id) ? id : 'me'
+  }
+  if (p === '/recipe-pro') return 'files'
+  if (p === '/me' || p === '/about' || p === '/privacy' || p === '/terms') return 'me'
+  const sp = spaceOfRoute(p)
+  return sp || 'me'
+}
+
 export function searchNav(query) {
   return searchTools(query, (r) => {
     const n = getByRoute(r.route)
-    return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)}`
+    return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)} ${spaceTitle(spaceOfRoute(r.route))}`
   })
 }

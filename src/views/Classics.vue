@@ -1,4 +1,5 @@
 <script setup>
+import ReaderBar from '../components/ReaderBar.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import HelpTip from '../components/HelpTip.vue'
@@ -314,6 +315,7 @@ function flash(msg) {
 </script>
 
 <template>
+  <ReaderBar :has-toc="true" @search="(q) => (query = q)" />
   <h1 class="page-title">{{ T('views.classics.title') }}</h1>
   <p class="page-sub">{{ T('views.classics.sub') }}</p>
 

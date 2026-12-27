@@ -1,6 +1,5 @@
-// 布局 / 导航 e2e（双布局版）：
-// 验证 顶栏(默认) 与 侧栏 两种布局可切换并持久化、侧栏图标窄栏可展开、
-// 移动端底部标签栏、命令面板(Ctrl+K)、主题切换、各宽度零横向溢出。
+// 布局 / 导航 e2e（完整重构定稿形态）：
+// 单一可折叠侧栏、极简上下文顶栏、三空间、空间底栏、命令面板唯一入口、平台底线。
 import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/'
@@ -11,144 +10,179 @@ function check(name, ok, detail = '') {
   if (!ok) failed++
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`)
 }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/chromium', headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox'] })
 try {
   const page = await browser.newPage()
-  // 隔离：每次导航前固定语言为中文，避免与其它 e2e 相互串扰
   await page.evaluateOnNewDocument(() => { try { localStorage.setItem('lf-locale', 'zh-CN') } catch {} })
   const noOverflow = async () => {
     const r = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, w: window.innerWidth }))
     return r.s <= r.w + 1 ? null : `scrollW=${r.s} win=${r.w}`
   }
 
-  // ---------- 桌面 · 默认顶栏布局 ----------
-  await page.setViewport({ width: 1280, height: 900 })
+  // ---------- 桌面：单一侧栏默认展开带文字 ----------
+  await page.setViewport({ width: 1360, height: 900 })
   await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await new Promise((r) => setTimeout(r, 400))
-
+  await wait(400)
   const d = await page.evaluate(() => {
-    const app = document.querySelector('.app')
-    const top = document.querySelector('.topbar')
-    const nav = document.querySelector('.tb-nav')
-    const tabbar = document.querySelector('.tabbar')
-    const cs = (el) => (el ? getComputedStyle(el).display : 'null')
-    return { layout: app.className, top: cs(top), nav: cs(nav), tabbar: cs(tabbar), links: nav ? nav.querySelectorAll('.tb-link').length : 0 }
+    const s = document.querySelector('.sidebar')
+    const ctx = document.querySelector('.ctxbar')
+    return {
+      sbW: s ? Math.round(s.getBoundingClientRect().width) : 0,
+      sbText: s ? getComputedStyle(s.querySelector('.sb-text')).display : 'none',
+      spaceBtns: document.querySelectorAll('.sb-space-btn').length,
+      sbLinks: document.querySelectorAll('.sb-link').length,
+      ctxH: ctx ? Math.round(ctx.getBoundingClientRect().height) : 0,
+      hasLayoutToggle: !!document.querySelector('[data-testid=layout-toggle]'),
+      lfLayout: localStorage.getItem('lf-layout'),
+      tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
+    }
   })
-  check('桌面默认：布局为顶栏', d.layout.includes('layout-topbar'), d.layout)
-  check('桌面默认：顶栏可见且含快捷入口', d.top === 'flex' && d.links >= 6, `links=${d.links}`)
-  check('桌面默认：无侧边栏', !d.layout.includes('sidebar-active'), '')
-  check('桌面默认：底部标签栏隐藏', d.tabbar === 'none', `tabbar=${d.tabbar}`)
-  let o = await noOverflow(); check('桌面默认：无横向溢出', !o, o)
+  check('桌面：唯一侧栏默认展开 220px 带文字', d.sbW >= 200 && d.sbW <= 240 && d.sbText !== 'none', JSON.stringify(d))
+  check('桌面：三大空间入口 + 带文字工具链接', d.spaceBtns === 3 && d.sbLinks >= 10, `spaces=${d.spaceBtns} links=${d.sbLinks}`)
+  check('桌面：极简顶栏不折行（≤52px）', d.ctxH > 0 && d.ctxH <= 52, `ctxH=${d.ctxH}`)
+  check('桌面：无旧布局开关与 lf-layout 偏好', !d.hasLayoutToggle && d.lfLayout === null, `toggle=${d.hasLayoutToggle} ls=${d.lfLayout}`)
+  check('桌面：无底部标签栏', d.tabbar === 'none', d.tabbar)
+  check('桌面：零横向溢出', !(await noOverflow()), await noOverflow())
 
-  // 汉堡按钮：顶栏布局没有侧栏，点击应打开「全部工具」命令面板（曾因绑错函数成为死按钮）
-  await page.click('.nav-toggle')
-  await new Promise((r) => setTimeout(r, 250))
-  check('桌面顶栏：汉堡按钮打开命令面板（非死按钮）',
-    await page.evaluate(() => !!document.querySelector('.palette')))
-  // 键盘：input 与 scrim 曾同时监听 keydown 并冒泡，导致一次按键跳 2 项
+  // 折叠态：64px，仅 3 空间图标 + 搜索，文案隐藏
+  await page.click('[data-testid="sidebar-collapse"]')
+  await wait(250)
+  const c = await page.evaluate(() => {
+    const s = document.querySelector('.sidebar')
+    const btn = document.querySelector('[data-testid="sidebar-collapse"]')
+    const icons = [...document.querySelectorAll('.sb-space-btn > i:first-child')]
+      .filter((x) => getComputedStyle(x).display !== 'none')
+    return {
+      w: Math.round(s.getBoundingClientRect().width),
+      txt: getComputedStyle(s.querySelector('.sb-text')).display,
+      icons: icons.length,
+      links: document.querySelectorAll('.sb-link').length,
+      btnW: Math.round(btn.getBoundingClientRect().width),
+      btnH: Math.round(btn.getBoundingClientRect().height),
+      title: btn.getAttribute('title'),
+    }
+  })
+  check('折叠态：64px 且文案隐藏', c.w <= 66 && c.txt === 'none', JSON.stringify(c))
+  check('折叠态：保留 3 空间图标且不渲染工具链接', c.icons === 3 && c.links === 0, JSON.stringify(c))
+  check('折叠态：展开按钮 ≥44×44 且含 title', c.btnW >= 44 && c.btnH >= 44 && !!c.title, JSON.stringify(c))
+  await page.keyboard.press('BracketLeft')
+  await wait(250)
+  check('折叠态：[ 键可展开侧栏', await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().width > 200))
+
+  // 命令面板：⌘K 唯一入口，键盘导航不跳步
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control')
+  await wait(250)
+  check('命令面板：⌘K 打开', await page.evaluate(() => !!document.querySelector('.palette')))
   const idxOf = () => page.evaluate(() => [...document.querySelectorAll('.p-item')].findIndex((e) => e.classList.contains('active')))
   const step0 = await idxOf()
   await page.keyboard.press('ArrowDown')
-  await new Promise((r) => setTimeout(r, 150))
+  await wait(150)
   const step1 = await idxOf()
   check('命令面板：一次 ArrowDown 只前进 1 项', step1 - step0 === 1, `${step0} → ${step1}`)
-  await page.keyboard.press('Escape')
-  await new Promise((r) => setTimeout(r, 200))
-
-  // 切换到侧栏布局
-  await page.click('[data-testid="layout-toggle"]')
-  await new Promise((r) => setTimeout(r, 350))
-  const sb = await page.evaluate(() => {
-    const s = document.querySelector('.sidebar')
-    return { has: !!s, collapsed: s ? s.classList.contains('collapsed') : null, w: s ? Math.round(s.getBoundingClientRect().width) : 0 }
-  })
-  check('切到侧栏：侧栏出现且默认收起为窄栏', sb.has && sb.collapsed && sb.w <= 60, `width=${sb.w}`)
-  const persisted = await page.evaluate(() => localStorage.getItem('lf-layout'))
-  check('布局偏好已持久化', persisted === 'sidebar', `lf-layout=${persisted}`)
-
-  // 悬停展开侧栏
-  await page.hover('.sidebar')
-  await new Promise((r) => setTimeout(r, 350))
-  const expanded = await page.evaluate(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().width))
-  check('侧栏悬停展开', expanded > 200, `width=${expanded}`)
-
-  // 桌面侧栏布局：汉堡按钮应切换窄栏（原实现绑成了「打开抽屉」，桌面无效果）
-  await page.click('.nav-toggle')
-  await new Promise((r) => setTimeout(r, 300))
-  check('桌面侧栏：汉堡按钮展开窄栏',
-    !(await page.evaluate(() => document.querySelector('.sidebar').classList.contains('collapsed'))))
-  await page.click('.nav-toggle')
-  await new Promise((r) => setTimeout(r, 300))
-  check('桌面侧栏：再次点击收起窄栏',
-    await page.evaluate(() => document.querySelector('.sidebar').classList.contains('collapsed')))
-
-  // 切回顶栏
-  await page.click('[data-testid="layout-toggle"]')
-  await new Promise((r) => setTimeout(r, 300))
-  const back = await page.evaluate(() => ({ layout: document.querySelector('.app').className, ls: localStorage.getItem('lf-layout') }))
-  check('切回顶栏布局', back.layout.includes('layout-topbar') && back.ls === 'topbar', back.layout)
-
-  // 命令面板
-  await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control')
-  await new Promise((r) => setTimeout(r, 220))
-  check('命令面板：Ctrl+K 打开', await page.evaluate(() => !!document.querySelector('.palette')))
-  await page.type('.p-input input', 'ocr'); await new Promise((r) => setTimeout(r, 200))
+  await page.type('.p-input input', 'ocr'); await wait(200)
   const hit = await page.evaluate(() => (document.querySelector('.p-item .p-title') || {}).textContent || '')
   check('命令面板：搜索 ocr 命中', /OCR/i.test(hit), `首条="${hit}"`)
-  await page.keyboard.press('Enter'); await new Promise((r) => setTimeout(r, 400))
-  const afterPal = await page.evaluate(() => ({ path: ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname), open: !!document.querySelector('.palette') }))
-  check('命令面板：回车跳转并关闭', afterPal.path === '/ocr' && !afterPal.open, `path=${afterPal.path}`)
+  await page.keyboard.press('Escape')
+  await wait(200)
+  check('命令面板：Esc 关闭', await page.evaluate(() => !document.querySelector('.palette')))
 
-  // 主题
+  // 主题切换（侧栏按钮）
   const t0 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   await page.click('[data-testid="theme-toggle"]')
-  await new Promise((r) => setTimeout(r, 150))
+  await wait(150)
   const t1 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   check('主题：切换生效', t0 !== t1, `${t0} → ${t1}`)
 
-  // ---------- 手机 · 顶栏 + 底部标签栏 ----------
-  await page.evaluate(() => localStorage.setItem('lf-layout', 'topbar'))
-  await page.setViewport({ width: 390, height: 844 })
-  await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await new Promise((r) => setTimeout(r, 400))
-  const m = await page.evaluate(() => {
-    const tb = document.querySelector('.tabbar')
-    const tabs = [...document.querySelectorAll('.tabbar .tab')].map((e) => e.textContent.trim())
-    return { tabbar: tb ? getComputedStyle(tb).display : 'none', tabs }
-  })
-  check('手机：底部标签栏可见', m.tabbar === 'flex', `tabs=${m.tabs.length}`)
-  check('手机：标签含"全部"入口', m.tabs.some((t) => t.includes('全部')), m.tabs.join(' | '))
-  o = await noOverflow(); check('手机：无横向溢出', !o, o)
+  // 三个空间总览页
+  for (const sp of ['files', 'studio', 'library']) {
+    await page.goto(new URL('/spaces/' + sp, BASE).href, { waitUntil: 'networkidle0' })
+    await wait(220)
+    const info = await page.evaluate(() => ({
+      h1: (document.querySelector('h1.page-title') || {}).textContent.trim(),
+      cards: document.querySelectorAll('.tool-card').length,
+    }))
+    check(`空间总览 /spaces/${sp}：有标题与工具卡片`, !!info.h1 && info.cards > 0, JSON.stringify(info))
+  }
 
-  // 点底部标签直达工具（一步）
-  await page.click('.tabbar .tab:nth-child(4)')   // 二维码
-  await new Promise((r) => setTimeout(r, 400))
-  check('手机：底部标签一键直达', (await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))) === '/qr-code', await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
-
-  // 底部"全部"打开命令面板
-  await page.click('.tabbar .tab:last-child'); await new Promise((r) => setTimeout(r, 250))
-  check('手机：底部"全部"打开命令面板', await page.evaluate(() => !!document.querySelector('.palette')))
-  await page.keyboard.press('Escape'); await new Promise((r) => setTimeout(r, 200))
-
-  // 移动端侧栏布局 → 抽屉
-  await page.evaluate(() => localStorage.setItem('lf-layout', 'sidebar'))
-  await page.goto(BASE, { waitUntil: 'networkidle0' }); await new Promise((r) => setTimeout(r, 350))
-  const sbM = await page.evaluate(() => Math.round(document.querySelector('.sidebar').getBoundingClientRect().left))
-  check('手机(侧栏布局)：默认离屏', sbM < -10, `left=${sbM}`)
-  await page.click('.nav-toggle'); await new Promise((r) => setTimeout(r, 300))
-  check('手机(侧栏布局)：点开抽屉', (await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().left)) > -10)
-  await page.keyboard.press('Escape'); await new Promise((r) => setTimeout(r, 300))
-  check('手机(侧栏布局)：Esc 收起', (await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().left)) < -10)
-
-  // ---------- 平板 ----------
+  // ---------- 平板 768×1024：侧栏，无底栏 ----------
   await page.setViewport({ width: 768, height: 1024 })
-  await page.goto(BASE, { waitUntil: 'networkidle0' }); await new Promise((r) => setTimeout(r, 300))
-  check('平板：底部标签栏可见', (await page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')).display)) === 'flex')
-  o = await noOverflow(); check('平板：无横向溢出', !o, o)
+  await page.goto(BASE, { waitUntil: 'networkidle0' })
+  await wait(250)
+  const tbl = await page.evaluate(() => ({
+    sb: getComputedStyle(document.querySelector('.sidebar')).display,
+    tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
+  }))
+  check('平板 768×1024：走窄侧栏而非手机底栏', tbl.sb !== 'none' && tbl.tabbar === 'none', JSON.stringify(tbl))
+  check('平板：零横向溢出', !(await noOverflow()), await noOverflow())
+
+  // ---------- 手机 360×780：空间底栏 5 格 + 唯一高亮 + 平台底线 ----------
+  await page.setViewport({ width: 360, height: 780, isMobile: true, hasTouch: true })
+  await page.goto(BASE, { waitUntil: 'networkidle0' })
+  await wait(300)
+  const m = await page.evaluate(() => ({
+    tabs: document.querySelectorAll('.tabbar .tab').length,
+    active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
+    search: !!document.querySelector('.ctxbar [data-testid="mobile-search"]'),
+    more: !!document.querySelector('[data-testid="more-toggle"]'),
+    ctxH: Math.round(document.querySelector('.ctxbar').getBoundingClientRect().height),
+    brand: (document.querySelector('.ctx-brand') || {}).textContent.trim(),
+  }))
+  check('手机：底栏 5 格空间导航（首页唯一高亮）', m.tabs === 5 && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
+  check('手机：顶栏含搜索与更多入口、首页显示 LF', m.search && m.more && m.brand === 'LF', JSON.stringify(m))
+  check('手机：顶栏不折行（≤52px）', m.ctxH <= 52, `ctxH=${m.ctxH}`)
+  check('手机：零横向溢出', !(await noOverflow()), await noOverflow())
+
+  const samples = ['/zip-compress', '/image-convert', '/pdf-tools', '/text', '/dictionary', '/qr-code', '/hash', '/wechat-article']
+  for (const path of samples) {
+    await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
+    await wait(160)
+    const r = await page.evaluate(() => ({
+      tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
+      inputFont: [...document.querySelectorAll('.content input[type="text"], .content input:not([type]), .content textarea')]
+        .map((e) => parseFloat(getComputedStyle(e).fontSize)),
+      back: !!document.querySelector('.ctx-back'),
+    }))
+    check(`手机 ${path}：内页隐藏底栏、顶栏返回`, r.tabbar === 'none' && r.back, JSON.stringify(r))
+    check(`手机 ${path}：输入字号 ≥16px（防 iOS 缩放）`, r.inputFont.every((n) => n >= 16), JSON.stringify(r.inputFont))
+  }
+
+  // 更多抽屉与移动端搜索
+  await page.goto(BASE, { waitUntil: 'networkidle0' })
+  await wait(200)
+  await page.evaluate(() => document.querySelector('[data-testid="more-toggle"]').click())
+  await wait(200)
+  check('手机：更多抽屉含搜索/语言/主题', await page.evaluate(() =>
+    !!document.querySelector('.more-sheet') && document.querySelectorAll('.more-sheet .sheet-item').length >= 4 &&
+    document.querySelectorAll('.more-sheet .sheet-langs button').length === 5))
+  await page.keyboard.press('Escape')
+  await wait(150)
+  await page.evaluate(() => document.querySelector('[data-testid="mobile-search"]').click())
+  await wait(200)
+  check('手机：顶栏搜索打开命令面板', await page.evaluate(() => !!document.querySelector('.palette')))
+  const touchPal = await page.evaluate(() => ({
+    path: getComputedStyle(document.querySelector('.palette .p-path') || document.body).display,
+    foot: getComputedStyle(document.querySelector('.palette .p-foot') || document.body).display,
+    font: getComputedStyle(document.querySelector('.palette input')).fontSize,
+  }))
+  check('手机：命令面板为触屏形态（无路径/键盘提示、输入 16px）',
+    touchPal.path === 'none' && touchPal.foot === 'none' && parseFloat(touchPal.font) >= 16, JSON.stringify(touchPal))
+  await page.keyboard.press('Escape')
+
+  // ---------- 1100px 顶栏不折行 / 1920px 内容宽度释放 ----------
+  await page.setViewport({ width: 1100, height: 800 })
+  await page.goto(BASE, { waitUntil: 'networkidle0' })
+  await wait(220)
+  const w1100 = await page.evaluate(() => Math.round(document.querySelector('.ctxbar').getBoundingClientRect().height))
+  check('1100px：顶栏不折行（≤52px）', w1100 <= 52, `ctxH=${w1100}`)
+  await page.setViewport({ width: 1920, height: 1080 })
+  await wait(200)
+  const w1920 = await page.evaluate(() => Math.round(document.querySelector('.content').getBoundingClientRect().width))
+  check('1920px：内容区释放至 1200px（不再锁死 1080）', w1920 > 1080, `contentW=${w1920}`)
 } finally {
   await browser.close()
 }
 
-console.log(`\n布局/导航 e2e：${results.length - failed}/${results.length} 通过`)
+console.log(`\n布局 / 导航 e2e：${results.length - failed}/${results.length} 通过`)
 process.exit(failed ? 1 : 0)

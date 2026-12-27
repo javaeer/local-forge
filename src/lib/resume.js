@@ -1,3 +1,5 @@
+import { normalizeRoute } from './legacy-routes.js'
+
 // 可恢复任务（施工图 T2）：只存"可序列化的设置快照"，绝不存原始文件字节 / File / Blob。
 // 与 history.js（最近使用）并存且互不干扰：history 记"返回哪个工具"，resume 记"恢复到什么设置"。
 //
@@ -64,12 +66,18 @@ export async function safeHandleRef(handle) {
 }
 
 // ---------- 存储 ----------
+function normalizeRec(r) {
+  if (!r) return r
+  return { ...r, route: normalizeRoute(r.route) }
+}
+
 function readAll() {
   try {
     const list = JSON.parse(localStorage.getItem(LS_KEY) || '[]')
     if (!Array.isArray(list)) return []
     const now = Date.now()
     return list.filter((r) => r && typeof r === 'object' && now - (r.updatedAt || 0) < TTL_DAYS * 86400000)
+      .map(normalizeRec)
   } catch { return [] }
 }
 function writeAll(list) {

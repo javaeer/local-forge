@@ -52,6 +52,12 @@ import { T } from '../lib/i18n.dev.js'
     </p>
   </div>
 
+  <p class="pro-note" style="margin: 14px 0">
+    <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-about">
+      {{ T('shell.proLink') }} <i class="bi bi-arrow-right"></i>
+    </a>
+  </p>
+
   <section id="diagnostics" class="diagnostics">
     <h2 class="diag-title"><i class="bi bi-activity"></i> {{ T('views.about.diagTitle') }}</h2>
     <SelfTestPanel />
@@ -62,3 +68,8 @@ import { T } from '../lib/i18n.dev.js'
     <RouterLink to="/privacy" class="btn">{{ T('views.about.privacyBtn') }}</RouterLink>
   </div>
 </template>
+
+<style scoped>
+.pro-note a { color: var(--accent-ink); text-decoration: none; font-size: 14px; }
+.pro-note a:hover { text-decoration: underline; }
+</style>

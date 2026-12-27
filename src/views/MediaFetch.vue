@@ -143,7 +143,7 @@ function download(it) {
   <h1 class="page-title">{{ T('ui.mediafetch.title') }}</h1>
   <p class="page-sub">{{ T('ui.mediafetch.sub') }}</p>
 
-  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open tone="tip">
+  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" tone="tip">
     <div v-safe-html="T('ui.mediafetch.help')"></div>
   </HelpTip>
 

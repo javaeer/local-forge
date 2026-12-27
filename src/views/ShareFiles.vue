@@ -498,7 +498,7 @@ const iceLabel = computed(() => T('ui.share.iceStat', {n: iceInfo.value.candidat
   <h1 class="page-title">{{ T('ui.share.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.share.sub') }}</p>
 
-  <HelpTip :title="T('ui.share.helpTitle')" icon="bi-share" open tone="tip">
+  <HelpTip :title="T('ui.share.helpTitle')" icon="bi-share" tone="tip">
     <ol class="howto">
       <li v-safe-html="T('ui.share.help1')"></li>
       <li v-safe-html="T('ui.share.help2')"></li>

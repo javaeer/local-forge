@@ -12,18 +12,18 @@ const LOCALES = ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES']
 const ROUTES = seoRoutes()
 
 test('路由表覆盖全部工具且包含条款页', () => {
-  assert.ok(ROUTES.length >= 36)
+  assert.ok(ROUTES.length >= 24)
   assert.ok(ROUTES.includes('/'))
   assert.ok(ROUTES.includes('/terms'))
   assert.equal(new Set(ROUTES).size, ROUTES.length, '路由不应重复')
 })
 
 test('normalizePath 规范 query/hash/尾斜杠', () => {
-  assert.equal(normalizePath('/zip-compress/'), '/zip-compress')
-  assert.equal(normalizePath('/zip-compress?x=1#y'), '/zip-compress')
+  assert.equal(normalizePath('/archive/'), '/archive')
+  assert.equal(normalizePath('/archive?x=1#y'), '/archive')
   assert.equal(normalizePath(''), '/')
   assert.equal(normalizePath('/'), '/')
-  assert.equal(normalizePath('doc-unlock'), '/doc-unlock')
+  assert.equal(normalizePath('unlock'), '/unlock')
 })
 
 test('每个路由在五种语言下都有完整且唯一的元数据', () => {
@@ -52,12 +52,12 @@ test('每个路由在五种语言下都有完整且唯一的元数据', () => {
 
 test('工具页描述不等于首页描述，工具页文案来自各自词条', () => {
   const home = buildSeoMeta('/', 'zh-CN')
-  const zip = buildSeoMeta('/zip-compress', 'zh-CN')
-  const unlock = buildSeoMeta('/doc-unlock', 'zh-CN')
+  const zip = buildSeoMeta('/archive', 'zh-CN')
+  const unlock = buildSeoMeta('/unlock', 'zh-CN')
   assert.notEqual(zip.description, home.description)
   assert.notEqual(zip.description, unlock.description)
-  assert.ok(zip.description.includes('打包'))
-  assert.ok(zip.title.startsWith('压缩为 ZIP'))
+  assert.ok(zip.description.includes('归档'))
+  assert.ok(zip.title.startsWith('归档工具箱'))
   assert.ok(zip.description.includes('本地处理'))
 })
 
@@ -71,26 +71,26 @@ test('英文/西文标题不含中文字符（多语言 e2e 约束）', () => {
 })
 
 test('renderSeoHead 输出完整标签并转义特殊字符', () => {
-  const meta = buildSeoMeta('/zip-compress', 'zh-CN')
+  const meta = buildSeoMeta('/archive', 'zh-CN')
   const head = renderSeoHead(meta)
   for (const frag of ['<title>', 'name="description"', 'name="keywords"', 'rel="canonical"', 'og:title', 'twitter:card', 'application/ld+json']) {
     assert.ok(head.includes(frag), `缺少 ${frag}`)
   }
   assert.equal(escapeHtml('<script>"&\''), '&lt;script&gt;&quot;&amp;&#39;')
-  const xss = buildSeoMeta('/zip-compress', 'zh-CN')
+  const xss = buildSeoMeta('/archive', 'zh-CN')
   xss.title = '</script><script>alert(1)</script>'
   const h = renderSeoHead(xss)
   assert.ok(!h.includes('</script><script>alert(1)'))
 })
 
 test('静态外壳包含标题、描述与全站工具内链，且不含未转义标记', () => {
-  const meta = buildSeoMeta('/doc-unlock', 'zh-CN')
+  const meta = buildSeoMeta('/unlock', 'zh-CN')
   const shell = renderSeoShell(meta, 'zh-CN')
   assert.ok(shell.includes('id="seo-shell"'))
   assert.ok(shell.includes('<h1>'))
   assert.ok(shell.includes(meta.label))
-  assert.ok(shell.includes('href="/zip-compress"'))
-  assert.ok(shell.includes('href="/doc-unlock"'))
+  assert.ok(shell.includes('href="/archive"'))
+  assert.ok(shell.includes('href="/unlock"'))
   assert.ok(!shell.includes('<script'))
 })
 

@@ -1,0 +1,96 @@
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { getHistory, clearHistory } from '../lib/history.js'
+import { listResume, clearResume } from '../lib/resume.js'
+import { navByPath, navTitle, shellText } from '../lib/nav.js'
+import { locale, setLocale, availableLocales, LOCALE_NAMES } from '../lib/i18n.js'
+import { currentTheme, toggleTheme } from '../lib/theme.js'
+import { T } from '../lib/i18n.dev.js'
+import OfflineCores from '../components/OfflineCores.vue'
+
+const router = useRouter()
+const recent = ref([])
+const resumable = ref([])
+const theme = ref(currentTheme())
+onMounted(() => {
+  getHistory().then((list) => { recent.value = list }).catch(() => {})
+  try { resumable.value = listResume() } catch { resumable.value = [] }
+})
+function onTheme() { theme.value = toggleTheme() }
+function ago(ts) {
+  const s = Math.floor((Date.now() - (ts || 0)) / 1000)
+  if (s < 60) return T('home.justNow')
+  if (s < 3600) return T('home.minAgo', { n: Math.floor(s / 60) })
+  if (s < 86400) return T('home.hourAgo', { n: Math.floor(s / 3600) })
+  return T('home.dayAgo', { n: Math.floor(s / 86400) })
+}
+</script>
+
+<template>
+  <section>
+    <h1 class="page-title">{{ shellText('me') }}</h1>
+    <p class="page-sub">{{ shellText('recent') }} · {{ shellText('offlineCores') }} · {{ shellText('settings') }}</p>
+
+    <div class="panel">
+      <h3 style="margin-top:0"><i class="bi bi-clock-history"></i> {{ shellText('recent') }}</h3>
+      <p v-if="!recent.length" class="muted">{{ shellText('recentEmpty') }}</p>
+      <div v-else class="list">
+        <button v-for="r in recent.slice(0, 8)" :key="r.id" type="button" class="item" @click="router.push(r.path)">
+          <i class="bi bi-arrow-right-short"></i>
+          <span>{{ navTitle(navByPath(r.path)) || r.name || r.path }}</span>
+          <small>{{ ago(r.t) }}</small>
+        </button>
+      </div>
+      <button v-if="recent.length" type="button" class="btn ghost" @click="clearHistory(); recent = []">
+        <i class="bi bi-eraser"></i> {{ T('home.clear') }}
+      </button>
+    </div>
+
+    <div v-if="resumable.length" class="panel">
+      <h3 style="margin-top:0"><i class="bi bi-arrow-repeat"></i> {{ T('task.resumeTitle') }}</h3>
+      <div class="list">
+        <button v-for="r in resumable" :key="r.id" type="button" class="item" @click="router.push(r.route)">
+          <i class="bi bi-arrow-right-short"></i>
+          <span>{{ navTitle(navByPath(r.route)) || r.route }}</span>
+        </button>
+      </div>
+      <button type="button" class="btn ghost" @click="clearResume(); resumable = []">{{ T('task.resumeClear') }}</button>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0"><i class="bi bi-sliders"></i> {{ shellText('settings') }}</h3>
+      <div class="opts">
+        <button type="button" class="btn ghost" @click="onTheme">
+          <i class="bi" :class="theme === 'light' ? 'bi-moon-stars' : 'bi-sun'"></i> {{ shellText('theme') }}
+        </button>
+        <button v-for="l in availableLocales" :key="l" type="button" class="btn ghost"
+          :class="{ active: l === locale }" @click="setLocale(l)">{{ LOCALE_NAMES[l] }}</button>
+      </div>
+      <div class="opts">
+        <RouterLink to="/about" class="btn ghost">{{ shellText('about') }}</RouterLink>
+        <RouterLink to="/privacy" class="btn ghost">{{ shellText('privacy') }}</RouterLink>
+        <RouterLink to="/terms" class="btn ghost">{{ shellText('terms') }}</RouterLink>
+      </div>
+      <p class="pro-note"><a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-about">{{ shellText('proLink') }} <i class="bi bi-arrow-right"></i></a></p>
+    </div>
+
+    <OfflineCores />
+  </section>
+</template>
+
+<style scoped>
+.muted { color: var(--muted); }
+.list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.item {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg-2); color: var(--txt); cursor: pointer; text-align: left; font-size: 14px;
+}
+.item i { color: var(--accent); }
+.item small { margin-left: auto; color: var(--faint); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.btn.active { border-color: var(--accent); color: var(--accent); }
+.pro-note { margin: 12px 0 0; font-size: 13px; }
+.pro-note a { color: var(--accent-ink); text-decoration: none; }
+</style>

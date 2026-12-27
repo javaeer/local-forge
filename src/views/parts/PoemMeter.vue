@@ -1,10 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import HelpTip from '../components/HelpTip.vue'
-import { T } from '../lib/i18n.dev.js'
-import { loadClassics } from '../lib/classics.js'
-import { analyzePoem, lookupChar, groupChars, rhymeCatalog, TONE_MULTI } from '../lib/poemmeter.js'
+import HelpTip from '../../components/HelpTip.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { loadClassics } from '../../lib/classics.js'
+import { analyzePoem, lookupChar, groupChars, rhymeCatalog, TONE_MULTI } from '../../lib/poemmeter.js'
 
 const route = useRoute()
 const tab = ref('check')

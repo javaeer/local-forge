@@ -1,4 +1,6 @@
 <script setup>
+import { usePane } from '../lib/pane.js'
+const { pane, setPane } = usePane('edit')
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import HelpTip from '../components/HelpTip.vue'
 import {
@@ -140,7 +142,7 @@ onMounted(() => {
     <b>{{ T('ui.text.subOffline') }}</b>{{ T('ui.text.sub2') }}
   </p>
 
-  <HelpTip :title="T('ui.text.helpTitle')" icon="bi-shield-lock" open>
+  <HelpTip :title="T('ui.text.helpTitle')" icon="bi-shield-lock">
     <p style="margin:0">
       {{ T('ui.text.help1') }}
       {{ T('ui.text.help2a') }}<b>{{ T('ui.text.help2b') }}</b>{{ T('ui.text.help2c') }}
@@ -155,6 +157,13 @@ onMounted(() => {
   </div>
 
   <!-- JSON -->
+  <div class="b-pane-tabs">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
+      <button type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
+      <button type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
+    </div>
+  </div>
   <div v-if="tab === 'json'" class="panel">
     <div class="row wrap">
       <div class="field">

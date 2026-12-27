@@ -57,7 +57,7 @@ try {
   await wait(250)
   const searched = await page.evaluate(() => Array.from(document.querySelectorAll('.palette .p-item'))
     .map((e) => (e.querySelector('.p-path') || {}).textContent.trim()))
-  check('Registry：检索 zip 命中压缩工具', searched.includes('/zip-compress'), searched.join(', '))
+  check('Registry：检索 zip 命中压缩工具', searched.includes('/archive'), searched.join(', '))
   await page.keyboard.press('Escape')
   await wait(200)
 

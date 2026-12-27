@@ -69,21 +69,21 @@ try {
   await wait(700)
 
   // 语言菜单应列出 5 种语言
-  await page.evaluate(() => document.querySelector('.topbar [data-testid=locale-toggle]').click())
+  await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
   await wait(250)
   const menu = await page.evaluate(() => Array.from(document.querySelectorAll('.lang-menu .lang-item')).map((x) => x.textContent.trim()))
   check('B4：语言菜单列出 5 种语言', menu.length === 5, menu.join(' | '))
   check('B4：含中文/English/日本語/한국어/Español',
     ['中文', 'English', '日本語', '한국어', 'Español'].every((n) => menu.some((m) => m.includes(n))), menu.join(' | '))
   // 关闭菜单，保证后续循环从「关闭态」开始
-  await page.evaluate(() => document.querySelector('.topbar [data-testid=locale-toggle]').click())
+  await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
   await wait(200)
 
-  // 切到侧栏布局，便于读取分组标题与全部导航条目
-  await page.evaluate(() => document.querySelector('[data-testid=layout-toggle]').click())
-  await wait(500)
-  const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar'))
-  check('B4：可切换到侧栏布局', hasSidebar)
+  // 唯一外壳：默认展开带文字的侧栏，无布局切换开关
+  const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar') &&
+    getComputedStyle(document.querySelector('.sidebar')).display !== 'none' &&
+    !document.querySelector('[data-testid=layout-toggle]'))
+  check('B4：单一侧栏外壳且无旧布局开关', hasSidebar)
 
   const cases = [
     { name: 'English', lang: 'en', expect: /search/i, where: 'ts-text' },
@@ -95,7 +95,7 @@ try {
 
   for (const c of cases) {
     // 打开菜单并点击目标语言
-    await page.evaluate(() => document.querySelector('.topbar [data-testid=locale-toggle]').click())
+    await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
     await wait(220)
     await page.evaluate((nm) => {
       const item = Array.from(document.querySelectorAll('.lang-menu .lang-item')).find((x) => x.textContent.includes(nm))
@@ -105,7 +105,7 @@ try {
     const got = await page.evaluate(() => ({
       lang: document.documentElement.getAttribute('lang'),
       stored: localStorage.getItem('lf-locale'),
-      text: (document.querySelector('.top-search .ts-text') || {}).textContent || '',
+      text: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
       title: document.title,
     }))
     check(`B4：切到 ${c.name} → <html lang>`, got.lang === c.lang, got.lang)
@@ -182,7 +182,7 @@ try {
   await wait(500)
   const afterReload = await page.evaluate(() => ({
     lang: document.documentElement.getAttribute('lang'),
-    search: (document.querySelector('.top-search .ts-text') || {}).textContent || '',
+    search: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
   }))
   check('B4：刷新后保持语言偏好', afterReload.lang === 'zh-CN' && /搜索/.test(afterReload.search), `${afterReload.lang} / ${afterReload.search}`)
 

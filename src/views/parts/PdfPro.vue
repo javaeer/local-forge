@@ -1,15 +1,15 @@
 <script setup>
 import { ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
 import {
   imagesToPdf, pdfToImages, watermarkPdf, addPageNumbers, organizePdf, extractPdfText, readPdfMeta, writePdfMeta,
-} from '../lib/pdfpro.js'
-import { createZip } from '../lib/archive.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
-import { T } from '../lib/i18n.dev.js'
+} from '../../lib/pdfpro.js'
+import { createZip } from '../../lib/archive.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
+import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
 const tab = ref(['img2pdf', 'pdf2img', 'stamp', 'organize'].includes(route.query.tab) ? route.query.tab : 'img2pdf')
@@ -173,7 +173,7 @@ function downloadText(t, name) {
     {{ T('ui.pdfpro.sub1') }} <b>pdf-lib</b> {{ T('ui.pdfpro.sub2') }} <b>pdf.js</b> {{ T('ui.pdfpro.sub3') }}<b>{{ T('ui.pdfpro.subNoUpload') }}</b>{{ T('ui.pdfpro.subEnd') }}
   </p>
 
-  <HelpTip :title="T('ui.pdfpro.helpTitle')" icon="bi-info-circle" open>
+  <HelpTip :title="T('ui.pdfpro.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
       <li><b>{{ T('ui.pdfpro.helpImgTitle') }}</b>{{ T('ui.pdfpro.helpImgDesc') }}</li>
       <li><b>{{ T('ui.pdfpro.helpPdfTitle') }}</b>{{ T('ui.pdfpro.helpPdfDesc') }}</li>

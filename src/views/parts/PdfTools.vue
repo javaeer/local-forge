@@ -1,16 +1,19 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import NextSteps from '../components/NextSteps.vue'
-import { compressPdf, mergePdf, splitPdf, extractPdfPages } from '../lib/pdf.js'
-import { formatSize, downloadBlob } from '../utils.js'
-import { consumePending } from '../lib/workflow.js'
-import { pushToast } from '../lib/toast.js'
-import { T } from '../lib/i18n.dev.js'
-import { enqueue } from '../lib/task-store.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import NextSteps from '../../components/NextSteps.vue'
+import MobileSheet from '../../components/MobileSheet.vue'
+import { compressPdf, mergePdf, splitPdf, extractPdfPages } from '../../lib/pdf.js'
+import { formatSize, downloadBlob } from '../../utils.js'
+import { consumePending } from '../../lib/workflow.js'
+import { pushToast } from '../../lib/toast.js'
+import { T } from '../../lib/i18n.dev.js'
+import { enqueue } from '../../lib/task-store.js'
 
 const route = useRoute()
 const mode = ref(route.query.mode || 'compress') // compress | preview | merge | split
@@ -23,6 +26,8 @@ const result = ref(null) // 压缩/合并结果
 const splitParts = ref([]) // 拆分输出
 const pages = ref([]) // 预览：[{ url, w, h, label }]
 const pageRange = ref('') // 提取模式：页码范围，如 1-3,5,8-10
+const sheetOpen = ref(false)
+const fileLabel = computed(() => file.value ? file.value.name + ' · ' + formatSize(file.value.size) : T('shell.emptyPick'))
 
 function onFiles(list) {
   file.value = list[0] || null
@@ -69,7 +74,7 @@ async function preview() {
   message.value = { type: 'info', text: T('ui.pdftools.parsing') }
   try {
     const pdfjs = await import('pdfjs-dist')
-    const { ensurePdfWorker } = await import('../lib/pdfworker.js')
+    const { ensurePdfWorker } = await import('../../lib/pdfworker.js')
     await ensurePdfWorker()
     const data = new Uint8Array(await file.value.arrayBuffer())
     const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise
@@ -163,13 +168,19 @@ function enqueueTask() {
   })
   pushToast('info', T('taskCenter.queuedToast'))
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('ui.pdftools.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.pdftools.sub') }}</p>
 
-  <HelpTip :title="T('ui.pdftools.helpTitle')" icon="bi-file-earmark-pdf" open>
+  <HelpTip :title="T('ui.pdftools.helpTitle')" icon="bi-file-earmark-pdf">
     <ul>
       <li><b>{{ T('ui.pdftools.tabCompress') }}</b>：{{ T('ui.pdftools.helpCompress') }}</li>
       <li><b>{{ T('ui.pdftools.tabPreview') }}</b>：{{ T('ui.pdftools.helpPreview') }}</li>
@@ -187,17 +198,35 @@ function enqueueTask() {
     <button :class="{ active: mode === 'extract' }" @click="mode = 'extract'">{{ T('ui.pdftools.tabExtract') }}</button>
   </div>
 
-  <!-- 压缩 -->
-  <div v-if="mode === 'compress'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
-    <div v-if="file" class="row wrap">
-      <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
-      <button class="btn btn-queue" data-testid="pdf-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+  <!-- 压缩（骨架 A：左文件 / 右参数与固定主操作） -->
+  <template v-if="mode === 'compress'">
+    <button type="button" class="param-summary" @click="sheetOpen = true">
+      <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ fileLabel }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+    </button>
+    <div class="a-grid">
+      <div class="panel">
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
+        <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
+        <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
+        <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
+      </div>
+      <div class="panel a-params">
+        <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+        <p class="hint">{{ fileLabel }}</p>
+        <p v-if="!file" class="hint">{{ T('shell.emptyPick') }}</p>
+        <button class="btn a-submit" :disabled="busy || !file" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
+        <button class="btn btn-queue" data-testid="pdf-add-queue" :disabled="busy || !file" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+      </div>
     </div>
-    <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
-    <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-    <NextSteps v-if="result" from="/pdf-tools" :files="[result]" />
-  </div>
+    <div class="sticky-action">
+      <button class="btn" :disabled="busy || !file" @click="compress"><i class="bi bi-file-earmark-pdf"></i> {{ T('ui.pdftools.btnCompress') }}</button>
+    </div>
+    <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
+      <p class="hint">{{ fileLabel }}</p>
+      <button class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
+    </MobileSheet>
+  </template>
 
   <!-- 预览 -->
   <div v-if="mode === 'preview'" class="panel">
@@ -277,6 +306,8 @@ function enqueueTask() {
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
+.sec-title { font-size: 14px; margin: 0 0 12px; display: flex; align-items: center; gap: 7px; }
+.a-params .btn-queue { width: 100%; margin-top: 8px; }
 .pdf-pages figcaption {
   font-size: 12px;
   color: var(--muted);

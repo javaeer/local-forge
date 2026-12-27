@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed } from 'vue'
-import HelpTip from '../components/HelpTip.vue'
-import { T } from '../lib/i18n.dev.js'
-import { locale } from '../lib/i18n.js'
-import { FUNCTION_WORDS, CONTENT_WORDS, LOANS, ANCIENT_MODERN } from '../lib/guwen-words.js'
-import { HUOYONG, PATTERNS, FIXED_PATTERNS, TRANS_RULES, TRANS_EXAMPLES } from '../lib/guwen-syntax.js'
-import { SEG_RULES, SEG_QUESTIONS, QUOTES, CULTURE, GENRES, GUWEN_EXAM } from '../lib/guwen-culture.js'
-import { lookup, findQuotes } from '../lib/guwen.js'
+import HelpTip from '../../components/HelpTip.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { locale } from '../../lib/i18n.js'
+import { FUNCTION_WORDS, CONTENT_WORDS, LOANS, ANCIENT_MODERN } from '../../lib/guwen-words.js'
+import { HUOYONG, PATTERNS, FIXED_PATTERNS, TRANS_RULES, TRANS_EXAMPLES } from '../../lib/guwen-syntax.js'
+import { SEG_RULES, SEG_QUESTIONS, QUOTES, CULTURE, GENRES, GUWEN_EXAM } from '../../lib/guwen-culture.js'
+import { lookup, findQuotes } from '../../lib/guwen.js'
 
 const STATIONS = [
   { id: 'words', label: 'gg.st1' },
@@ -97,7 +97,7 @@ function resetExam() {
     <h1 class="page-title">{{ T('gg.pageTitle') }}</h1>
     <p class="page-sub">{{ T('gg.pageSub') }}</p>
 
-    <HelpTip :title="T('gg.helpTitle')" icon="bi-brush" open>
+    <HelpTip :title="T('gg.helpTitle')" icon="bi-brush">
       {{ T('gg.helpBody') }}
       <details class="sys-note">
         <summary>{{ T('gg.noteSummary') }}</summary>

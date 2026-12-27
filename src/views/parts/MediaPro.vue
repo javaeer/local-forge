@@ -1,13 +1,13 @@
 <script setup>
 import { ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import { videoToGif, extractAudio, extractFrames, clipMedia, probeMedia } from '../lib/mediapro.js'
-import { createZip } from '../lib/archive.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
-import { T } from '../lib/i18n.dev.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import { videoToGif, extractAudio, extractFrames, clipMedia, probeMedia } from '../../lib/mediapro.js'
+import { createZip } from '../../lib/archive.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
+import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
 const tab = ref(['gif', 'audio', 'frames', 'clip'].includes(route.query.tab) ? route.query.tab : 'gif')
@@ -83,7 +83,7 @@ async function doRun(fn) {
   <h1 class="page-title">{{ T('ui.mediapro.pageTitle') }}</h1>
   <p class="page-sub" v-safe-html="T('ui.mediapro.sub')"></p>
 
-  <HelpTip :title="T('ui.mediapro.helpTitle')" icon="bi-info-circle" open>
+  <HelpTip :title="T('ui.mediapro.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
       <li v-safe-html="T('ui.mediapro.helpGif')"></li>
       <li v-safe-html="T('ui.mediapro.helpAudio')"></li>

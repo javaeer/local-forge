@@ -26,7 +26,7 @@ test('PDF 页码范围：单页/区间/混写/中文标点/去重排序', () => 
   }
 })
 test('PDF 工具页已接入「按页提取」模式', () => {
-  const src = read('src/views/PdfTools.vue')
+  const src = read('src/views/parts/PdfTools.vue')
   assert.ok(src.includes('extractPdfPages'))
   assert.ok(src.includes("mode === 'extract'"))
   assert.ok(src.includes('data-testid="pdf-range"'))

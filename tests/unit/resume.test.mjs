@@ -25,8 +25,8 @@ function reset() { try { localStorage.removeItem(LS_KEY) } catch {} }
 
 test('schema：保存后可反查、字段齐全', () => {
   reset()
-  assert.equal(saveResume({ toolId: '/zip-compress', route: '/zip-compress', settings: { level: 6 } }), true)
-  const r = getResume('/zip-compress')
+  assert.equal(saveResume({ toolId: '/archive?ws=compress', route: '/archive?ws=compress', settings: { level: 6 } }), true)
+  const r = getResume('/archive?ws=compress')
   assert.ok(r)
   for (const f of ['id', 'toolId', 'route', 'settings', 'createdAt', 'updatedAt', 'progress', 'fileHandleRef', 'downloadRef', 'ttlDays']) {
     assert.ok(f in r, `缺字段 ${f}`)

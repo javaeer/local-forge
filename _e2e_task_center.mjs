@@ -74,7 +74,7 @@ try {
   // 切到别的路由：必须用 SPA 内导航（点击导航链接），不能 page.goto（那会整页刷新、内存态丢失）。
   // 这正是本功能要验证的核心：视图卸载但任务在后台继续。
   await page.evaluate(() => {
-    const links = [...document.querySelectorAll('.tb-nav .tb-link')]
+    const links = [...document.querySelectorAll('.sb-link')]
     const hash = links.find((a) => (a.getAttribute('href') || '').includes('hash'))
     if (hash) hash.click()
   })

@@ -26,13 +26,3 @@ export function bootstrapTheme() {
   }
   document.documentElement.setAttribute('data-theme', theme)
 }
-
-// ---------- 导航布局偏好：'topbar'（默认，照顾习惯）| 'sidebar' ----------
-const LAYOUT_KEY = 'lf-layout'
-
-export function currentLayout() {
-  try { return localStorage.getItem(LAYOUT_KEY) || 'topbar' } catch { return 'topbar' }
-}
-export function setLayout(v) {
-  try { localStorage.setItem(LAYOUT_KEY, v) } catch { /* ignore */ }
-}

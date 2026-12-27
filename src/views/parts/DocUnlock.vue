@@ -1,15 +1,15 @@
 <script setup>
 import { ref, shallowRef, computed } from 'vue'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import { T } from '../lib/i18n.dev.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
 import {
   detectFile, recoverPassword, exportHash, decryptWithPassword,
   buildCharset,
-} from '../lib/recover/index.js'
-import { stripApplicable } from '../lib/recover/paperlock.js'
+} from '../../lib/recover/index.js'
+import { stripApplicable } from '../../lib/recover/paperlock.js'
 
 // shallowRef：文件字节/检测结果无需深度响应式；也避免 Vue 代理 TypedArray/嵌套对象
 // 导致 postMessage(structured clone) 失败（"could not be cloned"）。
@@ -184,7 +184,7 @@ async function runDecrypt() {
   <h1 class="page-title">{{ T('docUnlock.title') }}</h1>
   <p class="page-sub" v-safe-html="T('docUnlock.sub')"></p>
 
-  <HelpTip :title="T('docUnlock.helpTitle')" icon="bi-shield-lock" open tone="warn">
+  <HelpTip :title="T('docUnlock.helpTitle')" icon="bi-shield-lock" tone="warn">
     <div v-safe-html="T('docUnlock.help')"></div>
     <p style="margin:10px 0 0"><b>{{ T('docUnlock.disclaimer') }}</b></p>
   </HelpTip>

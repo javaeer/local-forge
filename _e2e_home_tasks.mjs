@@ -76,10 +76,10 @@ try {
   /* 3) 任务卡内工序直达路由 */
   await page.goto(BASE, { waitUntil: 'networkidle0' })
   await wait(250)
-  await page.evaluate(() => document.querySelector('.task-card[data-task="pack"] .task-step[data-step="/zip-compress"]').click())
+  await page.evaluate(() => document.querySelector('.task-card[data-task="pack"] .task-step[data-step="/archive?ws=compress"]').click())
   await wait(700)
   const routed = await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))
-  check('任务化：点击工序直达对应路由', routed === '/zip-compress', routed)
+  check('任务化：点击工序直达对应路由', routed === '/archive', routed)
 
   /* 4) 命令面板 CTA 复用现有面板 */
   await page.goto(BASE, { waitUntil: 'networkidle0' })

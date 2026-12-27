@@ -1,0 +1,66 @@
+// 导航体系护栏：守住「单一外壳 / 统一分类 / 平台底线 / 双版 PRO 分策」。
+// 接入 check:design（与原 contrast/numbers/cards/hex 并列），防止旧布局与硬编码分类回流。
+import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const read = (p) => fs.readFileSync(join(root, p), 'utf8')
+const isPro = fs.existsSync(join(root, 'src/pro'))
+const app = read('src/App.vue')
+const home = read('src/views/Home.vue')
+const theme = read('src/lib/theme.js')
+const registry = read('src/lib/tool-registry.js')
+const nav = read('src/lib/nav.js')
+const css = read('src/styles/main.css')
+const shell = read('src/lib/i18n.shell.js')
+
+const problems = []
+const ok = (label, cond, detail = '') => {
+  if (!cond) problems.push(`${label}${detail ? ' — ' + detail : ''}`)
+}
+
+// 1) 旧布局残留
+ok('theme.js 不得残留 lf-layout / setLayout / currentLayout',
+  !/lf-layout|setLayout|currentLayout/.test(theme))
+ok('App.vue 不得残留 layout-toggle / layout-topbar / TOP_QUICK / lf-layout',
+  !/layout-toggle|layout-topbar|TOP_QUICK|lf-layout/.test(app))
+ok('App.vue 不得残留 tb-nav / top-search / nav-toggle（旧外壳）',
+  !/tb-nav|top-search|nav-toggle/.test(app))
+
+// 2) 分类唯一性：三大空间 + 11 二级分类由 Registry workspace 派生
+const spaces = ['files', 'studio', 'library']
+ok('tool-registry 定义三大空间', spaces.every((s) => registry.includes(`['${s}',`)))
+ok('nav.js 底栏为 5 格空间导航',
+  /TAB_ITEMS = \[/.test(nav) && /id: 'me'/.test(nav) && !/zip-compress.*image-convert/.test(nav))
+ok('main.css 断点为 600 / 900 / 1200',
+  /max-width: 599px/.test(css) && /max-width: 899px/.test(css) && /min-width: 1200px/.test(css))
+
+// 3) 平台底线
+for (const side of ['top', 'right', 'bottom', 'left']) {
+  ok(`main.css 覆盖 safe-area-inset-${side}`, css.includes(`safe-area-inset-${side}`))
+}
+ok('移动端表单 16px 防 iOS 缩放', /font-size: 16px !important/.test(css))
+ok('移动端热区 ≥44px', /min-height: 44px/.test(css) && /min-height: 48px/.test(css))
+ok('五语外壳词条齐全',
+  ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES'].every((l) => new RegExp(`['"]?${l}['"]?\\s*:`).test(shell)) &&
+  ['dropSmartTitle', 'collapseSidebar', 'moreTitle', 'spaceNav'].every((k) => shell.includes(`${k}:`)))
+
+// 4) 双版 PRO 分策
+if (isPro) {
+  ok('Pro 保留克制入口', app.includes('data-testid="pro-entry"') && app.includes('quiet-pro'))
+  ok('Pro 入口无发光渐变', !/tb-pro\s*\{[^}]*var\(--grad\)/.test(app) && !/sb-pro\s*\{[^}]*var\(--grad\)/.test(app))
+} else {
+  ok('FOSS 顶栏/侧栏无常驻 PRO 入口',
+    !/data-testid="pro-entry"/.test(app) && !/data-testid="pro-entry-side"/.test(app))
+  ok('FOSS 首页无 PRO 横幅', !/pro-banner/.test(home))
+  ok('FOSS 关于页保留克制的 Pro 文本链接', fs.existsSync(join(root, 'src/views/About.vue')) &&
+    read('src/views/About.vue').includes('data-testid="pro-entry-about"'))
+}
+
+if (problems.length) {
+  console.error('=== 导航体系护栏：失败 ===')
+  for (const p of problems) console.error('✗ ' + p)
+  process.exit(1)
+}
+console.log(`=== 导航体系护栏：通过 === 单外壳 · 三空间 · 5 格底栏 · 四向安全区 · 16px/44px · ${isPro ? 'Pro 克制入口' : 'FOSS 无常驻 Pro 入口'}`)

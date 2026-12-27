@@ -1,17 +1,18 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { saveResume, getResume } from '../lib/resume.js'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import NextSteps from '../components/NextSteps.vue'
-import { createZipVolumes } from '../lib/archive.js'
-import { formatSize, downloadBlob } from '../utils.js'
-import { consumePending } from '../lib/workflow.js'
-import { pushToast } from '../lib/toast.js'
-import { T } from '../lib/i18n.dev.js'
-import { enqueue } from '../lib/task-store.js'
+import { saveResume, getResume } from '../../lib/resume.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import MobileSheet from '../../components/MobileSheet.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import NextSteps from '../../components/NextSteps.vue'
+import { createZipVolumes } from '../../lib/archive.js'
+import { formatSize, downloadBlob } from '../../utils.js'
+import { consumePending } from '../../lib/workflow.js'
+import { pushToast } from '../../lib/toast.js'
+import { T } from '../../lib/i18n.dev.js'
+import { enqueue } from '../../lib/task-store.js'
 
 const route = useRoute()
 const files = ref([])
@@ -25,6 +26,8 @@ const result = ref(null)
 const volumes = ref([])
 const resultName = ref('archive.zip')
 const message = ref(null)
+const sheetOpen = ref(false)
+const paramSummary = computed(() => [T('views.zipCompress.level' + ['Store','Fast','Standard','Best'][level.value]), splitSize.value ? splitSize.value + ' MB' : '', password.value ? T('views.zipCompress.encNote') : ''].filter(Boolean).join(' · '))
 
 // 输出文件名：去路径、补 .zip 后缀、防呆空值
 function resolvedName() {
@@ -136,21 +139,52 @@ function enqueueTask() {
   <h1 class="page-title">{{ T('views.zipCompress.title') }}</h1>
   <p class="page-sub">{{ T('views.zipCompress.sub') }}</p>
 
-  <HelpTip :title="T('views.zipCompress.helpTitle')" icon="bi-steps" open>
+  <HelpTip :title="T('views.zipCompress.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('views.zipCompress.help')"></div>
   </HelpTip>
 
   <DropZone expandDirs :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')" @files="onFiles" />
 
-  <div v-if="files.length" class="panel">
-    <div class="row wrap" style="margin-top:0">
-      <StatusPill v-if="busy" state="working" :label="T('views.zipCompress.statusWorking')" />
-      <StatusPill v-else-if="volumes.length" state="done" :label="T('views.zipCompress.statusDone')" />
-      <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
-      <span class="file-count">{{ T('views.zipCompress.fileCount', { n: files.length }) }}</span>
-      <button type="button" class="btn btn-sm" :disabled="busy" @click="clearAll">{{ T('views.zipCompress.clearAll') }}</button>
+  <button type="button" class="param-summary" @click="sheetOpen = true">
+    <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+  </button>
+
+  <div class="a-grid">
+    <div class="panel">
+      <div v-if="files.length" class="row wrap" style="margin-top:0">
+        <StatusPill v-if="busy" state="working" :label="T('views.zipCompress.statusWorking')" />
+        <StatusPill v-else-if="volumes.length" state="done" :label="T('views.zipCompress.statusDone')" />
+        <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
+        <span class="file-count">{{ T('views.zipCompress.fileCount', { n: files.length }) }}</span>
+        <button type="button" class="btn btn-sm" :disabled="busy" @click="clearAll">{{ T('views.zipCompress.clearAll') }}</button>
+      </div>
+      <div v-else class="empty-state"><i class="bi bi-folder-plus"></i>{{ T('shell.emptyPick') }}</div>
+
+      <ul v-if="files.length" class="files">
+        <li v-for="(f, i) in files" :key="fileKey(f)">
+          <i class="bi bi-file-earmark"></i>
+          <span class="name">{{ f.webkitRelativePath || f.name }}</span>
+          <span class="size">{{ formatSize(f.size) }}</span>
+          <button type="button" class="btn btn-sm" :disabled="busy" @click="removeAt(i)" :aria-label="T('views.zipCompress.remove')">×</button>
+        </li>
+      </ul>
+
+      <div v-if="busy || progress" class="progress"><span :style="{ width: progress + '%' }"></span></div>
+      <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
+
+      <button v-if="result" class="btn green" @click="download">
+        <i class="bi bi-download"></i> {{ T('views.zipCompress.btnDownload') }} ({{ formatSize(result.size) }})
+      </button>
+      <div v-else-if="volumes.length > 1" class="vol-list">
+        <button v-for="v in volumes" :key="v.name" class="btn green" @click="downloadVolume(v)">
+          <i class="bi bi-download"></i> {{ v.name }} ({{ formatSize(v.blob.size) }})
+        </button>
+      </div>
+      <NextSteps v-if="volumes.length" from="/zip-compress" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
     </div>
-    <div class="row wrap">
+
+    <div class="panel a-params">
+      <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
       <div class="field">
         <label>{{ T('views.zipCompress.levelLabel') }}</label>
         <select v-model="level">
@@ -162,46 +196,56 @@ function enqueueTask() {
       </div>
       <div class="field">
         <label>{{ T('views.zipCompress.pwdLabel') }}</label>
-        <input type="password" v-model="password" :placeholder="T('views.zipCompress.pwdPh')" style="width:200px" />
+        <input type="password" v-model="password" :placeholder="T('views.zipCompress.pwdPh')" />
       </div>
       <div class="field">
         <label>{{ T('views.zipCompress.splitLabel') }}</label>
-        <input type="number" min="0" v-model="splitSize" style="width:120px" />
+        <input type="number" min="0" v-model="splitSize" />
       </div>
       <div class="field">
         <label>{{ T('views.zipCompress.nameLabel') }}</label>
-        <input type="text" v-model="outputName" :placeholder="T('views.zipCompress.namePh')" style="width:180px" />
+        <input type="text" v-model="outputName" :placeholder="T('views.zipCompress.namePh')" />
       </div>
-      <button class="btn" :disabled="busy" @click="compress"><i class="bi bi-file-earmark-zip"></i> {{ T('views.zipCompress.btnCompress') }}</button>
-      <button class="btn btn-queue" data-testid="zip-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+      <p v-if="!files.length" class="hint">{{ T('shell.emptyPick') }}</p>
+      <button class="btn a-submit" :disabled="busy || !files.length" @click="compress"><i class="bi bi-file-earmark-zip"></i> {{ T('views.zipCompress.btnCompress') }}</button>
+      <button class="btn btn-queue" data-testid="zip-add-queue" :disabled="busy || !files.length" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
     </div>
-
-    <ul class="files">
-      <li v-for="(f, i) in files" :key="fileKey(f)">
-        <i class="bi bi-file-earmark"></i>
-        <span class="name">{{ f.webkitRelativePath || f.name }}</span>
-        <span class="size">{{ formatSize(f.size) }}</span>
-        <button type="button" class="btn btn-sm" :disabled="busy" @click="removeAt(i)" :aria-label="T('views.zipCompress.remove')">×</button>
-      </li>
-    </ul>
-
-    <div v-if="busy || progress" class="progress"><span :style="{ width: progress + '%' }"></span></div>
-    <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
-
-    <button v-if="result" class="btn green" @click="download">
-      <i class="bi bi-download"></i> {{ T('views.zipCompress.btnDownload') }} ({{ formatSize(result.size) }})
-    </button>
-    <div v-else-if="volumes.length > 1" class="vol-list">
-      <button v-for="v in volumes" :key="v.name" class="btn green" @click="downloadVolume(v)">
-        <i class="bi bi-download"></i> {{ v.name }} ({{ formatSize(v.blob.size) }})
-      </button>
-    </div>
-    <NextSteps v-if="volumes.length" from="/zip-compress" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
   </div>
+
+  <div class="sticky-action">
+    <button class="btn" :disabled="busy || !files.length" @click="compress"><i class="bi bi-file-earmark-zip"></i> {{ T('views.zipCompress.btnCompress') }}</button>
+  </div>
+
+  <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
+    <div class="field">
+      <label>{{ T('views.zipCompress.levelLabel') }}</label>
+      <select v-model="level">
+        <option :value="0">{{ T('views.zipCompress.levelStore') }}</option>
+        <option :value="1">{{ T('views.zipCompress.levelFast') }}</option>
+        <option :value="6">{{ T('views.zipCompress.levelStandard') }}</option>
+        <option :value="9">{{ T('views.zipCompress.levelBest') }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>{{ T('views.zipCompress.pwdLabel') }}</label>
+      <input type="password" v-model="password" :placeholder="T('views.zipCompress.pwdPh')" />
+    </div>
+    <div class="field">
+      <label>{{ T('views.zipCompress.splitLabel') }}</label>
+      <input type="number" min="0" v-model="splitSize" />
+    </div>
+    <div class="field">
+      <label>{{ T('views.zipCompress.nameLabel') }}</label>
+      <input type="text" v-model="outputName" :placeholder="T('views.zipCompress.namePh')" />
+    </div>
+    <button class="btn" :disabled="busy || !files.length" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
+  </MobileSheet>
 </template>
 
 <style scoped>
 .file-count { font-size: 13px; color: var(--muted); align-self: center; }
 .files .btn { margin-left: auto; }
 .vol-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.sec-title { font-size: 14px; margin: 0 0 12px; display: flex; align-items: center; gap: 7px; }
+.a-params .btn-queue { width: 100%; margin-top: 8px; }
 </style>

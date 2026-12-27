@@ -1,13 +1,15 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed } from 'vue'
 import { ZipReader, BlobReader, BlobWriter } from '@zip.js/zip.js'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import NextSteps from '../components/NextSteps.vue'
-import { isSplitZipSet, extractSplitZip } from '../lib/archive.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
-import { T } from '../lib/i18n.dev.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import NextSteps from '../../components/NextSteps.vue'
+import { isSplitZipSet, extractSplitZip } from '../../lib/archive.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
+import { T } from '../../lib/i18n.dev.js'
 
 const archive = ref(null)
 const splitSet = ref(null) // 分卷集合（若用户一次拖入多卷）
@@ -154,13 +156,19 @@ async function downloadAll() {
     message.value = { type: 'err', text: T('views.zipExtract.msgBadPassword') }
   }
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('views.zipExtract.title') }}</h1>
   <p class="page-sub">{{ T('views.zipExtract.sub') }}</p>
 
-  <HelpTip :title="T('views.zipExtract.helpTitle')" icon="bi-steps" open>
+  <HelpTip :title="T('views.zipExtract.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('views.zipExtract.help')"></div>
   </HelpTip>
 

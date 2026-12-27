@@ -45,7 +45,10 @@ try {
   check('开源版不暴露 L3 AI tab（门控锁定）', !hasAi)
 
   const proLinks = await page.$$eval('a[href="https://lf.yunlou.net.cn"]', (els) => els.length)
-  check('升级入口可见（直接外链跳正式版）', proLinks > 0, `找到 ${proLinks} 个`)
+  check('开源版视频隐私页无常驻 Pro 入口', proLinks === 0, `找到 ${proLinks} 个`)
+  await page.goto(new URL('/about', BASE).href, { waitUntil: 'networkidle0' })
+  const aboutLink = await page.$$eval('[data-testid="pro-entry-about"]', (els) => els.length)
+  check('Pro 导流仅保留在关于页文本链接', aboutLink === 1, `找到 ${aboutLink} 个`)
 
   check('零模型请求（未解锁不加载 mediapipe）', modelReqs.length === 0, modelReqs.slice(0, 2).join(', '))
   check('零跨域请求', external.length === 0, external.slice(0, 2).join(', '))

@@ -1,4 +1,5 @@
 <script setup>
+import ReaderBar from '../components/ReaderBar.vue'
 // 《本草纲目》阅读页：部→卷→条目录树 + 主治/全文检索 + 条内分节导航。
 // 索引（内嵌 107KB）始终可用；全量库（2.19MB）按需下载进 IndexedDB，
 // 未装库时条目只显示主治摘要——与 Classics.vue 的 L2 全量库同一交互范式。
@@ -164,6 +165,7 @@ function flash(msg) {
 </script>
 
 <template>
+  <ReaderBar :has-toc="true" @search="(q) => (query = q)" />
   <h1 class="page-title">{{ T(`${MSG}.title`) }}</h1>
   <p class="page-sub">{{ T(`${MSG}.sub`) }}</p>
 

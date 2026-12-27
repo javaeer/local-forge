@@ -177,7 +177,7 @@ function openUrl(u) { window.open(u, '_blank', 'noopener') }
   <h1 class="page-title">{{ T('views.wechatSearch.title') }}</h1>
   <p class="page-sub" v-safe-html="T('views.wechatSearch.sub')"></p>
 
-  <HelpTip :title="T('views.wechatSearch.helpTitle')" icon="bi-info-circle" open>
+  <HelpTip :title="T('views.wechatSearch.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
       <li v-safe-html="T('views.wechatSearch.help1')"></li>
       <li v-safe-html="T('views.wechatSearch.help2')"></li>

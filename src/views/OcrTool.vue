@@ -259,7 +259,7 @@ function sendToText() {
     <b style="color: var(--txt)">{{ T('ui.ocr.subBold') }}</b>。
   </p>
 
-  <HelpTip :title="T('ui.ocr.helpTitle')" icon="bi-lightbulb" tone="tip" open>
+  <HelpTip :title="T('ui.ocr.helpTitle')" icon="bi-lightbulb" tone="tip">
     <ul>
       <li><b>{{ T('ui.ocr.help1Bold1') }}</b>{{ T('ui.ocr.help1a') }}<b>{{ T('ui.ocr.help1Bold2') }}</b>{{ T('ui.ocr.help1b') }}</li>
       <li><b>{{ T('ui.ocr.help2Bold') }}</b>{{ T('ui.ocr.help2Desc') }}</li>

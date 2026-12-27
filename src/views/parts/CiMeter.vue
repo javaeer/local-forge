@@ -1,11 +1,11 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import HelpTip from '../components/HelpTip.vue'
-import { T } from '../lib/i18n.dev.js'
-import { loadClassics } from '../lib/classics.js'
-import { loadCiTunes } from '../lib/citunes.js'
-import { analyzeCi, tuneGrid, resolveTune, MARK_RHYME, MARK_YE, MARK_READ } from '../lib/cimeter.js'
+import HelpTip from '../../components/HelpTip.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { loadClassics } from '../../lib/classics.js'
+import { loadCiTunes } from '../../lib/citunes.js'
+import { analyzeCi, tuneGrid, resolveTune, MARK_RHYME, MARK_YE, MARK_READ } from '../../lib/cimeter.js'
 
 const route = useRoute()
 const tab = ref('check')

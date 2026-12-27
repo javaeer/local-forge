@@ -101,7 +101,7 @@ function fmtValue(v) {
   <h1 class="page-title">{{ T('ui.exif.pageTitle') }}</h1>
   <p class="page-sub" v-safe-html="T('ui.exif.sub')"></p>
 
-  <HelpTip :title="T('ui.exif.helpTitle')" icon="bi-shield-lock" open>
+  <HelpTip :title="T('ui.exif.helpTitle')" icon="bi-shield-lock">
     <ol class="howto">
       <li v-safe-html="T('ui.exif.help1')"></li>
       <li v-safe-html="T('ui.exif.help2')"></li>

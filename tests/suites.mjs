@@ -49,6 +49,9 @@ export const SUITES = [
   { id: 'classicalChinese', file: '_e2e_classical_chinese_workbench.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '古汉语工作台（五工位 · 虚词/实词/通假/古今异义查词 · 活用句式 · 断句翻译 · 名句文化 · 测验 · 首页 1 卡 · SEO · 移动端）' },
 
   { id: 'shareP2P', file: '_e2e_share_p2p.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'P2P 分享（压缩邀请码 · 二维码 · 同机双标签自动握手应答 · 零跨域）' },
+  { id: 'mobileNav', file: '_e2e_mobile_nav.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '移动端与多视口底线（320–1920 零溢出 · 底栏归属 · 16px/44px · 滚动恢复 · 404 · Bottom Sheet）' },
+  { id: 'smartDrop', file: '_e2e_smart_drop.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '首页智能拖放（6 类推荐命中 · 混合分组 · 暂存填入目标视图）' },
+  { id: 'skeletons', file: '_e2e_skeletons.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '三套骨架（A 两栏与参数抽屉 · B 铺满与分段切换 · C 目录/正文/行高/阅读工具条）' },
   { id: 'platformUpgrades', file: '_e2e_platform_upgrades.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '平台升级（图片工坊七模式 · 批处理输出格式/投递任务中心/NextSteps · 零跨域）' },
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },

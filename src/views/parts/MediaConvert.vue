@@ -1,16 +1,18 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { T } from '../lib/i18n.dev.js'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import { extract } from '../lib/archive.js'
-import { convertMedia, onProgress, setCoreLoadHook } from '../lib/media.js'
-import { toUint8, guardSize } from '../lib/fileio.js'
-import { createProgress } from '../lib/progress.js'
-import PhaseProgress from '../components/PhaseProgress.vue'
-import { formatSize, downloadBlob, basename } from '../utils.js'
+import { T } from '../../lib/i18n.dev.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import { extract } from '../../lib/archive.js'
+import { convertMedia, onProgress, setCoreLoadHook } from '../../lib/media.js'
+import { toUint8, guardSize } from '../../lib/fileio.js'
+import { createProgress } from '../../lib/progress.js'
+import PhaseProgress from '../../components/PhaseProgress.vue'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
 
 const route = useRoute()
 const mode = ref(route.query.mode || 'convert') // convert | compress | zip
@@ -110,13 +112,19 @@ async function convert() {
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('ui.mediaconvert.title') }}</h1>
   <p class="page-sub">{{ T('ui.mediaconvert.sub') }}</p>
 
-  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open tone="tip">
+  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" tone="tip">
     <div v-safe-html="T('ui.mediaconvert.help')"></div>
   </HelpTip>
 

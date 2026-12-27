@@ -192,7 +192,7 @@ function applyCandidates() {
   <h1 class="page-title">{{ T('ui.videoPrivacy.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.videoPrivacy.sub') }}</p>
 
-  <HelpTip :title="T('ui.videoPrivacy.helpTitle')" icon="bi-shield-lock" open>
+  <HelpTip :title="T('ui.videoPrivacy.helpTitle')" icon="bi-shield-lock">
     <ol class="howto">
       <li v-safe-html="T('ui.videoPrivacy.helpMeta')"></li>
       <li v-safe-html="T('ui.videoPrivacy.helpAudio')"></li>

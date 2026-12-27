@@ -17,13 +17,15 @@ function check(name, ok, detail = '') {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /* ---------- 1. 构建期静态产物 ---------- */
-const seoHtml = existsSync(join(ROOT, 'dist/zh-grammar-workbench/index.html'))
-  ? readFileSync(join(ROOT, 'dist/zh-grammar-workbench/index.html'), 'utf8') : ''
+const seoHtml = existsSync(join(ROOT, 'dist/grammar/index.html'))
+  ? readFileSync(join(ROOT, 'dist/grammar/index.html'), 'utf8') : ''
 check('SEO 静态页已生成', seoHtml.length > 1000)
-check('SEO 标题为汉语语法工作台', seoHtml.includes('<title>汉语语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
-check('SEO 含专属描述', seoHtml.includes('12 词类'))
+check('SEO 标题为合并后的语法工作台', seoHtml.includes('<title>英语语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
+check('SEO 含专属描述', seoHtml.includes('16 时态矩阵'))
+const legacySeo = existsSync(join(ROOT, 'dist/zh-grammar-workbench/index.html')) ? readFileSync(join(ROOT, 'dist/zh-grammar-workbench/index.html'), 'utf8') : ''
+check('旧 URL 过渡页指向语法工作台汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar?ws=zh'))
 const sitemap = existsSync(join(ROOT, 'dist/sitemap.xml')) ? readFileSync(join(ROOT, 'dist/sitemap.xml'), 'utf8') : ''
-check('sitemap 含 /zh-grammar-workbench', sitemap.includes('/zh-grammar-workbench'))
+check('sitemap 含 /grammar 且不含旧路由', sitemap.includes('/grammar') && !sitemap.includes('/zh-grammar-workbench'))
 
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
@@ -38,7 +40,7 @@ try {
   const errs = []
   page.on('pageerror', (e) => errs.push(e.message))
 
-  await page.goto(BASE + 'zh-grammar-workbench', { waitUntil: 'networkidle2', timeout: 60000 })
+  await page.goto(BASE + 'grammar?ws=zh', { waitUntil: 'networkidle2', timeout: 60000 })
   await page.waitForSelector('.zgw .page-title', { timeout: 15000 })
 
   check('H1 为汉语语法工作台', (await page.$eval('.zgw .page-title', (e) => e.textContent)).includes('汉语语法工作台'))
@@ -284,7 +286,7 @@ try {
 
   // 移动端 375px
   await page.setViewport({ width: 375, height: 812, isMobile: true, hasTouch: true })
-  await page.goto(BASE + 'zh-grammar-workbench', { waitUntil: 'networkidle2', timeout: 60000 })
+  await page.goto(BASE + 'grammar?ws=zh', { waitUntil: 'networkidle2', timeout: 60000 })
   await page.waitForSelector('.zgw .stations')
   check('移动端工位栏横向滚动不换行', await page.$eval('.stations', (e) => {
     const cs = getComputedStyle(e)

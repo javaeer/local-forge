@@ -33,7 +33,7 @@ test('navByPath / navTitle / navShort / groupLabel 不抛且返回非空', () =>
 test('searchNav 按关键字命中（模糊匹配）', () => {
   const r = searchNav('zip')
   assert.ok(r.length > 0)
-  assert.ok(r.some((n) => n.path === '/zip-compress'))
+  assert.ok(r.some((n) => n.path === '/archive'))
   // 空串返回全部
   assert.equal(searchNav('').length, NAV.length)
 })

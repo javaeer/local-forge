@@ -1,4 +1,6 @@
 <script setup>
+import { usePane } from '../lib/pane.js'
+const { pane, setPane } = usePane('edit')
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
@@ -422,7 +424,7 @@ onMounted(() => {
     {{ T('ui.qr.sub2') }}<b>{{ T('ui.qr.sub3') }}</b>
   </p>
 
-  <HelpTip :title="T('ui.qr.helpTitle')" icon="bi-info-circle" open>
+  <HelpTip :title="T('ui.qr.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
       <li><b>{{ T('ui.qr.stepMake') }}</b>{{ T('ui.qr.helpMake') }}</li>
       <li><b>{{ T('ui.qr.stepDecode') }}</b>{{ T('ui.qr.helpDecode') }}</li>
@@ -441,6 +443,13 @@ onMounted(() => {
   </div>
 
   <!-- ================= 生成 ================= -->
+  <div class="b-pane-tabs">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" :aria-selected="pane === 'edit'" :class="{ on: pane === 'edit' }" @click="setPane('edit')">{{ T('shell.paneEdit') }}</button>
+      <button type="button" role="tab" :aria-selected="pane === 'preview'" :class="{ on: pane === 'preview' }" @click="setPane('preview')">{{ T('shell.panePreview') }}</button>
+      <button type="button" role="tab" :aria-selected="pane === 'props'" :class="{ on: pane === 'props' }" @click="setPane('props')">{{ T('shell.paneProps') }}</button>
+    </div>
+  </div>
   <div v-if="tab === 'make'" class="qr-grid">
     <div class="panel">
       <h3 class="sec-title"><i class="bi bi-input-cursor-text"></i> {{ T('ui.qr.step1') }}</h3>

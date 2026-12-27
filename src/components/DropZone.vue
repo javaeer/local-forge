@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { T } from '../lib/i18n.dev.js'
 
 const props = defineProps({
@@ -16,6 +16,15 @@ const props = defineProps({
 const emit = defineEmits(['files'])
 
 const dragging = ref(false)
+// webkitdirectory 特性检测：iOS Safari 等不支持时降级为普通文件选择，不提供死按钮
+const hasDirPicker = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input')
+onMounted(() => {
+  // 触屏图片类工具：在普通文件选择上挂 capture，由系统提供「拍照 / 相册」选择，不额外增加 input
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches &&
+      (props.accept || '').includes('image') && inputRef.value) {
+    inputRef.value.setAttribute('capture', 'environment')
+  }
+})
 const inputRef = ref(null)
 const dirInputRef = ref(null)
 
@@ -108,7 +117,7 @@ function pickDir() { dirInputRef.value && dirInputRef.value.click() }
     </p>
     <div v-if="expandDirs" class="dz-actions" @click.stop>
       <button type="button" class="btn btn-sm" @click.stop="pick"><i class="bi bi-files"></i> {{ T('ui.dropzone.addFiles') }}</button>
-      <button type="button" class="btn btn-sm" @click.stop="pickDir"><i class="bi bi-folder2-open"></i> {{ T('ui.dropzone.addFolder') }}</button>
+      <button v-if="hasDirPicker" type="button" class="btn btn-sm" @click.stop="pickDir"><i class="bi bi-folder2-open"></i> {{ T('ui.dropzone.addFolder') }}</button>
     </div>
     <div v-if="formatsText" class="dz-formats">{{ T('ui.dropzone.formats', { list: formatsText }) }}</div>
     <slot />
@@ -142,4 +151,13 @@ function pickDir() { dirInputRef.value && dirInputRef.value.click() }
 .dropzone.drag .dz-main { color: var(--accent); }
 .dz-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .dz-actions .btn { pointer-events: auto; }
+</style>
+
+<style>
+/* 触屏：隐藏桌面「拖拽」文案，突出实心按钮行（≥44px） */
+@media (pointer: coarse) {
+    .dropzone .dz-main, .dropzone .dz-sub { display: none; }
+    .dropzone .dz-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+    .dropzone .dz-actions .btn { min-height: 44px; }
+}
 </style>

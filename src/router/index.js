@@ -10,7 +10,8 @@ if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
 }
 
 import { createRouter, createWebHistory } from 'vue-router'
-import { getByRoute } from '../lib/tool-registry.js'
+import { getByRoute, spaceOfRoute } from '../lib/tool-registry.js'
+import { LEGACY_REDIRECTS } from '../lib/legacy-routes.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
 import { applySeo, buildSeoMeta } from '../lib/seo.js'
@@ -19,11 +20,7 @@ import { applySeo, buildSeoMeta } from '../lib/seo.js'
 // ffmpeg / OCR 等重量视图在用户真正进入时才按需拉取，显著降低首屏 JS 体积。
 const views = {
   Home: () => import('../views/Home.vue'),
-  ZipCompress: () => import('../views/ZipCompress.vue'),
-  ZipExtract: () => import('../views/ZipExtract.vue'),
-  ArchiveTool: () => import('../views/ArchiveTool.vue'),
-  MediaConvert: () => import('../views/MediaConvert.vue'),
-  MediaPro: () => import('../views/MediaPro.vue'),
+
   MediaFetch: () => import('../views/MediaFetch.vue'),
   ImageConvert: () => import('../views/ImageConvert.vue'),
   AppIcon: () => import('../views/AppIcon.vue'),
@@ -31,12 +28,9 @@ const views = {
   DocConvert: () => import('../views/DocConvert.vue'),
   WechatArticle: () => import('../views/WechatArticle.vue'),
   WechatSearch: () => import('../views/WechatSearch.vue'),
-  PdfTools: () => import('../views/PdfTools.vue'),
-  PdfPro: () => import('../views/PdfPro.vue'),
+
   ShareFiles: () => import('../views/ShareFiles.vue'),
-  PasswordRecovery: () => import('../views/PasswordRecovery.vue'),
-  DocUnlock: () => import('../views/DocUnlock.vue'),
-  Repair: () => import('../views/Repair.vue'),
+
   QrCode: () => import('../views/QrCode.vue'),
   HashTool: () => import('../views/HashTool.vue'),
   ExifTool: () => import('../views/ExifTool.vue'),
@@ -46,11 +40,7 @@ const views = {
   SvgTool: () => import('../views/SvgTool.vue'),
   CssReference: () => import('../views/CssReference.vue'),
   Dictionary: () => import('../views/Dictionary.vue'),
-  GrammarWorkbench: () => import('../views/GrammarWorkbench.vue'),
-  ChineseGrammarWorkbench: () => import('../views/ChineseGrammarWorkbench.vue'),
-  ClassicalChineseWorkbench: () => import('../views/ClassicalChineseWorkbench.vue'),
-  PoemMeter: () => import('../views/PoemMeter.vue'),
-  CiMeter: () => import('../views/CiMeter.vue'),
+
   Classics: () => import('../views/Classics.vue'),
   TcmChants: () => import('../views/TcmChants.vue'),
   Bencao: () => import('../views/Bencao.vue'),
@@ -58,16 +48,24 @@ const views = {
   About: () => import('../views/About.vue'),
   Privacy: () => import('../views/Privacy.vue'),
   Terms: () => import('../views/Terms.vue'),
+  GrammarWorkspace: () => import('../views/GrammarWorkspace.vue'),
+  MediaWorkspace: () => import('../views/MediaWorkspace.vue'),
+  UnlockWorkspace: () => import('../views/UnlockWorkspace.vue'),
+  PdfWorkspace: () => import('../views/PdfWorkspace.vue'),
+  ArchiveWorkspace: () => import('../views/ArchiveWorkspace.vue'),
+  MeterWorkspace: () => import('../views/MeterWorkspace.vue'),
+  SpaceView: () => import('../views/SpaceView.vue'),
+  MeView: () => import('../views/MeView.vue'),
+  NotFound: () => import('../views/NotFound.vue'),
 }
 
 // 视图文件名 -> 路由 path（与 NAV + SelfTestPanel 的 VIEW_ROUTES 保持一致）
 const fileToPath = {
   'Home.vue': '/',
-  'ZipCompress.vue': '/zip-compress',
-  'ZipExtract.vue': '/zip-extract',
-  'ArchiveTool.vue': '/archive',
-  'MediaConvert.vue': '/media-convert',
-  'MediaPro.vue': '/media-pro',
+
+  'ArchiveWorkspace.vue': '/archive',
+  'MediaWorkspace.vue': '/media',
+
   'MediaFetch.vue': '/media-fetch',
   'ImageConvert.vue': '/image-convert',
   'AppIcon.vue': '/app-icon',
@@ -75,12 +73,11 @@ const fileToPath = {
   'DocConvert.vue': '/doc-convert',
   'WechatArticle.vue': '/wechat-article',
   'WechatSearch.vue': '/wechat-search',
-  'PdfTools.vue': '/pdf-tools',
-  'PdfPro.vue': '/pdf-pro',
+  'PdfWorkspace.vue': '/pdf',
+
   'ShareFiles.vue': '/share-files',
-  'PasswordRecovery.vue': '/password-recovery',
-  'DocUnlock.vue': '/doc-unlock',
-  'Repair.vue': '/repair',
+  'UnlockWorkspace.vue': '/unlock',
+
   'QrCode.vue': '/qr-code',
   'HashTool.vue': '/hash',
   'ExifTool.vue': '/exif',
@@ -90,11 +87,10 @@ const fileToPath = {
   'SvgTool.vue': '/svg-tool',
   'CssReference.vue': '/css-reference',
   'Dictionary.vue': '/dictionary',
-  'GrammarWorkbench.vue': '/grammar-workbench',
-  'ChineseGrammarWorkbench.vue': '/zh-grammar-workbench',
-  'ClassicalChineseWorkbench.vue': '/classical-chinese-workbench',
-  'PoemMeter.vue': '/poem-meter',
-  'CiMeter.vue': '/ci-meter',
+  'GrammarWorkspace.vue': '/grammar',
+
+  'MeterWorkspace.vue': '/meter',
+
   'Classics.vue': '/classics',
   'TcmChants.vue': '/chants',
   'Bencao.vue': '/bencao',
@@ -102,17 +98,29 @@ const fileToPath = {
   'About.vue': '/about',
   'Privacy.vue': '/privacy',
   'Terms.vue': '/terms',
+  'SpaceView.vue': '/spaces/files',
+  'MeView.vue': '/me',
+  'NotFound.vue': '/404',
 }
 
-// 路由 meta 的标题/图标由 Tool Registry 注入（单一事实来源）。
+// 路由 meta 的标题/图标/空间/骨架由 Tool Registry 注入（单一事实来源）。
+// 三套骨架：A 文件处理型（1120px）/ B 工作台型（铺满）/ C 沉浸阅读型（目录 + 72ch 正文）。
 const navOf = (path) => getByRoute(path) || {}
+const SKELETON_B = new Set([
+  '/qr-code', '/wechat-article', '/wechat-search', '/svg-tool', '/text', '/css-reference', '/recipe-pro',
+])
+const SKELETON_C = new Set([
+  '/dictionary', '/meter', '/grammar', '/classics', '/chants', '/bencao', '/tcmbooks',
+  '/about', '/privacy', '/terms', '/me',
+])
+const skeletonOf = (path) => (SKELETON_B.has(path) ? 'B' : SKELETON_C.has(path) ? 'C' : 'A')
 
 const routes = Object.entries(fileToPath).map(([file, path]) => ({
   path,
   name: path === '/' ? 'home' : path.slice(1),
   component: views[file.replace('.vue', '')],
   // 只存 key，真正的文案在渲染时按当前语言取（见 pageTitle）
-  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '' },
+  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/wechat-article', '/text', '/recipe-pro']).has(path) },
 }))
 
 // 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）
@@ -120,10 +128,28 @@ export function pageTitle(routeLike) {
   return buildSeoMeta((routeLike && routeLike.path) || '/', locale.value).title
 }
 
+// 动态空间总览页与 404 视图（旧 URL 重定向层见切片三）
+routes.push(
+  { path: '/spaces/:id', name: 'space', component: views.SpaceView, meta: { titleKey: 'space.title', space: '', skeleton: 'A' } },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: views.NotFound, meta: { titleKey: 'shell.noResults', space: '', skeleton: 'A' } },
+)
+
+// 旧 URL 轻量跳转映射见 ../lib/legacy-routes.js（单一事实来源）
+export { LEGACY_REDIRECTS, normalizeRoute, normalizeBasePath } from '../lib/legacy-routes.js'
+
 const router = createRouter({
   history: createWebHistory('/'),
   routes,
-  scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 12 } : { top: 0 }),
+  // 返回时恢复滚动位置（不把用户甩回列表顶部）
+  scrollBehavior: (to, from, savedPosition) =>
+    (to.hash ? { el: to.hash, top: 12 } : savedPosition || { top: 0 }),
+})
+
+// 旧 URL 轻量跳转到高内聚工作区对应面板，保留其余 query 参数
+router.beforeEach((to) => {
+  const hit = LEGACY_REDIRECTS[to.path]
+  if (!hit) return true
+  return { path: hit[0], query: { ...to.query, ws: hit[1] }, replace: true }
 })
 
 // 每次导航同步标题 / 描述 / 关键词 / canonical / Open Graph / JSON-LD

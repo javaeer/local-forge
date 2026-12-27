@@ -41,20 +41,14 @@ const ALL_BROWSERS = ['chromium', 'firefox', 'safari', 'edge']
 // title/keywords/short 保留原 nav.js 中文值（回退与命令面板匹配用）；i18n 显示走 titleKey。
 export const RAW_TOOLS = [
   { id: 'home', route: '/', path: '/', workspace: 'common', title: '首页', titleKey: 'nav.home', descKey: '', short: '', shortKey: '', icon: 'bi-house', keywords: 'home 首页 开始', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'zip-compress', route: '/zip-compress', path: '/zip-compress', workspace: 'archive', title: '压缩为 ZIP', titleKey: 'nav.zipCompress', descKey: 'home.d.zipCompress', short: '压缩', shortKey: 'nav.zipCompressShort', icon: 'bi-file-earmark-zip', keywords: 'zip 压缩 打包 加密 aes 分卷', status: 'stable', engine: 'zipjs', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'zip-extract', route: '/zip-extract', path: '/zip-extract', workspace: 'archive', title: '解压 ZIP', titleKey: 'nav.zipExtract', descKey: 'home.d.zipExtract', short: '解压', shortKey: 'nav.zipExtractShort', icon: 'bi-door-open', keywords: 'zip 解压 解包 密码', status: 'stable', engine: 'zipjs', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'archive', route: '/archive', path: '/archive', workspace: 'archive', title: '归档工具箱', titleKey: 'nav.archive', descKey: 'home.d.archiveMerge', short: '', shortKey: '', icon: 'bi-archive', keywords: '7z rar tar iso 归档 合并 转换 解压', status: 'stable', engine: 'libarchive', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'password-recovery', route: '/password-recovery', path: '/password-recovery', workspace: 'archive', title: 'ZIP 密码恢复', titleKey: 'nav.passwordRecovery', descKey: 'home.d.zipRecover', short: '', shortKey: '', icon: 'bi-key', keywords: 'zip 密码 恢复 字典 暴力', status: 'stable', engine: 'zipjs', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'doc-unlock', route: '/doc-unlock', path: '/doc-unlock', workspace: 'archive', title: '文档解锁', titleKey: 'nav.docUnlock', descKey: 'home.d.docUnlock', short: '解锁', shortKey: 'nav.docUnlockShort', icon: 'bi-unlock', keywords: '文档 解锁 密码 恢复 移除 保护 office word excel ppt pdf zip 弱口令 hashcat', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'repair', route: '/repair', path: '/repair', workspace: 'archive', title: '修复归档', titleKey: 'nav.repair', descKey: 'home.d.archiveRepair', short: '', shortKey: '', icon: 'bi-wrench', keywords: '修复 损坏 zip 7z rar', status: 'stable', engine: 'libarchive', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'media-convert', route: '/media-convert', path: '/media-convert', workspace: 'media', title: '媒体转换', titleKey: 'nav.mediaConvert', descKey: 'home.d.mediaConvert', short: '媒体', shortKey: 'nav.mediaConvertShort', icon: 'bi-arrow-left-right', keywords: '视频 音频 转换 mp4 webm mp3 wav ffmpeg', status: 'stable', engine: 'ffmpeg', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['media', 'media-st'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'media-pro', route: '/media-pro', path: '/media-pro', workspace: 'media', title: '音视频进阶', titleKey: 'nav.mediaPro', descKey: 'home.d.videoGif', short: '', shortKey: '', icon: 'bi-film', keywords: 'gif 抽帧 裁剪 提取音频 音视频', status: 'stable', engine: 'ffmpeg', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['media', 'media-st'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'archive', route: '/archive', path: '/archive', workspace: 'archive', title: '归档工具箱', titleKey: 'nav.archive', descKey: 'home.d.archiveMerge', short: '', shortKey: '', icon: 'bi-archive', keywords: 'zip 7z rar tar iso 归档 压缩 解压 修复 密码恢复 合并 转换', status: 'stable', engine: 'libarchive', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: ['archive'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'unlock', route: '/unlock', path: '/unlock', workspace: 'archive', title: '文档解锁与恢复', titleKey: 'nav.docUnlock', descKey: 'home.d.docUnlock', short: '', shortKey: '', icon: 'bi-key', keywords: 'zip 密码 恢复 字典 暴力 文档 解锁 移除 保护 office word excel ppt pdf 弱口令 hashcat', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
+  { id: 'media', route: '/media', path: '/media', workspace: 'media', title: '媒体转换', titleKey: 'nav.mediaConvert', descKey: 'home.d.mediaConvert', short: '媒体', shortKey: 'nav.mediaConvertShort', icon: 'bi-arrow-left-right', keywords: '视频 音频 转换 mp4 webm mp3 wav ffmpeg', status: 'stable', engine: 'ffmpeg', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['media', 'media-st'], supportedBrowsers: ALL_BROWSERS },
   { id: 'media-fetch', route: '/media-fetch', path: '/media-fetch', workspace: 'media', title: '媒体获取', titleKey: 'nav.mediaFetch', descKey: 'home.d.mediaFetch', short: '获取', shortKey: 'nav.mediaFetchShort', icon: 'bi-cloud-download', keywords: '媒体 获取 拉取 直链 m3u8 分片 合并 桥接 跨域 音视频 下载', status: 'beta', engine: 'pure-js', networkPolicy: 'optional-bridge', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'image-convert', route: '/image-convert', path: '/image-convert', workspace: 'image', title: '图片工具', titleKey: 'nav.imageConvert', descKey: 'home.d.imgConvert', short: '图片', shortKey: 'nav.imageConvertShort', icon: 'bi-image', keywords: '图片 格式 转换 png jpg webp avif 压缩 量化', status: 'stable', engine: 'browser', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'app-icon', route: '/app-icon', path: '/app-icon', workspace: 'image', title: 'App 图标生成器', titleKey: 'nav.appIcon', descKey: 'home.d.appIcon', short: 'App 图标', shortKey: 'nav.appIconShort', icon: 'bi-app-indicator', keywords: 'app 图标 icon logo 尺寸 appstore googleplay ios android 1024 512 上架 素材', status: 'stable', engine: 'browser', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'batch', route: '/batch', path: '/batch', workspace: 'common', title: '批处理工作台', titleKey: 'nav.batch', descKey: '', short: '批量', shortKey: 'nav.batchShort', icon: 'bi-list-task', keywords: '批量 队列 多文件 批处理 压缩 转换 预设 任务中心', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'pdf-tools', route: '/pdf-tools', path: '/pdf-tools', workspace: 'pdf', title: 'PDF 工具', titleKey: 'nav.pdfTools', descKey: 'home.d.pdfCompress', short: 'PDF', shortKey: 'nav.pdfToolsShort', icon: 'bi-file-earmark-pdf', keywords: 'pdf 压缩 合并 拆分 预览', status: 'stable', engine: 'pdfjs', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: ['pdf'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'pdf-pro', route: '/pdf-pro', path: '/pdf-pro', workspace: 'pdf', title: 'PDF 进阶', titleKey: 'nav.pdfPro', descKey: 'home.d.img2pdf', short: '', shortKey: '', icon: 'bi-file-earmark-text', keywords: 'pdf 图片转 水印 页码 提取 文本 元数据', status: 'stable', engine: 'pdfjs', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: ['pdf'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'pdf', route: '/pdf', path: '/pdf', workspace: 'pdf', title: 'PDF 工具', titleKey: 'nav.pdfTools', descKey: 'home.d.pdfCompress', short: 'PDF', shortKey: 'nav.pdfToolsShort', icon: 'bi-file-earmark-pdf', keywords: 'pdf 压缩 合并 拆分 预览', status: 'stable', engine: 'pdfjs', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: ['pdf'], supportedBrowsers: ALL_BROWSERS },
   { id: 'qr-code', route: '/qr-code', path: '/qr-code', workspace: 'qr', title: '二维码工具箱', titleKey: 'nav.qrCode', descKey: 'home.d.qrGen', short: '二维码', shortKey: 'nav.qrCodeShort', icon: 'bi-qr-code', keywords: '二维码 条码 生成 识别 扫码 wifi 名片', status: 'stable', engine: 'zxing', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'ocr', route: '/ocr', path: '/ocr', workspace: 'qr', title: 'OCR 文字识别', titleKey: 'nav.ocr', descKey: 'home.d.ocrImage', short: 'OCR', shortKey: 'nav.ocrShort', icon: 'bi-card-text', keywords: 'ocr 识别 文字 扫描件 图片转文字 tesseract', status: 'stable', engine: 'tesseract', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['ocr', 'ocr-lang'], supportedBrowsers: ALL_BROWSERS },
   { id: 'hash', route: '/hash', path: '/hash', workspace: 'verify', title: '文件哈希校验', titleKey: 'nav.hash', descKey: 'home.d.hashCheck', short: '哈希', shortKey: 'nav.hashShort', icon: 'bi-shield-check', keywords: '哈希 hash md5 sha256 crc32 blake3 校验 重复 查重', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
@@ -67,11 +61,8 @@ export const RAW_TOOLS = [
   { id: 'svg-tool', route: '/svg-tool', path: '/svg-tool', workspace: 'dev', title: 'SVG 工具箱', titleKey: 'nav.svgTool', descKey: 'home.d.svgTool', short: 'SVG', shortKey: 'nav.svgToolShort', icon: 'bi-bounding-box', keywords: 'svg 压缩 格式化 缩放 重着色 base64 优化 图标 矢量', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'css-reference', route: '/css-reference', path: '/css-reference', workspace: 'dev', title: 'CSS 速查表', titleKey: 'nav.cssReference', descKey: 'home.d.cssRef', short: 'CSS', shortKey: 'nav.cssReferenceShort', icon: 'bi-palette', keywords: 'css 速查 属性 选择器 布局 盒模型 动画 参考', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'dictionary', route: '/dictionary', path: '/dictionary', workspace: 'lookup', title: '离线词典', titleKey: 'nav.dict', descKey: 'home.d.dict', short: '词典', shortKey: 'nav.dictShort', icon: 'bi-book', keywords: '词典 字典 查词 汉字 拼音 部首 释义 dictionary cedict 离线 cc-cedict 新华 英汉', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['dict', 'dict-en'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'grammar-workbench', route: '/grammar-workbench', path: '/grammar-workbench', workspace: 'lookup', title: '英语语法工作台', titleKey: 'nav.grammarWorkbench', descKey: 'home.d.grammarWorkbench', short: '语法工作台', shortKey: 'nav.grammarWorkbenchShort', icon: 'bi-journal-code', keywords: '英语 语法 时态 术语 句型 变位 不规则动词 动词形态 文法 grammar tense conjugation english', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'zh-grammar-workbench', route: '/zh-grammar-workbench', path: '/zh-grammar-workbench', workspace: 'lookup', title: '汉语语法工作台', titleKey: 'nav.zhGrammarWorkbench', descKey: 'home.d.zhGrammarWorkbench', short: '汉语语法', shortKey: 'nav.zhGrammarWorkbenchShort', icon: 'bi-type', keywords: '汉语 中文 语文 语法 词类 短语 句子成分 句式 复句 关联词 病句 标点 量词 病句修改 标点符号 中学 语文 grammar chinese mandarin', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'classical-chinese-workbench', route: '/classical-chinese-workbench', path: '/classical-chinese-workbench', workspace: 'lookup', title: '古汉语工作台', titleKey: 'nav.guwenWorkbench', descKey: 'home.d.guwenWorkbench', short: '古汉语', shortKey: 'nav.guwenWorkbenchShort', icon: 'bi-brush', keywords: '古汉语 文言文 文言 实词 虚词 通假 古今异义 词类活用 特殊句式 断句 翻译 名句 文化常识 文体 classical chinese guwen', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'poem-meter', route: '/poem-meter', path: '/poem-meter', workspace: 'lookup', title: '近体诗格律', titleKey: 'nav.poemMeter', descKey: 'home.d.poemMeter', short: '格律', shortKey: 'nav.poemMeterShort', icon: 'bi-rulers', keywords: '诗 词 格律 平仄 押韵 平水韵 韵部 绝句 律诗 唐诗 宋词 近体诗 孤平 三平调 拗救 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'ci-meter', route: '/ci-meter', path: '/ci-meter', workspace: 'lookup', title: '词牌格律', titleKey: 'nav.ciMeter', descKey: 'home.d.ciMeter', short: '词律', shortKey: 'nav.ciMeterShort', icon: 'bi-music-note-list', keywords: '词 词牌 词谱 填词 平仄 押韵 词林正韵 宋词 水调歌头 念奴娇 如梦令 钦定词谱 格律 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'grammar', route: '/grammar', path: '/grammar', workspace: 'lookup', title: '英语语法工作台', titleKey: 'nav.grammarWorkbench', descKey: 'home.d.grammarWorkbench', short: '语法工作台', shortKey: 'nav.grammarWorkbenchShort', icon: 'bi-journal-code', keywords: '英语 语法 时态 术语 句型 变位 不规则动词 动词形态 文法 grammar tense conjugation english', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
+  { id: 'meter', route: '/meter', path: '/meter', workspace: 'lookup', title: '近体诗格律', titleKey: 'nav.poemMeter', descKey: 'home.d.poemMeter', short: '格律', shortKey: 'nav.poemMeterShort', icon: 'bi-rulers', keywords: '诗 词 格律 平仄 押韵 平水韵 韵部 绝句 律诗 唐诗 宋词 近体诗 孤平 三平调 拗救 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'classics', route: '/classics', path: '/classics', workspace: 'lookup', title: '诗文精选', titleKey: 'nav.classics', descKey: 'home.d.classics', short: '诗文', shortKey: 'nav.classicsShort', icon: 'bi-journal-bookmark', keywords: '唐诗 宋词 古文观止 唐诗三百首 宋词三百首 古诗 古文 选集 竖排 卡片 阅读 检索 名篇 静夜思 春望 岳阳楼记', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'chants', route: '/chants', path: '/chants', workspace: 'lookup', title: '中医药歌诀', titleKey: 'nav.tcmChants', descKey: 'home.d.tcmChants', short: '歌诀', shortKey: 'nav.tcmChantsShort', icon: 'bi-capsule', keywords: '中医 中医药 歌诀 汤头歌诀 濒湖脉学 药性歌括四百味 药性赋 医学三字经 长沙方歌括 金匮方歌括 时方歌括 背诵 默写 挖空 方歌 脉诀 tcm medicine mnemonic', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['tcm'], supportedBrowsers: ALL_BROWSERS },
   { id: 'bencao', route: '/bencao', path: '/bencao', workspace: 'lookup', title: '本草纲目', titleKey: 'nav.bencao', descKey: 'home.d.bencao', short: '本草', shortKey: 'nav.bencaoShort', icon: 'bi-flower1', keywords: '本草纲目 李时珍 中药 本草 药物 主治 气味 释名 集解 附方 发明 明代 bencao materia medica li shizhen', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['tcm'], supportedBrowsers: ALL_BROWSERS },
@@ -166,4 +157,50 @@ export function validateRegistry(validResourceIds = null) {
     }
   }
   return errors
+}
+
+// ---------- 统一分类表（三大空间 + 二级分类，唯一事实来源） ----------
+// 由 WORKSPACE_ORDER / GROUP_ZH 派生，不另起第二套分类命名。
+// 空间：工坊（文件与媒体）/ 创作（文本、视觉与开发）/ 书斋（离线知识与学习）。
+export const SPACES = [
+  ['files', 'bi-tools', 'space.files', 1],
+  ['studio', 'bi-pencil-square', 'space.studio', 2],
+  ['library', 'bi-journal-bookmark', 'space.library', 3],
+].map(([id, icon, titleKey, order]) => ({ id, icon, titleKey, order }))
+export const WORKSPACE_SPACE = {
+  common: 'files', archive: 'files', media: 'files', image: 'files', pdf: 'files',
+  verify: 'files', share: 'files', qr: 'studio', dev: 'studio', lookup: 'library', about: '',
+}
+export const SPACE_ICONS = { files: 'bi-tools', studio: 'bi-pencil-square', library: 'bi-journal-bookmark' }
+export const CATEGORY_ICONS = {
+  common: 'bi-grid-1x2', archive: 'bi-file-earmark-zip', media: 'bi-camera-video',
+  image: 'bi-image', pdf: 'bi-file-earmark-pdf', qr: 'bi-qr-code',
+  verify: 'bi-shield-check', share: 'bi-share', lookup: 'bi-book',
+  dev: 'bi-code-slash', about: 'bi-info-circle',
+}
+export const CATEGORIES = WORKSPACE_ORDER
+  .filter((w) => TOOLS_REGISTRY.some((t) => t.workspace === w))
+  .map((w, order) => ({
+    id: w,
+    space: WORKSPACE_SPACE[w] || '',
+    icon: CATEGORY_ICONS[w] || 'bi-collection',
+    order,
+    titleKey: 'group.' + w,
+    routes: TOOLS_REGISTRY.filter((t) => t.workspace === w).map((t) => t.route),
+  }))
+
+export function spaceOfWorkspace(w) { return WORKSPACE_SPACE[w] || '' }
+export function spaceOfRoute(route) {
+  const r = getByRoute((route || '').split('?')[0])
+  return r ? spaceOfWorkspace(r.workspace) : ''
+}
+export function categoryOfRoute(route) {
+  const r = getByRoute((route || '').split('?')[0])
+  return r ? r.workspace : ''
+}
+export function categoriesOfSpace(spaceId) {
+  return CATEGORIES.filter((c) => c.space === spaceId)
+}
+export function toolsOfSpace(spaceId) {
+  return TOOLS_REGISTRY.filter((t) => WORKSPACE_SPACE[t.workspace] === spaceId)
 }

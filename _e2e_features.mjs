@@ -74,12 +74,12 @@ try {
   check('i18n：<html lang> 已设置', !!langBefore, `lang=${langBefore}`)
 
   // 找到语言切换按钮（顶栏 button[data-testid=locale-toggle]，文案为语言简称）
-  const langBtnSel = await page.evaluate(() => !!document.querySelector('.topbar [data-testid=locale-toggle]'))
-  check('i18n：顶栏存在语言切换按钮', langBtnSel)
+  const langBtnSel = await page.evaluate(() => !!document.querySelector('.sidebar [data-testid=locale-toggle]'))
+  check('i18n：侧栏存在语言切换按钮', langBtnSel)
 
   // 打开语言下拉，切换到 English
   const pickLang = async (name) => {
-    await page.evaluate(() => document.querySelector('.topbar [data-testid=locale-toggle]').click())
+    await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
     await wait(250)
     await page.evaluate((nm) => {
       const item = Array.from(document.querySelectorAll('.lang-menu .lang-item')).find((x) => x.textContent.includes(nm))
@@ -91,7 +91,7 @@ try {
   const langAfter = await page.evaluate(() => ({
     lang: document.documentElement.getAttribute('lang'),
     stored: localStorage.getItem('lf-locale'),
-    search: (document.querySelector('.top-search .ts-text') || {}).textContent || '',
+    search: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
   }))
   check('i18n：切换后 <html lang> 变化', langAfter.lang !== langBefore, `${langBefore} → ${langAfter.lang}`)
   check('i18n：语言偏好已持久化', !!langAfter.stored, `lf-locale=${langAfter.stored}`)
@@ -102,7 +102,7 @@ try {
   const ja = await page.evaluate(() => ({
     lang: document.documentElement.getAttribute('lang'),
     stored: localStorage.getItem('lf-locale'),
-    search: (document.querySelector('.top-search .ts-text') || {}).textContent || '',
+    search: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
   }))
   check('i18n：可切换到日语', ja.lang === 'ja-JP', `lang=${ja.lang} stored=${ja.stored}`)
   check('i18n：日语文案生效（ツール）', /ツール/.test(ja.search), ja.search)

@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 // 批处理队列（B-1）：一次拖入多份文件，套用同一操作 + 预设，串行处理。
 // 复用了图片/PDF/EXIF/压缩等既有引擎，无需为每个工具单独排队。
 import { ref, computed, watch } from 'vue'
@@ -228,13 +230,19 @@ watch(opId, (v) => {
   if (v === 'image-crop' && files.value.length && !thumbs.value.length) prepareThumbs()
   if (DEFAULT_OUT[v]) outMime.value = DEFAULT_OUT[v]
 })
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('ui.batch.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.batch.sub') }}</p>
 
-  <HelpTip :title="T('ui.batch.helpTitle')" icon="bi-list-task" open tone="tip">
+  <HelpTip :title="T('ui.batch.helpTitle')" icon="bi-list-task" tone="tip">
     <ol class="howto">
       <li>{{ T('ui.batch.help1') }}</li>
       <li>{{ T('ui.batch.help2') }}</li>

@@ -1,4 +1,5 @@
 <script setup>
+import ReaderBar from '../components/ReaderBar.vue'
 // 方书与医经库（第 7 期）阅读页：9 书 tab + 卷/篇二级目录 + Worker 全文检索。
 // 与 Classics.vue 的全量库同构：索引随包内嵌、分片按需下载进 IndexedDB、检索在 Worker。
 import { ref, computed, onMounted, watch } from 'vue'
@@ -242,6 +243,7 @@ async function copyText() {
 </script>
 
 <template>
+  <ReaderBar :has-toc="true" @search="(q) => (query = q)" />
   <h1 class="page-title">{{ T(`${MSG}.title`) }}</h1>
   <p class="page-sub">{{ T(`${MSG}.sub`) }}</p>
 

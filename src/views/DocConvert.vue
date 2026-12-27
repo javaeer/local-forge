@@ -115,7 +115,7 @@ function toMarkdown() {
   <h1 class="page-title">{{ T('ui.doc.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.doc.pageSub') }}</p>
 
-  <HelpTip :title="T('ui.doc.stepTitle')" icon="bi-file-earmark-arrow-down" open tone="tip">
+  <HelpTip :title="T('ui.doc.stepTitle')" icon="bi-file-earmark-arrow-down" tone="tip">
     <ol class="howto">
       <li v-safe-html="T('ui.doc.step1')"></li>
       <li>{{ T('ui.doc.step2') }}</li>

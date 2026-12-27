@@ -2,13 +2,15 @@
 import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { TOOLS, PROCESS_COUNT } from '../lib/formats.js'
-import { NAV, navByPath, navTitle } from '../lib/nav.js'
+import { NAV, SPACES, navByPath, navTitle } from '../lib/nav.js'
 import { getHistory, clearHistory } from '../lib/history.js'
 import { listResume, clearResume } from '../lib/resume.js'
 import { typeOfName, TYPE_META, FILTER_ORDER, FILTER_LABEL_KEY } from '../lib/filetype.js'
 import { t, tr, locale } from '../lib/i18n.js'
 import { T } from '../lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from '../lib/app-commands.js'
+import { hintsForFiles } from '../lib/route-hint.js'
+import { stageFiles } from '../lib/drop-files.js'
 import OfflineCores from '../components/OfflineCores.vue'
 import TaskBoard from '../components/TaskBoard.vue'
 
@@ -19,6 +21,23 @@ function openPalette() { appCommands.openPalette?.() }
 const recent = ref([])
 const resumable = ref([])
 const filter = ref('all')
+const smartDrag = ref(false)
+const hint = ref(null)
+const lastFiles = ref([])
+const smartInput = ref(null)
+function applyDropped(files) {
+  smartDrag.value = false
+  if (!files || !files.length) return
+  lastFiles.value = Array.from(files)
+  hint.value = hintsForFiles(files)
+}
+function onSmartDrop(e) { applyDropped(Array.from((e.dataTransfer && e.dataTransfer.files) || [])) }
+function onSmartPick(e) { applyDropped(Array.from((e.target.files) || [])); e.target.value = '' }
+function goHint(a) {
+  if (!hint.value) return
+  stageFiles(lastFiles.value)
+  router.push(a.route)
+}
 
 async function loadRecent() {
   try {
@@ -64,20 +83,51 @@ onMounted(loadRecent)
   <!-- 英雄区 -->
   <section class="hero">
     <span class="hero-badge"><i class="bi bi-hammer"></i> {{ t('home.badge') }}</span>
-    <h1 class="hero-title">{{ t('home.title') }} <span class="grad">LocalForge</span></h1>
-    <p class="hero-sub">{{ t('home.sub', { n: PROCESS_COUNT }) }}</p>
+    <h1 class="hero-title">{{ T('shell.dropSmartTitle') }}</h1>
+    <p class="hero-sub">{{ T('shell.dropSmartSub') }}</p>
   </section>
 
-  <!-- Pro 宣传入口：直接外链跳正式版（本地版零商业逻辑），由正式版承接介绍/购买/激活 -->
-  <a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" class="pro-banner" data-testid="pro-banner" :title="T('proPromo.title')">
-    <div class="pb-icon"><i class="bi bi-stars"></i></div>
-    <div class="pb-body">
-      <span class="pb-eyebrow">{{ T('proPromo.tag') }}</span>
-      <h2>{{ T('proPromo.hero') }}</h2>
-      <p>{{ T('proPromo.sub', { n: PROCESS_COUNT }) }}</p>
+  <!-- 智能拖放入口：拖入文件自动推荐处理动作（切片二接入 route-hint.js） -->
+  <div class="drop-smart" :class="{ drag: smartDrag }" data-testid="drop-smart" @dragover.prevent="smartDrag = true"
+       @dragleave.prevent="smartDrag = false" @drop.prevent="onSmartDrop">
+    <i class="bi bi-cloud-arrow-up"></i>
+    <div class="ds-body">
+      <strong>{{ T('shell.dropSmartTitle') }}</strong>
+      <p>{{ T('shell.dropSmartSub') }}</p>
     </div>
-    <span class="pb-cta">{{ T('proPromo.cta') }} <i class="bi bi-arrow-right"></i></span>
-  </a>
+    <button type="button" class="btn" @click="smartInput?.click()">{{ T('shell.dropSmartPick') }}</button>
+    <input ref="smartInput" type="file" multiple hidden @change="onSmartPick" />
+  </div>
+
+  <!-- 智能推荐：按扩展名与数量给出 2~3 个候选工序，点击直达并自动填入文件 -->
+  <div v-if="hint && hint.actions.length" class="hint-panel" data-testid="smart-hint">
+    <div class="hint-head">
+      <strong><i class="bi bi-magic"></i> {{ T('shell.hintTitle') }}</strong>
+      <span>{{ hint.files.length }} · {{ hint.groups.map((g) => g.type).join(' + ') }}</span>
+      <button type="button" class="btn ghost" @click="hint = null">{{ T('shell.hintClear') }}</button>
+    </div>
+    <div class="hint-list">
+      <button v-for="a in hint.actions" :key="a.route" type="button" class="hint-item"
+        :data-route="a.route" @click="goHint(a)">
+        <i class="bi" :class="(navByPath(a.route.split('?')[0]) || {}).icon || 'bi-arrow-right'"></i>
+        <span class="hi-body">
+          <b>{{ T(a.titleKey) }}</b>
+          <small>{{ T(a.reasonKey) }}</small>
+        </span>
+        <span class="hi-conf">{{ Math.round(a.confidence * 100) }}%</span>
+        <i class="bi bi-arrow-right hi-arrow"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 三大空间总览 -->
+  <div class="space-cards">
+    <RouterLink v-for="sp in SPACES" :key="sp.id" :to="'/spaces/' + sp.id" class="space-card" :data-space="sp.id">
+      <i class="bi" :class="sp.icon"></i>
+      <h2>{{ T(sp.titleKey) }}</h2>
+      <p>{{ T('space.' + sp.id + 'Desc') }}</p>
+    </RouterLink>
+  </div>
 
   <!-- 任务入口层：从「想做什么」直达工序；全部工序折叠在后，老路径不丢 -->
   <TaskBoard @open-palette="openPalette" />
@@ -191,47 +241,6 @@ onMounted(loadRecent)
 .hero-hint { display: flex; align-items: center; gap: 7px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 .hero-hint i { color: var(--accent); }
 
-/* Pro 首屏价值横幅（外链，无本地授权逻辑） */
-.pro-banner {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  margin: 10px 0 14px; padding: 10px 14px;
-  border: 1px solid rgba(232,149,74,.38);
-  border-radius: 14px;
-  background: linear-gradient(110deg, rgba(240,160,75,.14), rgba(184,70,46,.10) 60%, var(--panel-2));
-  text-decoration: none; color: inherit;
-  box-shadow: 0 6px 24px rgba(184,70,46,.12);
-  transition: .18s;
-}
-.pro-banner:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 30px rgba(184,70,46,.22); }
-.pro-banner:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pb-icon {
-  width: 36px; height: 36px; flex: none; display: grid; place-items: center;
-  border-radius: 10px; color: var(--on-accent); font-size: 20px;
-  background: var(--grad);
-  box-shadow: 0 4px 14px rgba(184,70,46,.35);
-}
-.pb-body { flex: 1; min-width: 220px; }
-.pb-eyebrow {
-  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
-  color: var(--accent); text-transform: uppercase;
-}
-.pb-body h2 { font-size: clamp(15px, 2.2vw, 18px); margin: 2px 0 3px; line-height: 1.25; }
-.pb-body p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; max-width: 620px; }
-.pb-cta {
-  display: inline-flex; align-items: center; gap: 7px; flex: none;
-  padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
-  color: var(--on-accent); background: var(--grad);
-  border: 1px solid transparent;
-  box-shadow: 0 3px 12px rgba(184,70,46,.3);
-  transition: .15s;
-}
-.pro-banner:hover .pb-cta { filter: brightness(1.1); gap: 11px; }
-@media (max-width: 620px) {
-  .pro-banner { padding: 12px 14px; gap: 10px; }
-  .pb-body p { display: none; }
-  .pb-icon { width: 40px; height: 40px; font-size: 20px; }
-  .pb-cta { width: 100%; justify-content: center; }
-}
 .all-tools {
   margin: 0 0 22px;
   border: 1px solid var(--line);
@@ -291,4 +300,45 @@ onMounted(loadRecent)
 .resume-progress { color: var(--accent); font-size: 12px; font-family: var(--mono); }
 .resumable .step-arrow { margin-left: auto; color: var(--faint); }
 .btn.sm { padding: 6px 11px; font-size: 13px; }
+
+.drop-smart {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 18px 20px; margin: 14px 0 18px;
+  border: 1px dashed var(--line-strong); border-radius: 12px;
+  background: var(--panel-solid);
+}
+.drop-smart.drag { border-color: var(--accent); border-style: solid; }
+.drop-smart > i { font-size: 28px; color: var(--accent); flex: none; }
+.ds-body { flex: 1; min-width: 200px; }
+.ds-body strong { font-size: 16px; color: var(--txt); }
+.ds-body p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.space-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.space-card {
+  display: block; padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel-solid); color: var(--txt); text-decoration: none; transition: .15s;
+}
+.space-card:hover { border-color: var(--accent); }
+.space-card i { font-size: 22px; color: var(--accent); }
+.space-card h2 { font-size: 16px; margin: 8px 0 4px; }
+.space-card p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.6; }
+
+.hint-panel { margin: -6px 0 18px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel-solid); }
+.hint-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.hint-head strong { font-size: 15px; color: var(--txt); }
+.hint-head strong i { color: var(--accent); }
+.hint-head span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.hint-head .btn { margin-left: auto; }
+.hint-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.hint-item {
+  display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2);
+  color: var(--txt); cursor: pointer; text-align: left; transition: .15s;
+}
+.hint-item:hover { border-color: var(--accent); }
+.hint-item > i:first-child { font-size: 18px; color: var(--accent); flex: none; }
+.hi-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hi-body b { font-size: 14px; }
+.hi-body small { font-size: 12px; color: var(--muted); }
+.hi-conf { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hi-arrow { color: var(--faint); }
 </style>

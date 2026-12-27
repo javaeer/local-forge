@@ -7,59 +7,48 @@ import { ref } from 'vue'
 
 // 工具标识：用 NAV 路径作为 key，直观且与路由一致
 export const FLOWS = {
-  '/zip-extract': [
+  '/archive': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/pdf-tools', labelKey: 'wf.toPdf' },
+    { to: '/pdf?ws=tools', labelKey: 'wf.toPdf' },
     { to: '/hash', labelKey: 'wf.toHash' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
   ],
-  // 批处理结果可继续走工作流（此前批处理是死胡同，只能下载/打包）
   '/batch': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
     { to: '/hash', labelKey: 'wf.toHash' },
     { to: '/ocr', labelKey: 'wf.toOcr' },
   ],
-  '/archive': [
-    { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/pdf-tools', labelKey: 'wf.toPdf' },
-    { to: '/hash', labelKey: 'wf.toHash' },
-  ],
   '/image-convert': [
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
-    { to: '/pdf-pro?tab=img2pdf', labelKey: 'wf.toImgPdf' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/pdf?ws=pro&tab=img2pdf', labelKey: 'wf.toImgPdf' },
     { to: '/qr-code', labelKey: 'wf.toQr' },
     { to: '/exif', labelKey: 'wf.toExif' },
     { to: '/app-icon', labelKey: 'wf.toAppIcon' },
   ],
   '/svg-tool': [
     { to: '/app-icon', labelKey: 'wf.toAppIcon' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
   ],
-  // App 图标包是扁平 PNG 集合，可送去打包归档或图片工具继续处理
   '/app-icon': [
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
     { to: '/image-convert', labelKey: 'wf.toImage' },
   ],
   '/exif': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
   ],
-  '/pdf-tools': [
+  '/pdf': [
+    { to: '/pdf?ws=tools', labelKey: 'wf.toPdfTools' },
+    { to: '/pdf?ws=pro&tab=pdf2img', labelKey: 'wf.toPdf2img' },
+    { to: '/pdf?ws=pro&tab=img2pdf', labelKey: 'wf.toImgPdf' },
     { to: '/ocr?tab=pdf', labelKey: 'wf.toOcr' },
-    { to: '/pdf-pro?tab=pdf2img', labelKey: 'wf.toPdf2img' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
   ],
-  '/pdf-pro': [
-    { to: '/pdf-tools', labelKey: 'wf.toPdfTools' },
-    { to: '/ocr?tab=pdf', labelKey: 'wf.toOcr' },
-  ],
-  '/media-convert': [
-    { to: '/media-pro?tab=gif', labelKey: 'wf.toGif' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
-  ],
-  '/media-pro': [
+  '/media': [
+    { to: '/media?ws=pro&tab=gif', labelKey: 'wf.toGif' },
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
   ],
   '/ocr': [
     { to: '/text', labelKey: 'wf.toText' },
@@ -73,9 +62,8 @@ export const FLOWS = {
     { to: '/qr-code', labelKey: 'wf.toQr' },
     { to: '/wechat-article', labelKey: 'wf.toWechat' },
   ],
-  // 公众号排版：产出 HTML / 离线发布包，可送去打包归档或文本工具继续处理
   '/wechat-article': [
-    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
     { to: '/text', labelKey: 'wf.toText' },
   ],
 }

@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import HelpTip from '../components/HelpTip.vue'
-import { T } from '../lib/i18n.dev.js'
-import { coreStatus } from '../lib/offline.js'
-import { IRREG, conjugate, makeSentence, selfTest as verbsSelfTest } from '../lib/english-verbs.js'
-import { LEC, STRUCT, ASPECTS, TIMES, SIG, lectureOf, structOf, signalsFor } from '../lib/english-tenses-content.js'
-import { EXAM, CONTRASTS, examCount, practiceOptions } from '../lib/tense-contrast.js'
-import { TERMS, PATS, TERM_CATS, PAT_CATS, termsByCat, patsByCat } from '../lib/english-grammar-kb.js'
+import HelpTip from '../../components/HelpTip.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { coreStatus } from '../../lib/offline.js'
+import { IRREG, conjugate, makeSentence, selfTest as verbsSelfTest } from '../../lib/english-verbs.js'
+import { LEC, STRUCT, ASPECTS, TIMES, SIG, lectureOf, structOf, signalsFor } from '../../lib/english-tenses-content.js'
+import { EXAM, CONTRASTS, examCount, practiceOptions } from '../../lib/tense-contrast.js'
+import { TERMS, PATS, TERM_CATS, PAT_CATS, termsByCat, patsByCat } from '../../lib/english-grammar-kb.js'
 
 /* ---------- 五工位 ---------- */
 const STATIONS = [
@@ -122,7 +122,7 @@ function resetExam() { examPicked.value = {}; examScore.value = 0 }
     <!-- 页头三件套 -->
     <h1 class="page-title">{{ T('gw.pageTitle') }}</h1>
     <p class="page-sub">{{ T('gw.pageSub') }}</p>
-    <HelpTip :title="T('gw.helpTitle')" icon="bi-shield-lock" open>
+    <HelpTip :title="T('gw.helpTitle')" icon="bi-shield-lock">
       {{ T('gw.helpBody') }}
     </HelpTip>
 

@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 // 图片工坊：把既有图片内核（image.js / crop.js / exif.js）全部集成到单一入口。
 // 旧版只暴露「转换 / 压缩 / 查看」，改尺寸 / 水印 / 裁剪 / 去 EXIF 只能在批处理里用，
 // 属于「引擎已拥有、入口没整合」。本页现在覆盖六种单文件工序，并可一键投递任务中心。
@@ -8,6 +10,7 @@ import { T } from '../lib/i18n.dev.js'
 import { saveResume, getResume } from '../lib/resume.js'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
+import MobileSheet from '../components/MobileSheet.vue'
 import StatusPill from '../components/StatusPill.vue'
 import NextSteps from '../components/NextSteps.vue'
 import CropBox from '../components/CropBox.vue'
@@ -20,6 +23,7 @@ import { pushToast } from '../lib/toast.js'
 import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
+const sheetOpen = ref(false)
 const mode = ref(route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif
 const OUTS = [
   { id: 'image/png', label: 'PNG', ext: 'png' },
@@ -218,111 +222,172 @@ function enqueueTask() {
   })
   pushToast('info', T('taskCenter.queuedToast'))
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('ui.imageconvert.title') }}</h1>
   <p class="page-sub">{{ T('ui.imageconvert.sub') }}</p>
 
-  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" open>
+  <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('ui.imageconvert.help')"></div>
   </HelpTip>
 
   <DropZone :multiple="false" accept="image/*" :single="T('ui.imageconvert.dropSingle')" :hint="T('ui.imageconvert.dropHint')" formats="PNG / JPG / WEBP / AVIF" @files="onFiles" />
 
-  <div v-if="file" class="panel">
-    <div class="row wrap" style="margin-top:0">
-      <StatusPill v-if="busy" state="working" :label="T('ui.imageconvert.processing')" />
-      <StatusPill v-else-if="result" state="done" :label="savingPct != null ? T('ui.imageconvert.savedPill', { pct: savingPct }) : T('ui.imageconvert.donePill')" />
-      <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
+  <button type="button" class="param-summary" @click="sheetOpen = true">
+    <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ mode === 'view' ? T('ui.imageconvert.title') : T('ui.imageconvert.mode' + mode[0].toUpperCase() + mode.slice(1)) }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>
+  </button>
+
+  <div class="a-grid">
+    <div class="panel">
+      <div class="row wrap" style="margin-top:0">
+        <StatusPill v-if="busy" state="working" :label="T('ui.imageconvert.processing')" />
+        <StatusPill v-else-if="result" state="done" :label="savingPct != null ? T('ui.imageconvert.savedPill', { pct: savingPct }) : T('ui.imageconvert.donePill')" />
+        <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
+      </div>
+      <div v-if="!file" class="empty-state"><i class="bi bi-image"></i>{{ T('shell.emptyPick') }}</div>
+      <div v-if="file && mode === 'view'" class="img-preview"><img :src="previewUrl" :alt="file.name" /></div>
+      <template v-if="file">
+        <div v-if="mode === 'crop' && cropSrc && cropRect" class="crop-single">
+          <CropBox :imageData="cropSrc" :rect="cropRect" :ratio="cropRatio" :displayW="320" @update:rect="onCropRect" />
+          <p class="hint">{{ T('ui.imageconvert.cropHint') }}</p>
+          <p v-if="cropIssues.length" class="msg warn">{{ T('ui.batch.cropOutOfBounds') }}</p>
+        </div>
+        <p v-if="mode === 'exif'" class="hint">{{ T('ui.imageconvert.exifHint') }}</p>
+        <p v-if="mode === 'convert' && outMime === 'image/png' && !losslessPng" class="hint">
+          {{ T('ui.imageconvert.losslessHint') }}
+        </p>
+        <div v-if="result" class="img-preview"><img :src="resultUrl" :alt="result.name" /></div>
+      </template>
+      <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
+      <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.common.download') }} {{ result.name }} ({{ formatSize(result.blob.size) }})</button>
+      <NextSteps v-if="result" from="/image-convert" :files="[result]" />
     </div>
-    <div v-if="mode === 'view'" class="img-preview"><img :src="previewUrl" :alt="file.name" /></div>
-    <template v-else>
-      <div class="row wrap">
-        <div class="field">
-          <label>{{ T('ui.imageconvert.modeLabel') }}</label>
-          <select v-model="mode">
-            <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
-            <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
-            <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
-            <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
-            <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
-            <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
-          </select>
-        </div>
-        <div class="field" v-if="showOutFormat">
-          <label>{{ T('ui.imageconvert.outFormat') }}</label>
-          <select v-model="outMime"><option v-for="o in OUTS" :key="o.id" :value="o.id">{{ o.label }}</option></select>
-        </div>
-        <div class="field" v-if="mode === 'compress'">
-          <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
-          <input type="range" min="0.1" max="1" step="0.05" v-model="quality" style="width:160px" />
-        </div>
-        <div class="field" v-if="mode === 'resize'">
-          <label>{{ T('ui.imageconvert.maxEdge') }}</label>
-          <input type="number" min="64" max="8000" step="16" v-model.number="maxEdge" style="width:110px" />
-        </div>
-        <div class="field" v-if="mode === 'watermark'">
-          <label>{{ T('ui.imageconvert.wmText') }}</label>
-          <input type="text" v-model="wmText" style="width:150px" />
-        </div>
-        <div class="field" v-if="mode === 'watermark'">
-          <label>{{ T('ui.imageconvert.wmPos') }}</label>
-          <select v-model="wmPos">
-            <option value="bottom-right">{{ T('ui.batch.posBottomRight') }}</option>
-            <option value="bottom-left">{{ T('ui.batch.posBottomLeft') }}</option>
-            <option value="top-right">{{ T('ui.batch.posTopRight') }}</option>
-            <option value="center">{{ T('ui.batch.posCenter') }}</option>
-            <option value="tile">{{ T('ui.batch.posTile') }}</option>
-          </select>
-        </div>
-        <div class="field" v-if="mode === 'watermark'">
-          <label>{{ T('ui.imageconvert.wmOpacity', { p: Math.round(wmOpacity * 100) }) }}</label>
-          <input type="range" min="0.05" max="0.8" step="0.05" v-model.number="wmOpacity" style="width:130px" />
-        </div>
-        <div class="field" v-if="mode === 'crop'">
-          <label>{{ T('ui.batch.cropRatioLabel') }}</label>
-          <select v-model="cropRatio" @change="prepareCrop">
-            <option value="1:1">1:1</option>
-            <option value="4:3">4:3</option>
-            <option value="16:9">16:9</option>
-            <option value="9:16">9:16</option>
-            <option value="3:2">3:2</option>
-            <option value="2:3">2:3</option>
-          </select>
-        </div>
-        <div class="field" v-if="mode === 'crop'">
-          <label>{{ T('ui.batch.cropLocation') }}</label>
-          <select v-model="cropLoc" @change="prepareCrop">
-            <option value="smart">{{ T('ui.batch.cropSmart') }}</option>
-            <option value="anchor">{{ T('ui.batch.cropAnchor') }}</option>
-          </select>
-        </div>
-        <button class="btn" :disabled="busy" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
-        <button v-if="mode !== 'view'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+
+    <div class="panel a-params">
+      <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
+      <div class="field">
+        <label>{{ T('ui.imageconvert.modeLabel') }}</label>
+        <select v-model="mode">
+          <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
+          <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
+          <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
+          <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
+          <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
+          <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
+        </select>
       </div>
-      <div v-if="mode === 'crop' && cropSrc && cropRect" class="crop-single">
-        <CropBox :imageData="cropSrc" :rect="cropRect" :ratio="cropRatio" :displayW="320" @update:rect="onCropRect" />
-        <p class="hint">{{ T('ui.imageconvert.cropHint') }}</p>
-        <p v-if="cropIssues.length" class="msg warn">{{ T('ui.batch.cropOutOfBounds') }}</p>
+      <div class="field" v-if="showOutFormat">
+        <label>{{ T('ui.imageconvert.outFormat') }}</label>
+        <select v-model="outMime"><option v-for="o in OUTS" :key="o.id" :value="o.id">{{ o.label }}</option></select>
       </div>
-      <p v-if="mode === 'exif'" class="hint">{{ T('ui.imageconvert.exifHint') }}</p>
-      <p v-if="mode === 'convert' && outMime === 'image/png' && !losslessPng" class="hint">
-        {{ T('ui.imageconvert.losslessHint') }}
-      </p>
+      <div class="field" v-if="mode === 'compress'">
+        <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
+        <input type="range" min="0.1" max="1" step="0.05" v-model="quality" />
+      </div>
+      <div class="field" v-if="mode === 'resize'">
+        <label>{{ T('ui.imageconvert.maxEdge') }}</label>
+        <input type="number" min="64" max="8000" step="16" v-model.number="maxEdge" />
+      </div>
+      <div class="field" v-if="mode === 'watermark'">
+        <label>{{ T('ui.imageconvert.wmText') }}</label>
+        <input type="text" v-model="wmText" />
+      </div>
+      <div class="field" v-if="mode === 'watermark'">
+        <label>{{ T('ui.imageconvert.wmPos') }}</label>
+        <select v-model="wmPos">
+          <option value="bottom-right">{{ T('ui.batch.posBottomRight') }}</option>
+          <option value="bottom-left">{{ T('ui.batch.posBottomLeft') }}</option>
+          <option value="top-right">{{ T('ui.batch.posTopRight') }}</option>
+          <option value="center">{{ T('ui.batch.posCenter') }}</option>
+          <option value="tile">{{ T('ui.batch.posTile') }}</option>
+        </select>
+      </div>
+      <div class="field" v-if="mode === 'watermark'">
+        <label>{{ T('ui.imageconvert.wmOpacity', { p: Math.round(wmOpacity * 100) }) }}</label>
+        <input type="range" min="0.05" max="0.8" step="0.05" v-model.number="wmOpacity" />
+      </div>
+      <div class="field" v-if="mode === 'crop'">
+        <label>{{ T('ui.batch.cropRatioLabel') }}</label>
+        <select v-model="cropRatio" @change="prepareCrop">
+          <option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option>
+          <option value="9:16">9:16</option><option value="3:2">3:2</option><option value="2:3">2:3</option>
+        </select>
+      </div>
+      <div class="field" v-if="mode === 'crop'">
+        <label>{{ T('ui.batch.cropLocation') }}</label>
+        <select v-model="cropLoc" @change="prepareCrop">
+          <option value="smart">{{ T('ui.batch.cropSmart') }}</option>
+          <option value="anchor">{{ T('ui.batch.cropAnchor') }}</option>
+        </select>
+      </div>
       <div class="field" v-if="mode === 'convert' && outMime === 'image/png'">
         <label class="chk"><input type="checkbox" v-model="losslessPng" /> {{ T('ui.imageconvert.lossless') }}</label>
       </div>
-      <div v-if="result" class="img-preview"><img :src="resultUrl" :alt="result.name" /></div>
-    </template>
+      <p v-if="!file" class="hint">{{ T('shell.emptyPick') }}</p>
+      <button class="btn a-submit" :disabled="busy || !file" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
+      <button v-if="mode !== 'view'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy || !file" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+    </div>
+  </div>
+
     <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
     <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.common.download') }} {{ result.name }} ({{ formatSize(result.blob.size) }})</button>
     <NextSteps v-if="result" from="/image-convert" :files="[result]" />
+
+
+  <div class="sticky-action">
+    <button class="btn" :disabled="busy || !file" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
   </div>
+
+  <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
+    <div class="field">
+      <label>{{ T('ui.imageconvert.modeLabel') }}</label>
+      <select v-model="mode">
+        <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
+        <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
+        <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
+        <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
+        <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
+        <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
+      </select>
+    </div>
+    <div class="field" v-if="showOutFormat">
+      <label>{{ T('ui.imageconvert.outFormat') }}</label>
+      <select v-model="outMime"><option v-for="o in OUTS" :key="o.id" :value="o.id">{{ o.label }}</option></select>
+    </div>
+    <div class="field" v-if="mode === 'compress'">
+      <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
+      <input type="range" min="0.1" max="1" step="0.05" v-model="quality" />
+    </div>
+    <div class="field" v-if="mode === 'resize'">
+      <label>{{ T('ui.imageconvert.maxEdge') }}</label>
+      <input type="number" min="64" max="8000" step="16" v-model.number="maxEdge" />
+    </div>
+    <div class="field" v-if="mode === 'watermark'">
+      <label>{{ T('ui.imageconvert.wmText') }}</label>
+      <input type="text" v-model="wmText" />
+    </div>
+    <div class="field" v-if="mode === 'crop'">
+      <label>{{ T('ui.batch.cropRatioLabel') }}</label>
+      <select v-model="cropRatio" @change="prepareCrop">
+        <option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option>
+        <option value="9:16">9:16</option><option value="3:2">3:2</option><option value="2:3">2:3</option>
+      </select>
+    </div>
+    <button class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
+  </MobileSheet>
 </template>
 
 <style scoped>
 .crop-single { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); display: inline-block; }
 .crop-single .hint { margin: 8px 0 0; }
 .msg.warn { margin-top: 8px; }
+.sec-title { font-size: 14px; margin: 0 0 12px; display: flex; align-items: center; gap: 7px; }
+.a-params .btn-queue { width: 100%; margin-top: 8px; }
 </style>

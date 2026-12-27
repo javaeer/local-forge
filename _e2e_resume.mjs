@@ -78,7 +78,7 @@ try {
   /* 4) 注入可恢复快照后刷新：分区出现 + 徽标点亮 */
   const now = Date.now()
   const snapshot = [{
-    id: 'zip::test', toolId: '/zip-compress', route: '/zip-compress',
+    id: 'archive::test', toolId: '/archive', route: '/archive?ws=compress',
     settings: { level: 9, splitSize: 50, folderMode: true },
     createdAt: now, updatedAt: now, progress: 0.5,
     fileHandleRef: null, downloadRef: null, ttlDays: 7,
@@ -109,7 +109,7 @@ try {
       selects: sel ? Array.from(sel.options).map((o) => ({ v: o.value, s: o.selected })) : [],
     }
   })
-  check('resume：点击快照跳转到对应工具', restored.path === '/zip-compress', restored.path)
+  check('resume：点击快照跳转到对应工具', restored.path === '/archive', restored.path)
   check('resume：工具已加载（存在设置控件）', restored.values.length + restored.selects.length > 0)
 
   /* 6) 一键清空后无残留 */

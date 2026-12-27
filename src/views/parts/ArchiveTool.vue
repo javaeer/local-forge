@@ -1,13 +1,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import { extract, createArchive, convert, merge } from '../lib/archive.js'
-import { CREATE_FORMATS, COMPRESSIONS } from '../lib/formats.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
-import { T } from '../lib/i18n.dev.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import { extract, createArchive, convert, merge } from '../../lib/archive.js'
+import { CREATE_FORMATS, COMPRESSIONS } from '../../lib/formats.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
+import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
 const tab = ref(route.query.mode || 'extract')
@@ -140,7 +140,7 @@ async function downloadAll() {
   <h1 class="page-title">{{ T('ui.archive.pageTitle') }}</h1>
   <p class="page-sub">{{ T('ui.archive.sub') }}</p>
 
-  <HelpTip :title="T('ui.archive.helpTitle')" icon="bi-collection" open>
+  <HelpTip :title="T('ui.archive.helpTitle')" icon="bi-collection">
     <ul>
       <li><b>{{ T('ui.archive.tabCreate') }}</b>：{{ T('ui.archive.helpCreate') }}</li>
       <li><b>{{ T('ui.archive.tabExtract') }}</b>：{{ T('ui.archive.helpExtract') }}</li>

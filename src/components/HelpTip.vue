@@ -8,12 +8,20 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   tone: { type: String, default: 'info' }, // info | warn | tip
 })
-const show = ref(props.open)
+// 默认全部收起；warn 级安全说明每会话仅自动显著提示一次，避免首屏被说明文字占满。
+const WARN_KEY = 'lf-warn-tip-shown'
+let warnShown = false
+try { warnShown = sessionStorage.getItem(WARN_KEY) === '1' } catch { /* ignore */ }
+const show = ref(props.open || (props.tone === 'warn' && !warnShown))
+if (show.value && props.tone === 'warn' && !props.open) {
+  warnShown = true
+  try { sessionStorage.setItem(WARN_KEY, '1') } catch { /* ignore */ }
+}
 </script>
 
 <template>
   <div class="helptip" :class="[tone, { open: show }]">
-    <button class="ht-head" type="button" @click="show = !show">
+    <button class="ht-head" type="button" :aria-expanded="show" @click="show = !show">
       <i class="bi" :class="icon"></i>
       <span class="ht-title">{{ title || T('ui.helptip.defaultTitle') }}</span>
       <i class="bi ht-caret" :class="show ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
@@ -27,39 +35,29 @@ const show = ref(props.open)
 <style scoped>
 .helptip {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel-2);
+  border-radius: 12px;
+  background: var(--panel-solid);
   margin: 14px 0;
   overflow: hidden;
-  backdrop-filter: blur(8px);
 }
 .ht-head {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 11px 14px;
-  background: transparent;
-  border: none;
-  color: var(--txt);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
+  width: 100%; min-height: 44px;
+  display: flex; align-items: center; gap: 9px;
+  padding: 10px 14px;
+  background: transparent; border: none;
+  color: var(--txt); font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: left;
 }
 .ht-head i:first-child { color: var(--accent); font-size: 16px; }
 .ht-title { flex: 1; }
 .ht-caret { color: var(--muted); font-size: 13px; transition: .15s; }
-.helptip.open .ht-caret { transform: rotate(0deg); }
-.ht-body {
-  padding: 2px 16px 14px 16px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-.helptip.warn { border-color: rgba(251,191,36,.4); }
+.helptip.warn { border-color: var(--warn); border-left-width: 3px; }
 .helptip.warn .ht-head i:first-child { color: var(--warn); }
 .helptip.tip .ht-head i:first-child { color: var(--accent-2); }
+.ht-body {
+  padding: 2px 16px 14px 16px;
+  color: var(--muted); font-size: 14px; line-height: 1.7;
+}
 .ht-body :deep(ul), .ht-body :deep(ol) { margin: 6px 0; padding-left: 18px; }
 .ht-body :deep(li) { margin: 3px 0; }
 .ht-body :deep(b) { color: var(--txt); }

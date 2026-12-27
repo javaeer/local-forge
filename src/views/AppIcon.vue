@@ -168,7 +168,7 @@ onUnmounted(() => {
   <h1 class="page-title">{{ T('views.appIcon.title') }}</h1>
   <p class="page-sub">{{ T('views.appIcon.sub') }}</p>
 
-  <HelpTip :title="T('views.appIcon.helpTitle')" icon="bi-steps" open>
+  <HelpTip :title="T('views.appIcon.helpTitle')" icon="bi-steps">
     <ol class="howto">
       <li>{{ T('views.appIcon.help1') }}</li>
       <li>{{ T('views.appIcon.help2') }}</li>

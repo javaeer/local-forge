@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed, shallowRef, onMounted } from 'vue'
-import HelpTip from '../components/HelpTip.vue'
-import { T } from '../lib/i18n.dev.js'
-import { locale } from '../lib/i18n.js'
-import { WORD_CLASSES, PHRASES } from '../lib/zh-grammar-words.js'
-import { ELEMENTS, INDEP, PATTERNS, ANNOTATED, CORES } from '../lib/zh-grammar-syntax.js'
-import { COMPLEX, CONJ, CONJ_TRAPS, CONJ_FILL, BOJU, BOJU_TYPES, PUNCT, PUNCT_TRAPS, PUNCT_FIX, NUM_RULES } from '../lib/zh-grammar-sentences.js'
-import { classify, measureFor, checkConj, scanFlags, scanPunct } from '../lib/zh-grammar.js'
+import HelpTip from '../../components/HelpTip.vue'
+import { T } from '../../lib/i18n.dev.js'
+import { locale } from '../../lib/i18n.js'
+import { WORD_CLASSES, PHRASES } from '../../lib/zh-grammar-words.js'
+import { ELEMENTS, INDEP, PATTERNS, ANNOTATED, CORES } from '../../lib/zh-grammar-syntax.js'
+import { COMPLEX, CONJ, CONJ_TRAPS, CONJ_FILL, BOJU, BOJU_TYPES, PUNCT, PUNCT_TRAPS, PUNCT_FIX, NUM_RULES } from '../../lib/zh-grammar-sentences.js'
+import { classify, measureFor, checkConj, scanFlags, scanPunct } from '../../lib/zh-grammar.js'
 
 /* ---------- 五工位 ---------- */
 const STATIONS = [
@@ -147,7 +147,7 @@ async function ensureExam() {
   if (examData.value || examLoading.value) return
   examLoading.value = true
   try {
-    const m = await import('../lib/zh-grammar-exam.js')
+    const m = await import('../../lib/zh-grammar-exam.js')
     examData.value = { levels: m.EXAM_LEVELS, ...m.EXAM }
     examLevel.value = m.EXAM_LEVELS[0]
   } finally {
@@ -179,7 +179,7 @@ onMounted(() => { if (active.value === 'exam') ensureExam() })
     <h1 class="page-title">{{ T('zg.pageTitle') }}</h1>
     <p class="page-sub">{{ T('zg.pageSub') }}</p>
 
-    <HelpTip :title="T('zg.helpTitle')" icon="bi-journal-check" open>
+    <HelpTip :title="T('zg.helpTitle')" icon="bi-journal-check">
       {{ T('zg.helpBody') }}
       <details class="sys-note">
         <summary>{{ T('zg.noteSummary') }}</summary>

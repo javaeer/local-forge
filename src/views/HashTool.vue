@@ -1,4 +1,6 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
@@ -128,13 +130,19 @@ async function runDup() {
     setMsg('err', T('ui.hash.errDup') + e.message)
   }
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('ui.hash.pageTitle') }}</h1>
   <p class="page-sub" v-safe-html="T('ui.hash.sub')"></p>
 
-  <HelpTip :title="T('ui.hash.helpTitle')" icon="bi-info-circle" open>
+  <HelpTip :title="T('ui.hash.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
       <li v-safe-html="T('ui.hash.help1')"></li>
       <li v-safe-html="T('ui.hash.help2')"></li>

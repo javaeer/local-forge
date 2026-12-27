@@ -1,12 +1,14 @@
 <script setup>
+import { onMounted as _onMountedStaged } from 'vue'
+import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref } from 'vue'
-import DropZone from '../components/DropZone.vue'
-import HelpTip from '../components/HelpTip.vue'
-import StatusPill from '../components/StatusPill.vue'
-import { extract, createZip } from '../lib/archive.js'
-import { carveZip, looksLikeZip } from '../lib/ziprepair.js'
-import { formatSize, downloadBlob, basename } from '../utils.js'
-import { T } from '../lib/i18n.dev.js'
+import DropZone from '../../components/DropZone.vue'
+import HelpTip from '../../components/HelpTip.vue'
+import StatusPill from '../../components/StatusPill.vue'
+import { extract, createZip } from '../../lib/archive.js'
+import { carveZip, looksLikeZip } from '../../lib/ziprepair.js'
+import { formatSize, downloadBlob, basename } from '../../utils.js'
+import { T } from '../../lib/i18n.dev.js'
 
 const file = ref(null)
 const entries = ref([])
@@ -69,13 +71,19 @@ async function downloadOne(item) {
   const blob = item.data ? new Blob([item.data]) : await item.getBlob()
   downloadBlob(blob, basename(item.name))
 }
+
+// 首页智能拖放推荐落点：自动填入暂存文件（纯内存、60s 过期）
+_onMountedStaged(() => {
+  const staged = consumeStagedFiles()
+  if (staged && staged.length) onFiles(staged)
+})
 </script>
 
 <template>
   <h1 class="page-title">{{ T('views.repair.title') }}</h1>
   <p class="page-sub">{{ T('views.repair.sub') }}</p>
 
-  <HelpTip :title="T('views.repair.helpTitle')" icon="bi-wrench" open tone="warn">
+  <HelpTip :title="T('views.repair.helpTitle')" icon="bi-wrench" tone="warn">
     <div v-safe-html="T('views.repair.help')"></div>
   </HelpTip>
 

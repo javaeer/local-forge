@@ -12,6 +12,7 @@ const router = useRouter()
 const query = ref('')
 const active = ref(0)
 const inputEl = ref(null)
+const isTouch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches
 const dialogEl = ref(null)
 let lastFocus = null
 
@@ -33,7 +34,7 @@ watch(() => props.open, (v) => {
     lastFocus = document.activeElement
     query.value = ''
     active.value = 0
-    nextTick(() => inputEl.value && inputEl.value.focus())
+    if (!isTouch()) nextTick(() => inputEl.value && inputEl.value.focus())
   } else if (lastFocus && typeof lastFocus.focus === 'function') {
     lastFocus.focus()
     lastFocus = null
@@ -196,4 +197,16 @@ kbd {
 .palette-enter-active, .palette-leave-active { transition: .16s ease; }
 .palette-enter-from, .palette-leave-to { opacity: 0; }
 .palette-enter-from .palette, .palette-leave-to .palette { transform: translateY(-10px) scale(.98); }
+</style>
+
+<style>
+/* 触屏形态：底部弹出、不自动聚焦、无键盘提示/路径/新标签图标、输入 16px */
+@media (pointer: coarse), (max-width: 599px) {
+  .palette-scrim { align-items: flex-end; padding-top: 0; }
+  .palette { width: 100%; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .p-input input { font-size: 16px; min-height: 44px; }
+  .palette .p-esc, .palette .p-path, .palette .p-new, .palette .p-foot { display: none; }
+  .p-main { min-height: 48px; }
+  .p-list { max-height: 62vh; }
+}
 </style>
