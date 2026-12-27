@@ -26,11 +26,12 @@ export const TOOL_FIELDS = [
 // 分组顺序与中文名：由 workspace 派生 groupKey('group.'+workspace) 与 group 中文值。
 // 顺序保持与原 nav.js 的 NAV_GROUPS 完全一致，避免侧栏顺序漂移。
 export const WORKSPACE_ORDER = [
-  'common', 'archive', 'media', 'image', 'pdf',
+  'common', 'archive', 'media', 'image', 'pdf', 'office',
   'qr', 'verify', 'share', 'lookup', 'dev', 'about',
 ]
 export const GROUP_ZH = {
   common: '常用', archive: '压缩 / 归档', media: '媒体', image: '图片', pdf: 'PDF',
+  office: 'Office',
   qr: '二维码 / 识别', verify: '校验 / 隐私', share: '分享 / 安全',
   lookup: '知识矿藏', dev: '开发者工序', about: '关于',
 }
@@ -49,6 +50,7 @@ export const RAW_TOOLS = [
   { id: 'app-icon', route: '/app-icon', path: '/app-icon', workspace: 'image', title: 'App 图标生成器', titleKey: 'nav.appIcon', descKey: 'home.d.appIcon', short: 'App 图标', shortKey: 'nav.appIconShort', icon: 'bi-app-indicator', keywords: 'app 图标 icon logo 尺寸 appstore googleplay ios android 1024 512 上架 素材', status: 'stable', engine: 'browser', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'batch', route: '/batch', path: '/batch', workspace: 'common', title: '批处理工作台', titleKey: 'nav.batch', descKey: '', short: '批量', shortKey: 'nav.batchShort', icon: 'bi-list-task', keywords: '批量 队列 多文件 批处理 压缩 转换 预设 任务中心', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'pdf', route: '/pdf', path: '/pdf', workspace: 'pdf', title: 'PDF 工具', titleKey: 'nav.pdfTools', descKey: 'home.d.pdfCompress', short: 'PDF', shortKey: 'nav.pdfToolsShort', icon: 'bi-file-earmark-pdf', keywords: 'pdf 压缩 合并 拆分 预览', status: 'stable', engine: 'pdfjs', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: ['pdf'], supportedBrowsers: ALL_BROWSERS },
+  { id: 'office', route: '/office', path: '/office', workspace: 'office', title: 'Office 文档', titleKey: 'nav.office', descKey: 'home.d.officeClean', short: 'Office', shortKey: 'nav.officeShort', icon: 'bi-file-earmark-word', keywords: 'office word excel ppt docx xlsx pptx 元数据 属性 清理 提取 图片 内嵌 media docprops', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'qr-code', route: '/qr-code', path: '/qr-code', workspace: 'qr', title: '二维码工具箱', titleKey: 'nav.qrCode', descKey: 'home.d.qrGen', short: '二维码', shortKey: 'nav.qrCodeShort', icon: 'bi-qr-code', keywords: '二维码 条码 生成 识别 扫码 wifi 名片', status: 'stable', engine: 'zxing', networkPolicy: 'local-only', offlineLevel: 'cached', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'ocr', route: '/ocr', path: '/ocr', workspace: 'qr', title: 'OCR 文字识别', titleKey: 'nav.ocr', descKey: 'home.d.ocrImage', short: 'OCR', shortKey: 'nav.ocrShort', icon: 'bi-card-text', keywords: 'ocr 识别 文字 扫描件 图片转文字 tesseract', status: 'stable', engine: 'tesseract', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['ocr', 'ocr-lang'], supportedBrowsers: ALL_BROWSERS },
   { id: 'hash', route: '/hash', path: '/hash', workspace: 'verify', title: '文件哈希校验', titleKey: 'nav.hash', descKey: 'home.d.hashCheck', short: '哈希', shortKey: 'nav.hashShort', icon: 'bi-shield-check', keywords: '哈希 hash md5 sha256 crc32 blake3 校验 重复 查重', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
@@ -176,7 +178,7 @@ export const SPACES = [
   ['library', 'bi-journal-bookmark', 'space.library', 3],
 ].map(([id, icon, titleKey, order]) => ({ id, icon, titleKey, order }))
 export const WORKSPACE_SPACE = {
-  common: 'files', archive: 'files', media: 'files', image: 'files', pdf: 'files',
+  common: 'files', archive: 'files', media: 'files', image: 'files', pdf: 'files', office: 'files',
   verify: 'files', share: 'files', qr: 'studio', dev: 'studio', lookup: 'library', about: '',
 }
 export const SPACE_ICONS = { files: 'bi-tools', studio: 'bi-pencil-square', library: 'bi-journal-bookmark' }

@@ -184,3 +184,15 @@ test('单一品牌标识与文案不裁切（桌面侧栏唯一 logo / 折叠按
       'Pro 折叠态 PRO 卡片文字未隐藏，会溢出 64px 侧栏')
   }
 })
+
+test('配方页 recipe-pro 可整页滚动（Pro 门控：不在 flush 白名单 / 根容器不裁切溢出）', () => {
+  try { read('src/views/RecipePro.vue') } catch { return } // FOSS 无此页
+  const router = read('src/router/index.js')
+  const flushLit = (router.match(/flush: new Set\(\[([^\]]*)\]\)/) || [])[1] || ''
+  assert.ok(flushLit.length > 0, '未找到 flush 白名单字面量')
+  assert.ok(!flushLit.includes('/recipe-pro'), 'recipe-pro 不得进 flush 白名单（100dvh + overflow:hidden 会把长页裁死）')
+  const root = (read('src/views/RecipePro.vue').match(/\.recipe-pro \{[^}]*\}/) || [''])[0]
+  assert.ok(root.length > 0, '缺少 .recipe-pro 根样式')
+  assert.ok(!/overflow\s*:\s*(hidden|clip)/.test(root), '.recipe-pro 根容器不得裁切溢出')
+  assert.match(root, /max-width:\s*1060px/)
+})

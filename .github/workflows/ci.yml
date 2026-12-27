@@ -47,7 +47,7 @@ jobs:
 
       # 设计护栏：令牌对比度 / 工序数字单一来源 / 卡片唯一性 / 硬编码色只减不增。
       - name: Design guardrails
-        run: node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs
+        run: node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs && node scripts/check-notices.mjs && node scripts/check-csp.mjs
 
       - name: Build
         run: pnpm build
@@ -55,6 +55,11 @@ jobs:
       # 产物体积预算检查（阶段 D）：防单 chunk / 应用代码 / WASM 内核反常膨胀。
       - name: Bundle size budget
         run: node scripts/check-bundle-size.mjs
+
+      # 构建产物护栏：dist/index.html 不得含可执行内联脚本（CSP script-src 放行前提）；
+      # IndexNow 仅 dry-run（不联网提交），提交由维护者在发布后手动执行 pnpm seo:indexnow -- --submit。
+      - name: CSP dist & IndexNow dry-run
+        run: node scripts/check-csp.mjs && node scripts/indexnow.mjs
 
   # 纯逻辑单元测试（零 DOM 依赖，node --test 跑），快、稳，普通 CI 必跑。
   unit:

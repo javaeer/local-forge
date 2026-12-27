@@ -14,7 +14,7 @@ import MobileSheet from '../components/MobileSheet.vue'
 import StatusPill from '../components/StatusPill.vue'
 import NextSteps from '../components/NextSteps.vue'
 import CropBox from '../components/CropBox.vue'
-import { compressImage, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from '../lib/image.js'
+import { compressImage, compressToTarget, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from '../lib/image.js'
 import { planCrop, cropImageData, ratioSlug } from '../lib/crop.js'
 import { stripMetadata } from '../lib/exif.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
@@ -36,6 +36,9 @@ const file = ref(null)
 const outMime = ref('image/png')
 const quality = ref(0.8)
 const losslessPng = ref(false)
+const targetKB = ref(0) // C1：>0 时按目标 KB 二分压缩
+const allowResize = ref(false)
+const targetResult = ref(null) // { met, targetBytes, outSize, ... }
 const busy = ref(false)
 const message = ref(null)
 const result = ref(null)
@@ -100,6 +103,7 @@ function onFiles(list) {
   cropSrc.value = null
   cropRect.value = null
   cropDirty.value = false
+  targetResult.value = null
   if (resultUrl.value) { URL.revokeObjectURL(resultUrl.value); resultUrl.value = null }
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = file.value ? URL.createObjectURL(file.value) : null
@@ -137,6 +141,29 @@ async function run() {
     let blob
     let ext = EXT_OF[outMime.value] || 'png'
     let baseOut = base
+    if (mode.value === 'compress' && Number(targetKB.value) > 0) {
+      // C1 目标 KB：二分逼近（JPG/WEBP/AVIF）或色数阶梯（PNG）；未达标如实报告最小可达
+      await new Promise((r) => requestAnimationFrame(() => r()))
+      const out = await compressToTarget(file.value, {
+        targetKB: Number(targetKB.value),
+        allowResize: allowResize.value,
+        outMime: outMime.value,
+      })
+      blob = out.blob
+      ext = (out.name.split('.').pop() || ext)
+      baseOut = basename(out.name)
+      if (resultUrl.value) URL.revokeObjectURL(resultUrl.value)
+      resultUrl.value = URL.createObjectURL(blob)
+      result.value = { blob, name: out.name }
+      targetResult.value = { met: out.met, targetBytes: out.targetBytes, outSize: out.outSize, maxEdge: out.best.maxEdge }
+      message.value = {
+        type: out.met ? 'ok' : 'warn',
+        text: out.met
+          ? T('ui.imageconvert.targetMet', { size: formatSize(out.outSize), target: formatSize(out.targetBytes) })
+          : T('ui.imageconvert.targetMiss', { size: formatSize(out.outSize), target: formatSize(out.targetBytes) }),
+      }
+      return
+    }
     if (mode.value === 'resize') {
       blob = await resizeImage(file.value, {
         maxEdge: Number(maxEdge.value) || 1600,
@@ -263,6 +290,12 @@ _onMountedStaged(() => {
         <p v-if="mode === 'convert' && outMime === 'image/png' && !losslessPng" class="hint">
           {{ T('ui.imageconvert.losslessHint') }}
         </p>
+        <p v-if="targetResult" class="hint" data-testid="img-target-result">
+          {{ targetResult.met
+            ? T('ui.imageconvert.targetMet', { size: formatSize(targetResult.outSize), target: formatSize(targetResult.targetBytes) })
+            : T('ui.imageconvert.targetMiss', { size: formatSize(targetResult.outSize), target: formatSize(targetResult.targetBytes) }) }}
+          <template v-if="targetResult.maxEdge < 4096"> · {{ targetResult.maxEdge }}px</template>
+        </p>
         <div v-if="result" class="img-preview"><img :src="resultUrl" :alt="result.name" /></div>
       </template>
       <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
@@ -290,6 +323,22 @@ _onMountedStaged(() => {
       <div class="field" v-if="mode === 'compress'">
         <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
         <input type="range" min="0.1" max="1" step="0.05" v-model="quality" />
+      </div>
+      <div class="field" v-if="mode === 'compress'">
+        <label>{{ T('ui.imageconvert.targetKB') }}</label>
+        <input type="number" min="0" max="51200" step="10" v-model.number="targetKB" data-testid="img-target-kb" />
+        <p class="hint">{{ T('ui.imageconvert.targetHint') }}</p>
+      </div>
+      <div class="field" v-if="mode === 'compress' && Number(targetKB) > 0">
+        <label class="chk"><input type="checkbox" v-model="allowResize" data-testid="img-allow-resize" /> {{ T('ui.imageconvert.allowResize') }}</label>
+      </div>
+      <div class="field" v-if="mode === 'compress'">
+        <label>{{ T('ui.imageconvert.targetKB') }}</label>
+        <input type="number" min="0" max="51200" step="10" v-model.number="targetKB" data-testid="img-target-kb" />
+        <p class="hint">{{ T('ui.imageconvert.targetHint') }}</p>
+      </div>
+      <div class="field" v-if="mode === 'compress' && Number(targetKB) > 0">
+        <label class="chk"><input type="checkbox" v-model="allowResize" data-testid="img-allow-resize" /> {{ T('ui.imageconvert.allowResize') }}</label>
       </div>
       <div class="field" v-if="mode === 'resize'">
         <label>{{ T('ui.imageconvert.maxEdge') }}</label>

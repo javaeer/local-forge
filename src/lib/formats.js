@@ -93,10 +93,19 @@ export const TOOLS = [
       { to: '/pdf?ws=tools&mode=preview', icon: 'bi-eye', titleKey: 'home.t.pdfPreview', descKey: 'home.d.pdfPreview', title: '预览 PDF', desc: '逐页渲染，本地查看' },
       { to: '/pdf?ws=tools&mode=merge', icon: 'bi-intersect', titleKey: 'home.t.pdfMerge', descKey: 'home.d.pdfMerge', title: '合并 PDF', desc: '将多个 PDF 合并为一个' },
       { to: '/pdf?ws=tools&mode=split', icon: 'bi-scissors', titleKey: 'home.t.pdfSplit', descKey: 'home.d.pdfSplit', title: '拆分 PDF', desc: '每页输出为独立 PDF' },
+      { to: '/pdf?ws=tools&mode=privacy', icon: 'bi-shield-slash', titleKey: 'home.t.pdfCleanMeta', descKey: 'home.d.pdfCleanMeta', title: '清除 PDF 元数据', desc: '清空标题/作者/主题/关键词/自定义项与 XMP，本地处理' },
+      { to: '/pdf?ws=tools&mode=encrypt', icon: 'bi-lock', titleKey: 'home.t.pdfEncrypt', descKey: 'home.d.pdfEncrypt', title: '加密 PDF（AES-256）', desc: '设置打开密码与打印/复制/编辑权限，本地 qpdf 内核' },
       { to: '/pdf?ws=pro&tab=img2pdf', icon: 'bi-images', titleKey: 'home.t.img2pdf', descKey: 'home.d.img2pdf', title: '图片转 PDF', desc: '多张截图/照片合成一份 PDF（可选 A4）' },
       { to: '/pdf?ws=pro&tab=pdf2img', icon: 'bi-file-earmark-image', titleKey: 'home.t.pdf2img', descKey: 'home.d.pdf2img', title: 'PDF 转图片', desc: '逐页渲染 PNG/JPG 并打包 ZIP' },
       { to: '/pdf?ws=pro&tab=stamp', icon: 'bi-droplet', titleKey: 'home.t.pdfStamp', descKey: 'home.d.pdfStamp', title: 'PDF 加中文水印', desc: '居中/平铺水印与页码，原文件不变' },
       { to: '/pdf?ws=pro&tab=organize', icon: 'bi-fonts', titleKey: 'home.t.pdfText', descKey: 'home.d.pdfText', title: 'PDF 提取文本', desc: '整册旋转、删页、提取文字与编辑元数据' },
+    ],
+  },
+  {
+    group: 'Office 文档', groupKey: 'home.g.office',
+    items: [
+      { to: '/office?ws=clean', icon: 'bi-shield-slash', titleKey: 'home.t.officeClean', descKey: 'home.d.officeClean', title: '清除 Office 元数据', desc: '清空 docx/xlsx/pptx 的作者、公司、模板与自定义属性，本地处理' },
+      { to: '/office?ws=media', icon: 'bi-images', titleKey: 'home.t.officeMedia', descKey: 'home.d.officeMedia', title: '提取 Office 内嵌图片', desc: '一次列出文档内全部图片，可单张下载或打包 ZIP' },
     ],
   },
   {

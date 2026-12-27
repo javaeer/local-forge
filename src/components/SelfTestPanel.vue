@@ -68,6 +68,7 @@ const VIEW_ROUTES = [
   { path: '/app-icon', file: 'AppIcon.vue' },
   { path: '/batch', file: 'BatchQueue.vue' },
   { path: '/pdf', file: 'PdfWorkspace.vue' },
+  { path: '/office', file: 'OfficeWorkspace.vue' },
   { path: '/doc-convert', file: 'DocConvert.vue' },
   { path: '/wechat-article', file: 'WechatArticle.vue' },
   { path: '/wechat-search', file: 'WechatSearch.vue' },

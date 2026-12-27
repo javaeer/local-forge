@@ -77,7 +77,8 @@
     "check:numbers": "node scripts/check-numbers.mjs",
     "check:cards": "node scripts/check-cards.mjs",
     "check:hex": "node scripts/check-hex.mjs",
-    "check:design": "node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs && node scripts/check-navigation.mjs"
+    "check:design": "node scripts/check-contrast.mjs && node scripts/check-numbers.mjs && node scripts/check-cards.mjs && node scripts/check-hex.mjs && node scripts/check-navigation.mjs && node scripts/check-notices.mjs && node scripts/check-csp.mjs",
+    "seo:indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",

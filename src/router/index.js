@@ -52,6 +52,7 @@ const views = {
   MediaWorkspace: () => import('../views/MediaWorkspace.vue'),
   UnlockWorkspace: () => import('../views/UnlockWorkspace.vue'),
   PdfWorkspace: () => import('../views/PdfWorkspace.vue'),
+  OfficeWorkspace: () => import('../views/OfficeWorkspace.vue'),
   ArchiveWorkspace: () => import('../views/ArchiveWorkspace.vue'),
   MeterWorkspace: () => import('../views/MeterWorkspace.vue'),
   SpaceView: () => import('../views/SpaceView.vue'),
@@ -74,6 +75,7 @@ const fileToPath = {
   'WechatArticle.vue': '/wechat-article',
   'WechatSearch.vue': '/wechat-search',
   'PdfWorkspace.vue': '/pdf',
+  'OfficeWorkspace.vue': '/office',
 
   'ShareFiles.vue': '/share-files',
   'UnlockWorkspace.vue': '/unlock',
@@ -106,7 +108,7 @@ const fileToPath = {
 // 三套骨架：A 文件处理型（1120px）/ B 工作台型（铺满）/ C 沉浸阅读型（目录 + 72ch 正文）。
 const navOf = (path) => getByRoute(path) || {}
 const SKELETON_B = new Set([
-  '/qr-code', '/wechat-article', '/wechat-search', '/svg-tool', '/text', '/css-reference', '/recipe-pro',
+  '/qr-code', '/wechat-article', '/wechat-search', '/svg-tool', '/text', '/css-reference',
 ])
 const SKELETON_C = new Set([
   '/dictionary', '/meter', '/grammar', '/classics', '/chants', '/bencao', '/tcmbooks',
@@ -119,7 +121,7 @@ const routes = Object.entries(fileToPath).map(([file, path]) => ({
   name: path === '/' ? 'home' : path.slice(1),
   component: views[file.replace('.vue', '')],
   // 只存 key，真正的文案在渲染时按当前语言取（见 pageTitle）
-  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/wechat-article', '/text', '/recipe-pro']).has(path) },
+  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/wechat-article', '/text']).has(path) },
 }))
 
 // 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）

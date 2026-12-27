@@ -8,7 +8,11 @@ import { shellSignature } from './src/lib/sw-signature.js'
 // 用 Vite 内置 headers 配置，dev / preview 均可靠生效。
 const isolationHeaders = {
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Embedder-Policy': 'require-corp'
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+  // 与 public/_headers、vercel.json、netlify.toml、docker/nginx.conf 完全一致；
+  // preview 也下发同一策略，e2e 验证的就是线上真 CSP（而非无 CSP 环境）。
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; manifest-src 'self'",
+  'X-Content-Type-Options': 'nosniff'
 }
 
 // 工序数单一来源：index.html 与 manifest 里的 %PROCESS_COUNT% 由 formats.js 派生，
@@ -59,6 +63,8 @@ const swShellManifestPlugin = () => ({
         .filter((f) => /\.(js|css)$/.test(f) && !/\.map$/.test(f))
         .sort()
         .map((f) => `/assets/${f}`)
+      // 首帧主题脚本外置为 public/theme-boot.js：一并进壳缓存清单，离线首帧不闪主题
+      if (fs.existsSync(path.resolve(process.cwd(), 'dist/theme-boot.js'))) files.push('/theme-boot.js')
       fs.writeFileSync(path.resolve(process.cwd(), 'dist/sw-shell.json'), JSON.stringify(files))
       const swPath = path.resolve(process.cwd(), 'dist/sw.js')
       if (fs.existsSync(swPath)) {

@@ -91,6 +91,17 @@ if (isPro) {
     !/to="\/batch" class="sb-link"/.test(app) && !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
 }
 
+// 7) flush 白名单：仅「B 骨架全高分栏 + 内部 pane 各自滚动」的两页（长滚动页放进来会被 100dvh + overflow:hidden 裁死）
+const routerSrc = read('src/router/index.js')
+const flushLit = (routerSrc.match(/flush: new Set\(\[([^\]]*)\]\)/) || [])[1] || ''
+const flushPaths = [...flushLit.matchAll(/'([^']+)'/g)].map((m) => m[1])
+const skB = (routerSrc.match(/const SKELETON_B = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
+ok('flush 白名单恰为 /wechat-article 与 /text（长滚动页 /recipe-pro 不得入内）',
+  flushPaths.length === 2 && flushPaths.includes('/wechat-article') && flushPaths.includes('/text'),
+  flushPaths.join(','))
+ok('flush 路由必须都在 B 骨架集合内',
+  flushPaths.length > 0 && flushPaths.every((p) => skB.includes("'" + p + "'")))
+
 if (problems.length) {
   console.error('=== 导航体系护栏：失败 ===')
   for (const p of problems) console.error('✗ ' + p)

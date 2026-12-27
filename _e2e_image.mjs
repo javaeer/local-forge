@@ -54,8 +54,47 @@ const r = await page.evaluate(async () => {
   out.jpg = { size: jpg.size, type: jpg.type }
   const webp = await compressImage(f, { outMime: 'image/webp', quality: 0.7 })
   out.webp = { size: webp.size, type: webp.type }
+  // 4) C1 目标 KB 压缩：3 类图 × 4 档目标（达标 / 最小可达都要如实）
+  const mkFile = async (w, h, kind) => {
+    const c = document.createElement('canvas')
+    c.width = w; c.height = h
+    const x = c.getContext('2d')
+    if (kind === 'solid') { x.fillStyle = '#3366cc'; x.fillRect(0, 0, w, h) }
+    else if (kind === 'gradient') { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ff0000'); g.addColorStop(1, '#0000ff'); x.fillStyle = g; x.fillRect(0, 0, w, h) }
+    else { const im = x.createImageData(w, h); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = (Math.random() * 255) | 0; im.data[i + 1] = (Math.random() * 255) | 0; im.data[i + 2] = (Math.random() * 255) | 0; im.data[i + 3] = 255 } x.putImageData(im, 0, 0) }
+    const mime = kind === 'noise' ? 'image/jpeg' : 'image/png'
+    const blob = await new Promise((res) => c.toBlob(res, mime, 0.95))
+    return new File([blob], kind + (mime === 'image/jpeg' ? '.jpg' : '.png'), { type: mime })
+  }
+  const { compressToTarget } = await import('/src/lib/image.js')
+  out.target = []
+  for (const [kind, w, h] of [['solid', 900, 600], ['gradient', 900, 600], ['noise', 1200, 800]]) {
+    const src = await mkFile(w, h, kind)
+    for (const kb of [20, 80, 200, 500]) {
+      const res = await compressToTarget(src, { targetKB: kb, allowResize: false, outMime: 'image/jpeg' })
+      out.target.push({ kind, kb, met: res.met, inSize: res.inSize, outSize: res.outSize, targetBytes: res.targetBytes })
+    }
+  }
+  // 允许缩小尺寸时必须能达标（用纯色图 + 极小目标 + 允许缩边）
+  const solid = await mkFile(900, 600, 'solid')
+  const shrunk = await compressToTarget(solid, { targetKB: 20, allowResize: true, outMime: 'image/jpeg' })
+  out.shrunk = { met: shrunk.met, outSize: shrunk.outSize, maxEdge: shrunk.best.maxEdge, steps: shrunk.best.steps }
   return out
 })
 console.log('IMAGE SELFTEST:', JSON.stringify(r, null, 2))
 console.log('LOGS:', logs.slice(0, 10).join('\n'))
 await browser.close()
+
+// C1 断言：达标项必须 ≤ 目标；未达标项必须仍有产物且 size > 目标
+const badTarget = (r.target || []).filter((t) => (t.met && t.outSize > t.targetBytes) || (!t.met && !(t.outSize > 0)))
+const metCount = (r.target || []).filter((t) => t.met).length
+const missCount = (r.target || []).filter((t) => !t.met).length
+if (badTarget.length) {
+  console.error('✗ 目标 KB 断言失败：', JSON.stringify(badTarget))
+  process.exit(1)
+}
+console.log(`C1 目标 KB：达标 ${metCount} / 最小可达 ${missCount}（共 ${(r.target || []).length} 档），未达标项均如实返回最小结果`)
+if (!(r.shrunk && r.shrunk.met)) {
+  console.error('✗ 允许缩边后仍未达标：', JSON.stringify(r.shrunk))
+  process.exit(1)
+}

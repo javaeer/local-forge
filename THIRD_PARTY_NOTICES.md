@@ -39,12 +39,29 @@ LocalForge 自身的源代码以 [MIT License](LICENSE) 发布；本文件仅覆
 | `pdf-lib` | 1.17.1 | MIT | — |
 | `pdfjs-dist` | 4.10.38 | Apache-2.0 | https://mozilla.github.io/pdf.js/ |
 | `qrcode` | 1.5.4 | MIT | https://github.com/soldair/node-qrcode |
+| `qpdf`（`@jspawn/qpdf-wasm` WASM 内核，静态分发于 `public/qpdf/`） | 0.0.2（qpdf 11.x） | Apache-2.0 | https://github.com/qpdf/qpdf |
 | `tesseract.js` | 7.0.0 | Apache-2.0 | https://github.com/naptha/tesseract.js |
 | `tesseract.js-core` | 7.0.0 | Apache-2.0 | https://github.com/naptha/tesseract.js-core |
 | `upng-js` | 2.1.0 | MIT | — |
 | `vue` | 3.5.42 | MIT | https://vuejs.org/ |
 | `vue-router` | 5.3.1 | MIT | https://router.vuejs.org/ |
 | `zxing-wasm` | 3.1.5 | MIT | https://github.com/Sec-ant/zxing-wasm |
+
+---
+
+## 随包静态分发内核
+
+以下 WASM / 数据内核随站点静态托管（`public/` 与构建产物 `dist/`），各自的许可证与源码如下：
+
+| 目录 | 名称 | 许可证 | 源码 / 说明 |
+|---|---|---|---|
+| `public/ffmpeg/` `public/ffmpeg-st/` | FFmpeg WASM（单线程 / 多线程） | GPL-2.0-or-later | https://github.com/ffmpegwasm/ffmpeg.wasm |
+| `public/tesseract/` | Tesseract.js 内核与语言包 | Apache-2.0 | https://github.com/naptha/tesseract.js-core |
+| `public/pdfjs/` | PDF.js 渲染内核 | Apache-2.0 | https://mozilla.github.io/pdf.js/ |
+| `public/libarchive/` | libarchive.js 解压内核 | MIT | https://github.com/nika-begiashvili/libarchivejs |
+| `public/qpdf/` | qpdf WASM（PDF 解密 / 加密） | Apache-2.0（许可证见 `public/qpdf/LICENSE`、`public/qpdf/NOTICE.md`） | https://github.com/qpdf/qpdf |
+| `public/mediapipe/`（Pro） | MediaPipe Tasks Vision / BlazeFace | Apache-2.0 | https://github.com/google-ai-edge/mediapipe |
+| `public/dict/` `public/classics/` `public/tcm/` | 词典 / 诗文 / 中医经典数据快照 | 各自数据来源公开许可（详见目录内 NOTICE / README） | 项目数据脚本 `scripts/fetch-*.mjs` |
 
 ---
 

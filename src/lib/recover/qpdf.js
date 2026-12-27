@@ -86,3 +86,65 @@ export async function qpdfDecrypt(bytes, password = '') {
     }
   })
 }
+
+/**
+ * 加密密码策略（纯函数，可单测）：
+ * 256 位加密下「用户密码非空 + 所有者密码为空」被 qpdf 视为不安全而拒绝执行，
+ * 因此自动补一个 32 位随机所有者密码（用户给了就用用户的）。
+ */
+export function resolveEncryptPasswords({ user = '', owner = '' } = {}) {
+  const u = String(user ?? '')
+  const o = String(owner ?? '')
+  if (u && !o) {
+    const buf = new Uint8Array(16)
+    crypto.getRandomValues(buf)
+    const hex = [...buf].map((b) => b.toString(16).padStart(2, '0')).join('')
+    return { user: u, owner: hex, ownerAuto: true }
+  }
+  return { user: u, owner: o, ownerAuto: false }
+}
+
+// 组装 qpdf --encrypt 参数（纯函数，可单测）。权限语义对齐 qpdf 的三个 flag。
+export function buildEncryptArgs({ user = '', owner = '', bits = 256, allowPrint = true, allowModify = false, allowExtract = true } = {}) {
+  const pw = resolveEncryptPasswords({ user, owner })
+  return [
+    '--encrypt', pw.user, pw.owner, String(Number(bits) === 128 ? 128 : 256),
+    '--print=' + (allowPrint ? 'full' : 'none'),
+    '--modify=' + (allowModify ? 'all' : 'none'),
+    '--extract=' + (allowExtract ? 'y' : 'n'),
+    '--', '/in.pdf', '/out.pdf',
+  ]
+}
+
+/**
+ * 用 qpdf --encrypt 给 PDF 加密（AES-256 默认，可 128）。
+ * @param {Uint8Array} bytes
+ * @param {{user?:string, owner?:string, bits?:number, allowPrint?:boolean, allowModify?:boolean, allowExtract?:boolean}} opts
+ * @returns {Promise<Uint8Array>}
+ */
+export async function qpdfEncrypt(bytes, opts = {}) {
+  const args = buildEncryptArgs(opts)
+  return serialized(async () => {
+    const m = await loadQpdf()
+    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
+    try { m.FS.unlink('/in.pdf') } catch { /* 忽略 */ }
+    try { m.FS.unlink('/out.pdf') } catch { /* 忽略 */ }
+    m.FS.writeFile('/in.pdf', data)
+    let ret
+    try {
+      ret = m.callMain(args)
+    } catch (e) {
+      ret = (e && typeof e.status === 'number') ? e.status : 2
+    }
+    if (ret !== 0) {
+      if (ret === 2) throw errCode('pdfEncryptFailed', 'input may already be encrypted or password invalid')
+      throw errCode('pdfEncryptFailed', 'qpdf exit ' + ret)
+    }
+    try {
+      const out = m.FS.readFile('/out.pdf')
+      return new Uint8Array(out)
+    } catch {
+      throw errCode('pdfEncryptFailed')
+    }
+  })
+}

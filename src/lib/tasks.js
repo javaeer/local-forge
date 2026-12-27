@@ -37,7 +37,7 @@ export const TASKS = [
     children: [
       { id: 'convert-image', steps: ['/image-convert?mode=compress', '/image-convert?mode=view', '/app-icon', '/svg-tool'] },
       { id: 'convert-media', steps: ['/media?ws=convert&mode=compress', '/media?ws=convert&mode=zip', '/media?ws=pro&tab=gif', '/media?ws=pro&tab=audio', '/media?ws=pro&tab=frames', '/media?ws=pro&tab=clip', '/media-fetch'] },
-      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize'] },
+      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/office?ws=clean', '/office?ws=media'] },
       { id: 'convert-publish', steps: ['/wechat-article', '/text', '/css-reference'] },
     ],
   },

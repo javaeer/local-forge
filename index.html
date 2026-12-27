@@ -6,20 +6,7 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <script>
-      // 首帧前同步主题（必须在样式与脚本加载前同步执行）：
-      // 之前主题要等 main.js 执行才写 data-theme，冷启动/PWA 启动会先按默认暗色画一帧再切浅色，
-      // 表现为「黑色一闪而过」。这里与 theme.js 同一套取值规则，提前到 <head> 内。
-      (function () {
-        var t = null
-        try { t = localStorage.getItem('lf-theme') } catch (e) { /* ignore */ }
-        if (!t) {
-          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-        }
-        document.documentElement.setAttribute('data-theme', t)
-        document.documentElement.className += ' has-js'
-      })()
-    </script>
+    <script src="/theme-boot.js"></script>
     <style>
       /* 首帧关键样式：背景色与所选主题一致，避免样式表到达前闪黑/闪白 */
       html { background: #0d0b09; color-scheme: dark; }
@@ -78,14 +65,6 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
-    <script>
-      // PWA：注册 Service Worker。https 与 localhost/127.0.0.1 均为安全上下文，可注册；
-      // 其余（如 file:// 或 http 内网 IP）自动跳过，不影响使用。
-      if ('serviceWorker' in navigator && (window.isSecureContext)) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').catch(function () { /* 注册失败不阻断使用 */ })
-        })
-      }
-    </script>
+
   </body>
 </html>

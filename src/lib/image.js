@@ -315,3 +315,107 @@ export async function selfTest() {
 
   return { module: '图片', items: results }
 }
+
+// ---------------------------------------------------------------------------
+// C1：目标 KB 压缩（二分逼近 / PNG 色数阶梯）
+// 纯函数 searchEncodeSize 可在 Node 单测：encode(candidate) 只需返回大小或 { size }。
+// ---------------------------------------------------------------------------
+// 语义：候选值越大 → 输出越大（quality 或 PNG 色数）；在满足 size ≤ targetBytes 的
+// 前提下取「最大（画质最好）的候选」；全部不达标时返回最小可达结果且 met=false，绝不谎称达标。
+export async function searchEncodeSize(encode, { targetBytes, lo = 0.3, hi = 0.96, grid = null, maxRounds = 9, tolerance = 0.004 } = {}) {
+  if (!Number.isFinite(targetBytes) || targetBytes <= 0) throw new Error('目标大小无效')
+  let rounds = 0
+  const run = async (c) => {
+    rounds += 1
+    const r = await encode(c)
+    const size = typeof r === 'number' ? r : r && r.size
+    if (!Number.isFinite(size) || size < 0) throw new Error('编码器返回无效大小')
+    return { c, size, res: r }
+  }
+  if (Array.isArray(grid) && grid.length) {
+    const sorted = [...grid].sort((a, b) => b - a)
+    let smallest = null
+    for (const c of sorted) {
+      const p = await run(c)
+      if (!smallest || p.size < smallest.size) smallest = p
+      if (p.size <= targetBytes) return { met: true, value: c, size: p.size, result: p.res, rounds }
+    }
+    return { met: false, value: smallest.c, size: smallest.size, result: smallest.res, rounds }
+  }
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo < 0 || hi > 1 || lo >= hi) throw new Error('搜索区间无效')
+  const top = await run(hi)
+  if (top.size <= targetBytes) return { met: true, value: hi, size: top.size, result: top.res, rounds }
+  const low = await run(lo)
+  if (low.size > targetBytes) return { met: false, value: lo, size: low.size, result: low.res, rounds }
+  let bestPass = low
+  let a = lo
+  let b = hi
+  while (rounds < maxRounds && b - a > tolerance) {
+    const mid = Number(((a + b) / 2).toFixed(4))
+    const p = await run(mid)
+    if (p.size <= targetBytes) { bestPass = p; a = mid } else { b = mid }
+  }
+  return { met: true, value: bestPass.c, size: bestPass.size, result: bestPass.res, rounds }
+}
+
+function scaleImageData(img, w, h) {
+  const src = img instanceof ImageData ? img : new ImageData(img.data, img.width, img.height)
+  const a = document.createElement('canvas')
+  a.width = src.width; a.height = src.height
+  a.getContext('2d').putImageData(src, 0, 0)
+  const b = document.createElement('canvas')
+  b.width = w; b.height = h
+  const ctx = b.getContext('2d', { willReadFrequently: true })
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(a, 0, 0, src.width, src.height, 0, 0, w, h)
+  return ctx.getImageData(0, 0, w, h)
+}
+
+const MIME_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
+
+// 主入口：把图片压到 ≤ targetKB（只解码一次；quality 二分 / PNG 色数阶梯；
+// 可选在允许时逐步缩边 0.85 × 最多 5 步，不低于 640px 长边）。未达标时返回最小可达 + met:false。
+export async function compressToTarget(file, { targetKB = 0, allowResize = false, outMime = 'image/jpeg', minEdge = 640 } = {}) {
+  if (!file) throw new Error('未选择文件')
+  const targetBytes = Math.round(Number(targetKB) * 1024)
+  if (!Number.isFinite(targetBytes) || targetBytes <= 0) throw new Error('目标大小无效')
+  const inSize = file.size || 0
+  let img = await decodeToImageData(file)
+  let longEdge = Math.max(img.width, img.height)
+  const isPng = outMime === 'image/png'
+
+  const encodeAt = async (image, c) => {
+    const blob = isPng ? pngQuantize(image, c) : await canvasEncode(image, outMime, c)
+    return { size: blob.size, blob }
+  }
+  const attempt = (image) => (isPng
+    ? searchEncodeSize((c) => encodeAt(image, c), { targetBytes, grid: [256, 128, 64, 32, 16, 8] })
+    : searchEncodeSize((c) => encodeAt(image, c), { targetBytes, lo: 0.3, hi: 0.96 }))
+
+  let res = await attempt(img)
+  let best = { met: res.met, value: res.value, size: res.size, blob: res.result.blob, maxEdge: longEdge }
+  let steps = 0
+  while (!best.met && allowResize && steps < 5) {
+    const nextLong = Math.round(longEdge * 0.85)
+    if (nextLong < minEdge) break
+    steps += 1
+    const ratio = nextLong / longEdge
+    img = scaleImageData(img, Math.max(1, Math.round(img.width * ratio)), Math.max(1, Math.round(img.height * ratio)))
+    longEdge = nextLong
+    const r = await attempt(img)
+    if (r.met || r.size < best.size) best = { met: r.met, value: r.value, size: r.size, blob: r.result.blob, maxEdge: longEdge }
+    if (best.met) break
+  }
+
+  const base = file.name.replace(/\.[^.]+$/, '')
+  return {
+    blob: best.blob,
+    name: `${base}-${Math.round(Number(targetKB))}kb.${MIME_EXT[outMime] || 'jpg'}`,
+    inSize,
+    outSize: best.blob.size,
+    met: best.met,
+    targetBytes,
+    best: { candidate: best.value, maxEdge: best.maxEdge, steps },
+  }
+}

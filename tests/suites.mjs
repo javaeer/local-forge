@@ -53,6 +53,9 @@ export const SUITES = [
   { id: 'smartDrop', file: '_e2e_smart_drop.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '首页智能拖放（6 类推荐命中 · 混合分组 · 暂存填入目标视图）' },
   { id: 'skeletons', file: '_e2e_skeletons.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '三套骨架（A 两栏与参数抽屉 · B 铺满与分段切换 · C 目录/正文/行高/阅读工具条）' },
   { id: 'platformUpgrades', file: '_e2e_platform_upgrades.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '平台升级（图片工坊七模式 · 批处理输出格式/投递任务中心/NextSteps · 零跨域）' },
+  { id: 'pdfPrivacy', file: '_e2e_pdf_privacy.mjs', server: 'dev', group: 'core', timeout: 240000, desc: 'PDF 清元数据 + AES-256 加密（字节级清理断言 · qpdf 加密往返/错密码/权限锁 · UI 冒烟）' },
+  { id: 'office', file: '_e2e_office.mjs', server: 'dev', group: 'core', timeout: 180000, desc: 'Office 清元数据 + 提取内嵌图片（置空不删条目 · 媒体清单/跳过 · 手机无溢出）' },
+  { id: 'trust', file: '_e2e_trust.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'CSP/COOP/COEP 响应头 · 外置首帧主题脚本 · 核心页零跨源 · 无 CSP 拦截' },
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——
   { id: 'archive', file: '_e2e.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '全引擎自检聚合（zip/tar/7z/ffmpeg/ocr…）' },
   { id: 'selftest', file: '_e2e_selftest.mjs', server: 'dev', group: 'heavy', timeout: 900000, desc: '页面自检面板全模块' },

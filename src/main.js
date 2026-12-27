@@ -39,3 +39,12 @@ window.addEventListener('unhandledrejection', (ev) => {
 
 // 构建期写入的静态 SEO 外壳（供无 JS 爬虫读取）在 Vue 挂载后移除，避免重复内容
 removeSeoShell()
+
+// PWA：注册 Service Worker。https 与 localhost/127.0.0.1 均为安全上下文，可注册；
+// 其余（如 file:// 或 http 内网 IP）自动跳过，不影响使用。
+// 注：原为 index.html 内联脚本，为满足 CSP（script-src 'self' 禁止内联）迁入模块入口。
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* 注册失败不阻断使用 */ })
+  })
+}

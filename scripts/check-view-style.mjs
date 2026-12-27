@@ -44,7 +44,7 @@ for (const f of files) {
   }
   // 规则 3：页面头部三件套（跳过非工具页）
   const NON_TOOL = new Set(['About.vue', 'Privacy.vue', 'Terms.vue', 'Home.vue', 'CiMeter.vue', 'RecipePro.vue',
-  'ArchiveWorkspace.vue', 'PdfWorkspace.vue', 'MediaWorkspace.vue', 'UnlockWorkspace.vue', 'MeterWorkspace.vue', 'GrammarWorkspace.vue'])
+  'ArchiveWorkspace.vue', 'PdfWorkspace.vue', 'OfficeWorkspace.vue', 'MediaWorkspace.vue', 'UnlockWorkspace.vue', 'MeterWorkspace.vue', 'GrammarWorkspace.vue'])
   if (!NON_TOOL.has(f)) {
     const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
     if (!/page-title/.test(tpl)) fail(f, '<template> 缺 page-title')

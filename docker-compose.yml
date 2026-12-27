@@ -1,0 +1,15 @@
+services:
+  local-forge:
+    image: ghcr.io/javaeer/local-forge:latest
+    container_name: local-forge
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    # 完全离线可用（内核随镜像内置，不依赖任何外网）：
+    # 如需强制验证离线运行，可取消下一行注释后 `docker compose up -d`
+    # network_mode: none
+    #
+    # 飞牛 fnOS / 群晖 DSM 导入镜像：
+    #   1) docker pull ghcr.io/javaeer/local-forge:latest（或网页端「注册表」拉取）
+    #   2) 新建容器，选择该镜像，映射本地端口 → 容器 80，无需挂载卷
+    #   3) NAS 自带反向代理指向 http://<NAS>:8080（HTTPS 才能启用 PWA / Service Worker）
