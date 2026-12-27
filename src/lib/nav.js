@@ -5,13 +5,14 @@ import { tDev } from './i18n.dev.js'
 import {
   NAV_VIEW, navGroups, searchTools, getByRoute,
   SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace,
+  PRIMARY_ROUTES, isPrimaryRoute,
 } from './tool-registry.js'
 
 export const T = (key) => (key ? tDev(key, locale.value, t) : '')
 
 export const NAV = NAV_VIEW
 export const NAV_GROUPS = navGroups()
-export { SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace }
+export { SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace, PRIMARY_ROUTES, isPrimaryRoute }
 
 export function navByPath(path) {
   return NAV.find((n) => n.path === path) || null
@@ -60,6 +61,7 @@ export function activeTabOf(path) {
 export function searchNav(query) {
   return searchTools(query, (r) => {
     const n = getByRoute(r.route)
-    return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)} ${spaceTitle(spaceOfRoute(r.route))}`
+    const sp = spaceOfRoute(r.route)
+    return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)}${sp ? ' ' + spaceTitle(sp) : ''}`
   })
 }

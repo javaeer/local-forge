@@ -150,7 +150,6 @@ onUnmounted(() => {
           :aria-label="sidebarCollapsed ? shellText('expandSidebar') : shellText('collapseSidebar')"
           :aria-expanded="!sidebarCollapsed">
           <i class="bi" :class="sidebarCollapsed ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset'"></i>
-          <span class="sb-text">{{ sidebarCollapsed ? shellText('expandSidebar') : shellText('collapseSidebar') }}</span>
         </button>
       </div>
 
@@ -163,6 +162,12 @@ onUnmounted(() => {
 
 
       <nav class="sb-nav">
+        <!-- 首页是一级入口：与三个空间同级，不再挂在「工坊 → 常用」下 -->
+        <RouterLink to="/" class="sb-home" :class="{ active: isHome }"
+          @click="onNavClick($event, '/')" :title="shellText('home')">
+          <i class="bi bi-house"></i>
+          <span class="sb-text">{{ shellText('home') }}</span>
+        </RouterLink>
         <div v-for="sp in SPACES" :key="sp.id" class="sb-space">
           <button class="sb-space-btn" type="button" :data-space="sp.id"
             :class="{ active: activeTab === sp.id, open: expandedSpaces.includes(sp.id) }"
@@ -328,7 +333,7 @@ onUnmounted(() => {
 .app.is-flush .content--flush { flex: 1; min-height: 0; overflow: hidden; }
 .app.is-flush .footer { display: none; }
 .ctx-brand {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  display: none; align-items: center; justify-content: center; flex: none;
   width: 44px; height: 44px; border-radius: 10px; text-decoration: none;
   font-size: 16px; font-weight: 800; letter-spacing: -.5px;
   color: var(--btn-fg); background: var(--btn-bg);
@@ -358,14 +363,14 @@ onUnmounted(() => {
 .sidebar.collapsed .sb-foot > .sb-theme { justify-content: center; padding: 0; width: 44px; }
 
 .sb-head { display: flex; align-items: center; gap: 4px; padding: 12px 10px 8px; min-height: 56px; }
-.sb-head .brand { flex: 1; overflow: hidden; white-space: nowrap; }
+.sb-head .brand { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* 折叠按钮只留图标：带「收起侧栏」文字会占掉约 90px，把 18px 字标挤断成「Loc」 */
 .sb-collapse {
-  display: inline-flex; align-items: center; gap: 7px; flex: none;
-  height: 44px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line);
-  background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; padding: 0; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); cursor: pointer; font-size: 15px;
 }
 .sb-collapse:hover { color: var(--txt); border-color: var(--line-strong); }
-.sidebar.collapsed .sb-collapse { width: 44px; }
 /* 折叠态内容区只有 44px：品牌与折叠按钮纵向堆叠，避免横向挤压溢出 64px 侧栏 */
 .sidebar.collapsed .sb-head { flex-direction: column; align-items: center; gap: 6px; padding: 10px 10px 8px; }
 .sidebar.collapsed .sb-head .brand { flex: none; width: 44px; height: 44px; justify-content: center; gap: 0; }
@@ -383,6 +388,19 @@ onUnmounted(() => {
 .sb-search kbd { margin-left: auto; }
 
 .sb-nav { flex: 1; overflow: auto; padding: 4px 8px 12px; display: flex; flex-direction: column; gap: 3px; }
+/* 一级首页入口：与三个空间同级（同 44px 热区 / 同激活竖条） */
+.sb-home {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px;
+  border-radius: 8px; color: var(--txt); text-decoration: none; font-size: 14px; font-weight: 600;
+  white-space: nowrap; position: relative; transition: .15s;
+}
+.sb-home:hover, .sb-home.active { background: var(--bg-2); }
+.sb-home.active::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.sb-home i { font-size: 17px; width: 20px; text-align: center; flex: none; color: var(--accent); }
+.sidebar.collapsed .sb-home { justify-content: center; padding-left: 0; padding-right: 0; }
 .sb-space { display: flex; flex-direction: column; }
 .sb-space-btn {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
@@ -505,13 +523,16 @@ kbd {
 
 /* ============ 断点：600 / 900 / 1200 ============ */
 @media (min-width: 600px) and (max-width: 899px) {
-  .sidebar { width: 180px; }
+  .sidebar { width: 200px; }
   .sidebar.collapsed { width: 64px; }
+  .brand { font-size: 16px; gap: 7px; }
+  .brand i { font-size: 18px; }
   .sb-space-btn { font-size: 13px; }
   .sb-group { display: none; }
 }
 @media (max-width: 599px) {
   .sidebar { display: none; }
+  .ctx-brand { display: inline-flex; }
   .ctxbar { min-height: 52px; padding: 0 6px 0 4px; padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(6px, env(safe-area-inset-right, 0px)); padding-top: env(safe-area-inset-top, 0px); }
   .ctx-search, .ctx-more { display: inline-flex; }
   .crumbs { font-size: 15px; }

@@ -71,6 +71,26 @@ ok('智能拖放推荐目标全部消费暂存文件',
   fs.existsSync(join(root, 'tests/unit/route-hint.test.mjs')) &&
   read('tests/unit/route-hint.test.mjs').includes('consumeStagedFiles'))
 
+// 6) 一级导航与单一品牌（评审三轮：首页掉到工坊二级 / 双 logo / 文案被裁）
+ok('tool-registry 声明一级路由并排除在空间与分类之外',
+  registry.includes('PRIMARY_ROUTES') && /isPrimaryRoute\(t\.route\)/.test(registry) &&
+  /isPrimaryRoute\(route\)\) return ''/.test(registry))
+ok('App.vue 侧栏顶部有一级首页入口（在三个空间之前）',
+  app.includes('class="sb-home"') && app.indexOf('class="sb-home"') < app.indexOf('v-for="sp in SPACES"'))
+ok('折叠按钮为纯图标（不再渲染「收起侧栏」文字挤断字标）',
+  (() => { const b = (app.match(/<button class="sb-collapse"[\s\S]*?<\/button>/) || [''])[0]; return b.length > 0 && !/sb-text/.test(b) })())
+ok('桌面端顶栏不再重复 logo（LF 徽标只在 ≤599 显示）',
+  /\.ctx-brand \{\s*\n?\s*display: none;/.test(app) &&
+  /@media \(max-width: 599px\) \{[\s\S]*?\.ctx-brand \{ display: inline-flex; \}/.test(app))
+ok('600–899 断点侧栏放宽到 200px（180px 装不下整字标）',
+  /@media \(min-width: 600px\) and \(max-width: 899px\) \{[^}]*\.sidebar \{ width: 200px; \}/.test(app))
+if (isPro) {
+  ok('Pro 折叠态 PRO 卡片文字显式隐藏（避免特异性覆盖后溢出 64px）',
+    /\.sidebar\.collapsed \.sb-pro\.quiet-pro \.sb-text \{ display: none; \}/.test(app))
+  ok('Pro 侧栏不再重复列「工作台」分组（批处理/配方已在工坊常用与 PRO 卡片）',
+    !/to="\/batch" class="sb-link"/.test(app) && !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
+}
+
 if (problems.length) {
   console.error('=== 导航体系护栏：失败 ===')
   for (const p of problems) console.error('✗ ' + p)

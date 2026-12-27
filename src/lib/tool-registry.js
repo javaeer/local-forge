@@ -79,6 +79,14 @@ function decorate(r) {
 
 export const TOOLS_REGISTRY = RAW_TOOLS.map(decorate)
 
+// 一级导航（首页）不属于任何空间 / 二级分类：它在侧栏是最上方的一级入口，
+// 不参与空间工具列表、空间总览页与面包屑前缀（否则首页会掉到「工坊 → 常用」二级）。
+// 仍留在 Registry 内（一致性校验 J 用真实路由反查卡片，SEO 也需要首页条目）。
+export const PRIMARY_ROUTES = ['/']
+export function isPrimaryRoute(route) {
+  return PRIMARY_ROUTES.includes(String(route || '').split('?')[0])
+}
+
 const BY_ID = new Map(TOOLS_REGISTRY.map((t) => [t.id, t]))
 const BY_ROUTE = new Map(TOOLS_REGISTRY.map((t) => [t.route, t]))
 
@@ -186,15 +194,17 @@ export const CATEGORIES = WORKSPACE_ORDER
     icon: CATEGORY_ICONS[w] || 'bi-collection',
     order,
     titleKey: 'group.' + w,
-    routes: TOOLS_REGISTRY.filter((t) => t.workspace === w).map((t) => t.route),
+    routes: TOOLS_REGISTRY.filter((t) => t.workspace === w && !isPrimaryRoute(t.route)).map((t) => t.route),
   }))
 
 export function spaceOfWorkspace(w) { return WORKSPACE_SPACE[w] || '' }
 export function spaceOfRoute(route) {
+  if (isPrimaryRoute(route)) return ''
   const r = getByRoute((route || '').split('?')[0])
   return r ? spaceOfWorkspace(r.workspace) : ''
 }
 export function categoryOfRoute(route) {
+  if (isPrimaryRoute(route)) return ''
   const r = getByRoute((route || '').split('?')[0])
   return r ? r.workspace : ''
 }
@@ -202,5 +212,5 @@ export function categoriesOfSpace(spaceId) {
   return CATEGORIES.filter((c) => c.space === spaceId)
 }
 export function toolsOfSpace(spaceId) {
-  return TOOLS_REGISTRY.filter((t) => WORKSPACE_SPACE[t.workspace] === spaceId)
+  return TOOLS_REGISTRY.filter((t) => WORKSPACE_SPACE[t.workspace] === spaceId && !isPrimaryRoute(t.route))
 }

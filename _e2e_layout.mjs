@@ -28,6 +28,9 @@ try {
   const d = await page.evaluate(() => {
     const s = document.querySelector('.sidebar')
     const ctx = document.querySelector('.ctxbar')
+    const brand = s ? s.querySelector('.sb-head .brand') : null
+    const ctxBrand = document.querySelector('.ctx-brand')
+    const nav = s ? s.querySelector('.sb-nav') : null
     return {
       sbW: s ? Math.round(s.getBoundingClientRect().width) : 0,
       sbText: s ? getComputedStyle(s.querySelector('.sb-text')).display : 'none',
@@ -37,10 +40,22 @@ try {
       hasLayoutToggle: !!document.querySelector('[data-testid=layout-toggle]'),
       lfLayout: localStorage.getItem('lf-layout'),
       tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
+      brand: brand ? brand.textContent.replace(/\s+/g, '') : '',
+      brandClipped: brand ? brand.scrollWidth > brand.clientWidth + 1 : true,
+      ctxBrandDisplay: ctxBrand ? getComputedStyle(ctxBrand).display : 'none',
+      homeFirst: nav ? !!nav.firstElementChild && nav.firstElementChild.classList.contains('sb-home') : false,
+      homeInSpace: [...document.querySelectorAll('.sb-space-body a')].some((a) => a.getAttribute('href') === '/'),
+      spaceCrumb: !!document.querySelector('.crumbs .crumb'),
+      crumbTitle: (document.querySelector('.crumbs .crumb-title') || {}).textContent || '',
     }
   })
   check('桌面：唯一侧栏默认展开 220px 带文字', d.sbW >= 200 && d.sbW <= 240 && d.sbText !== 'none', JSON.stringify(d))
   check('桌面：三大空间入口 + 带文字工具链接', d.spaceBtns === 3 && d.sbLinks >= 10, `spaces=${d.spaceBtns} links=${d.sbLinks}`)
+  check('桌面：品牌字标完整（折叠按钮纯图标，不再挤断成 Loc）', d.brand === 'LocalForge' && !d.brandClipped, JSON.stringify({ brand: d.brand, clipped: d.brandClipped }))
+  check('桌面：不重复 logo（LF 徽标仅在手机侧栏隐藏时出现）', d.ctxBrandDisplay === 'none', d.ctxBrandDisplay)
+  check('桌面：首页为一级入口（侧栏首位、不挂在工坊分组下、面包屑无「工坊 /」）',
+    d.homeFirst && !d.homeInSpace && !d.spaceCrumb && d.crumbTitle === '首页',
+    JSON.stringify({ homeFirst: d.homeFirst, homeInSpace: d.homeInSpace, spaceCrumb: d.spaceCrumb, crumbTitle: d.crumbTitle }))
   check('桌面：极简顶栏不折行（≤52px）', d.ctxH > 0 && d.ctxH <= 52, `ctxH=${d.ctxH}`)
   check('桌面：无旧布局开关与 lf-layout 偏好', !d.hasLayoutToggle && d.lfLayout === null, `toggle=${d.hasLayoutToggle} ls=${d.lfLayout}`)
   check('桌面：无底部标签栏', d.tabbar === 'none', d.tabbar)
@@ -62,11 +77,15 @@ try {
       btnW: Math.round(btn.getBoundingClientRect().width),
       btnH: Math.round(btn.getBoundingClientRect().height),
       title: btn.getAttribute('title'),
+      allTextHidden: [...s.querySelectorAll('.sb-text')].every((el) => getComputedStyle(el).display === 'none'),
+      sbScrollW: s.scrollWidth, sbClientW: s.clientWidth,
     }
   })
   check('折叠态：64px 且文案隐藏', c.w <= 66 && c.txt === 'none', JSON.stringify(c))
   check('折叠态：保留 3 空间图标且不渲染工具链接', c.icons === 3 && c.links === 0, JSON.stringify(c))
   check('折叠态：展开按钮 ≥44×44 且含 title', c.btnW >= 44 && c.btnH >= 44 && !!c.title, JSON.stringify(c))
+  check('折叠态：全部文案隐藏（含首页 / PRO 卡片）且侧栏无横向溢出',
+    c.allTextHidden && c.sbScrollW <= c.sbClientW + 1, JSON.stringify({ allTextHidden: c.allTextHidden, scrollW: c.sbScrollW, clientW: c.sbClientW }))
   const head = await page.evaluate(() => {
     const h = document.querySelector('.sb-head')
     return {
@@ -123,8 +142,12 @@ try {
   const tbl = await page.evaluate(() => ({
     sb: getComputedStyle(document.querySelector('.sidebar')).display,
     tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
+    sbW: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width),
+    brand: (() => { const b = document.querySelector('.sb-head .brand'); return b ? b.textContent.replace(/\s+/g, '') : '' })(),
+    brandClipped: (() => { const b = document.querySelector('.sb-head .brand'); return b ? b.scrollWidth > b.clientWidth + 1 : true })(),
   }))
   check('平板 768×1024：走窄侧栏而非手机底栏', tbl.sb !== 'none' && tbl.tabbar === 'none', JSON.stringify(tbl))
+  check('平板 768：窄侧栏 200px 仍能装下完整字标', tbl.sbW >= 190 && tbl.brand === 'LocalForge' && !tbl.brandClipped, JSON.stringify({ sbW: tbl.sbW, brand: tbl.brand, clipped: tbl.brandClipped }))
   check('平板：零横向溢出', !(await noOverflow()), await noOverflow())
 
   // ---------- 手机 360×780：空间底栏 5 格 + 唯一高亮 + 平台底线 ----------
@@ -138,9 +161,11 @@ try {
     more: !!document.querySelector('[data-testid="more-toggle"]'),
     ctxH: Math.round(document.querySelector('.ctxbar').getBoundingClientRect().height),
     brand: (document.querySelector('.ctx-brand') || {}).textContent.trim(),
+    brandShown: (() => { const b = document.querySelector('.ctx-brand'); return b ? getComputedStyle(b).display !== 'none' : false })(),
   }))
   check('手机：底栏 5 格空间导航（首页唯一高亮）', m.tabs === 5 && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
   check('手机：顶栏含搜索与更多入口、首页显示 LF', m.search && m.more && m.brand === 'LF', JSON.stringify(m))
+  check('手机：侧栏隐藏时 LF 徽标作为唯一品牌可见', m.brandShown, JSON.stringify({ brandShown: m.brandShown }))
   check('手机：顶栏不折行（≤52px）', m.ctxH <= 52, `ctxH=${m.ctxH}`)
   check('手机：零横向溢出', !(await noOverflow()), await noOverflow())
 

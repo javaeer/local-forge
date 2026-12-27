@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   SPACES, CATEGORIES, TOOLS_REGISTRY, spaceOfRoute, categoryOfRoute,
-  categoriesOfSpace, toolsOfSpace,
+  categoriesOfSpace, toolsOfSpace, PRIMARY_ROUTES, isPrimaryRoute,
 } from '../../src/lib/tool-registry.js'
 import { TAB_ITEMS, activeTabOf, spaceTitle, shellText } from '../../src/lib/nav.js'
 import { tFor } from '../../src/lib/i18n.dev.js'
@@ -25,11 +25,11 @@ test('统一分类：三大空间覆盖全部工具路由且二级分类唯一',
   }
   const covered = new Set()
   for (const t of TOOLS_REGISTRY) {
-    if (t.workspace !== 'about') {
+    if (t.workspace !== 'about' && !isPrimaryRoute(t.route)) {
       const sp = spaceOfRoute(t.route)
       assert.ok(SPACES.some((s) => s.id === sp), `工具 ${t.id} 无空间归属`)
     }
-    assert.equal(categoryOfRoute(t.route), t.workspace)
+    if (!isPrimaryRoute(t.route)) assert.equal(categoryOfRoute(t.route), t.workspace)
     covered.add(t.route)
   }
   for (const c of CATEGORIES) for (const r of c.routes) assert.ok(covered.has(r))
@@ -145,4 +145,42 @@ test('骨架 C 路由标记：阅读类页在 C 集合、工作台类页在 B �
   const c = (router.match(/const SKELETON_C = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
   for (const p of ["'/wechat-article'", "'/text'", "'/qr-code'"]) assert.ok(b.includes(p), `SKELETON_B 缺 ${p}`)
   for (const p of ["'/bencao'", "'/classics'", "'/tcmbooks'"]) assert.ok(c.includes(p), `SKELETON_C 缺 ${p}`)
+})
+
+test('首页是一级导航：不属任何空间 / 二级分类，侧栏一级入口在空间之上', () => {
+  assert.deepEqual(PRIMARY_ROUTES, ['/'])
+  assert.equal(spaceOfRoute('/'), '', '首页不应归属任何空间（否则面包屑出现「工坊 / 首页」）')
+  assert.equal(categoryOfRoute('/'), '')
+  assert.equal(spaceOfRoute('/?from=drop'), '')
+  for (const c of CATEGORIES) assert.ok(!c.routes.includes('/'), `分类 ${c.id} 混入首页`)
+  for (const sp of SPACES) {
+    assert.ok(!toolsOfSpace(sp.id).some((t) => t.route === '/'), `空间 ${sp.id} 工具列表混入首页`)
+  }
+  // 其余空间/分类归属不受影响（防止一刀切把工具也排除掉）
+  assert.equal(spaceOfRoute('/archive'), 'files')
+  assert.equal(spaceOfRoute('/ocr'), 'studio')
+  assert.equal(spaceOfRoute('/dictionary'), 'library')
+  assert.ok(toolsOfSpace('files').some((t) => t.route === '/archive'))
+  const app = read('src/App.vue')
+  assert.ok(app.includes('class="sb-home"'), '侧栏缺少一级首页入口')
+  assert.ok(app.indexOf('class="sb-home"') < app.indexOf('v-for="sp in SPACES"'), '首页入口应排在三个空间之前')
+})
+
+test('单一品牌标识与文案不裁切（桌面侧栏唯一 logo / 折叠按钮纯图标 / 折叠态无 sb-text 残留）', () => {
+  const app = read('src/App.vue')
+  // 折叠按钮不得再带「收起侧栏」文字（否则 220px 下字标被挤断成「Loc」）
+  const collapse = (app.match(/<button class="sb-collapse"[\s\S]*?<\/button>/) || [''])[0]
+  assert.ok(collapse.includes('bi-layout-sidebar'), '折叠按钮实现缺失')
+  assert.ok(!/sb-text/.test(collapse), '折叠按钮仍渲染文字，会挤断品牌字标')
+  // 顶栏 LF 徽标只在移动端（侧栏隐藏）出现：桌面默认 display:none，≤599 恢复
+  assert.match(app, /\.ctx-brand \{\s*\n?\s*display: none;/, '桌面未隐藏顶栏 LF 徽标（双 logo）')
+  assert.match(app, /@media \(max-width: 599px\) \{[\s\S]*?\.ctx-brand \{ display: inline-flex; \}/, '移动端未恢复 LF 徽标')
+  // 600–899 断点侧栏 200px（180px 装不下「LocalForge」整字标）
+  const mid = (app.match(/@media \(min-width: 600px\) and \(max-width: 899px\) \{([\s\S]*?)\n\}/) || [])[1] || ''
+  assert.match(mid, /\.sidebar \{ width: 200px; \}/, '窄侧栏断点宽度未放宽到 200px')
+  // Pro 版闸门：折叠态 PRO 卡片文字必须显式隐藏（避免与 .sidebar.collapsed .sb-text 同特异性被覆盖）
+  if (app.includes('sb-pro ')) {
+    assert.match(app, /\.sidebar\.collapsed \.sb-pro\.quiet-pro \.sb-text \{ display: none; \}/,
+      'Pro 折叠态 PRO 卡片文字未隐藏，会溢出 64px 侧栏')
+  }
 })
