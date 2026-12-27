@@ -96,6 +96,9 @@ try {
   await page.setViewport({ width: 1440, height: 900 })
   for (const path of ['/bencao', '/classics', '/tcmbooks']) {
     await goto(path, 'domcontentloaded')
+    // 阅读页数据异步载入：显式等正文渲染，避免 CI 慢机上取到空壳（cols/lh 为 0）
+    await page.waitForSelector('.content.sk-C .reader', { timeout: 15000 }).catch(() => {})
+    await page.waitForFunction(() => !!document.querySelector('.content.sk-C .piece-body'), { timeout: 15000 }).catch(() => {})
     const c = await page.evaluate(() => {
       const reader = document.querySelector('.content.sk-C .reader')
       const body = document.querySelector('.content.sk-C .piece-body')
