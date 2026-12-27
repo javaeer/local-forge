@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const baselineFile = join(root, 'scripts/hex-baseline.json')
-const SCAN_DIRS = ['src/views', 'src/components']
+const SCAN_DIRS = ['src/views', 'src/components', 'src/styles']
 const SCAN_TOP = ['src/App.vue']
 
 function walk(dir) {

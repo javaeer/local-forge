@@ -777,8 +777,8 @@ textarea:focus {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    border: 1px solid #e0b9a8;
-    color: #c65d3b;
+    border: 1px solid var(--line-strong);
+    color: var(--accent-ink);
     font-size: 12px;
     box-sizing: border-box;
 }
