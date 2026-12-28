@@ -99,6 +99,7 @@ export const TOOLS = [
       { to: '/pdf?ws=pro&tab=pdf2img', icon: 'bi-file-earmark-image', titleKey: 'home.t.pdf2img', descKey: 'home.d.pdf2img', title: 'PDF 转图片', desc: '逐页渲染 PNG/JPG 并打包 ZIP' },
       { to: '/pdf?ws=pro&tab=stamp', icon: 'bi-droplet', titleKey: 'home.t.pdfStamp', descKey: 'home.d.pdfStamp', title: 'PDF 加中文水印', desc: '居中/平铺水印与页码，原文件不变' },
       { to: '/pdf?ws=pro&tab=organize', icon: 'bi-fonts', titleKey: 'home.t.pdfText', descKey: 'home.d.pdfText', title: 'PDF 提取文本', desc: '整册旋转、删页、提取文字与编辑元数据' },
+      { to: '/doc-convert', icon: 'bi-file-earmark-arrow-down', titleKey: 'home.t.docConvert', descKey: 'home.d.docConvert', title: '文档转换', desc: 'Markdown ↔ PDF / HTML 互转与反向提取，本地排版导出，纯本地' },
     ],
   },
   {
@@ -121,7 +122,7 @@ export const TOOLS = [
     group: '知识矿藏', groupKey: 'home.g.lookup', noteKey: 'home.note.lookup',
     items: [
       { to: '/dictionary', icon: 'bi-book', titleKey: 'home.t.dict', descKey: 'home.d.dict', title: '离线词典', desc: 'CC-CEDICT 汉英词库在浏览器内建索引，汉字/拼音/首字母/释义检索，纯本地' },
-      { to: '/grammar?ws=en', icon: 'bi-journal-code', titleKey: 'home.t.grammarWorkbench', descKey: 'home.d.grammarWorkbench', title: '英语语法工作台', desc: '16 时态矩阵 + 五层讲解 + 39 术语 + 30 句型 + 变位生成器，五个工位覆盖完整英语学习链，纯本地' },
+      { to: '/grammar?ws=en', icon: 'bi-journal-code', titleKey: 'home.t.grammarWorkbench', descKey: 'home.d.grammarWorkbench', title: '语法工作台', desc: '英语语法 + 汉语语法 + 古汉语，三个工作台共 15 个工位，16 时态矩阵到虚词句式与闯关测验，纯本地' },
       { to: '/grammar?ws=zh', icon: 'bi-type', titleKey: 'home.t.zhGrammarWorkbench', descKey: 'home.d.zhGrammarWorkbench', title: '汉语语法工作台', desc: '12 词类 + 10 短语 + 500 词词性速查 + 句子成分与句式 + 复句关联词 + 36 病句 + 17 标点 + 闯关测验，五个工位，纯本地' },
       { to: '/grammar?ws=classical', icon: 'bi-brush', titleKey: 'home.t.guwenWorkbench', descKey: 'home.d.guwenWorkbench', title: '古汉语工作台', desc: '18 虚词 + 20 多义实词 + 18 通假 + 7 类活用 + 7 类句式 + 断句翻译 + 30 条名句与文化常识 + 32 题测验，五个工位，纯本地' },
       { to: '/meter?ws=poem', icon: 'bi-rulers', titleKey: 'home.t.poemMeter', descKey: 'home.d.poemMeter', title: '近体诗格律', desc: '按平水韵 106 韵部逐字校勘平仄、粘对与押韵，指出出律、孤平、三平调' },
@@ -138,7 +139,13 @@ export const TOOLS = [
       { to: '/text', icon: 'bi-code-slash', titleKey: 'home.t.textTool', descKey: 'home.d.textTool', title: '文本 / 编码工具箱', desc: 'JSON · Base64 · JWT · 正则 · 时间戳 · UUID · 密码 · 摘要' },
       { to: '/svg-tool', icon: 'bi-bounding-box', titleKey: 'home.t.svgTool', descKey: 'home.d.svgTool', title: 'SVG 工具箱', desc: '压缩 / 格式化 / 缩放 / 重着色 / Base64 / 优化，纯本地' },
       { to: '/css-reference', icon: 'bi-palette', titleKey: 'home.t.cssRef', descKey: 'home.d.cssRef', title: 'CSS 属性速查', desc: '选择器 / 布局 / 盒模型 / 视觉 / 文字 / 变换 / 动画' },
+    ],
+  },
+  {
+    group: '公众号', groupKey: 'home.g.wechat',
+    items: [
       { to: '/wechat-article', icon: 'bi-wechat', titleKey: 'home.t.wechatArticle', descKey: 'home.d.wechatArticle', title: '公众号排版', desc: 'Markdown → 微信兼容内联 HTML，本地排版后一键复制到公众号' },
+      { to: '/wechat-search', icon: 'bi-search', titleKey: 'home.t.wechatSearch', descKey: 'home.d.wechatSearch', title: '公众号检索', desc: '按合集或关键词检索公众号文章列表，导出为本地文件（跨域可选自托管桥接）' },
     ],
   },
 ]

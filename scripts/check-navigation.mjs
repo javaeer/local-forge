@@ -63,6 +63,8 @@ if (isPro) {
 const offlineCores = fs.existsSync(join(root, 'src/components/OfflineCores.vue')) ? read('src/components/OfflineCores.vue') : ''
 ok('离线内核锚点存在且不再指向死链 /#offline',
   !/to="\/#offline"/.test(app) && offlineCores.includes('id="offline"') && app.includes('/me#offline'))
+ok('侧栏底部有离线内核入口（首页/侧栏可见，不再只能进「我的」）',
+  /class="sb-foot"[\s\S]*?\/me#offline[\s\S]*?data-testid="sb-offline"/.test(app))
 ok('全局极光/网格伪元素已移除', !/body::before/.test(css) && !/body::after/.test(css))
 ok('面板与卡片不再使用玻璃拟态/图标辉光', !/backdrop-filter/.test(css) && !/drop-shadow/.test(css))
 ok('骨架布局断点不再被 pointer: coarse 污染',

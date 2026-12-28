@@ -37,8 +37,8 @@ export const TASKS = [
     children: [
       { id: 'convert-image', steps: ['/image-convert?mode=compress', '/image-convert?mode=view', '/app-icon', '/svg-tool'] },
       { id: 'convert-media', steps: ['/media?ws=convert&mode=compress', '/media?ws=convert&mode=zip', '/media?ws=pro&tab=gif', '/media?ws=pro&tab=audio', '/media?ws=pro&tab=frames', '/media?ws=pro&tab=clip', '/media-fetch'] },
-      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/office?ws=clean', '/office?ws=media'] },
-      { id: 'convert-publish', steps: ['/wechat-article', '/text', '/css-reference'] },
+      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/doc-convert', '/office?ws=clean', '/office?ws=media'] },
+      { id: 'convert-publish', steps: ['/wechat-article', '/wechat-search', '/text', '/css-reference'] },
     ],
   },
   {
@@ -92,12 +92,19 @@ export function stepInfo(path) {
   return INDEX.get(path) || null
 }
 
+// 语法工作台三个面板在任务卡里显示更清晰的子项名（不改首页卡片本身的标题）。
+const STEP_TITLE_KEYS = {
+  '/grammar?ws=en': 'nav.grammarEn',
+  '/grammar?ws=zh': 'nav.grammarZh',
+  '/grammar?ws=classical': 'nav.grammarClassical',
+}
+
 // 路由 steps -> 可渲染的工序信息（保留 to，附 titleKey / icon）。
 export function taskSteps(paths) {
-  return (paths || []).map((to) => ({
-    to,
-    ...(INDEX.get(to) || { title: to, icon: 'bi-arrow-right-circle' }),
-  }))
+  return (paths || []).map((to) => {
+    const info = INDEX.get(to) || { title: to, icon: 'bi-arrow-right-circle' }
+    return { to, ...info, titleKey: STEP_TITLE_KEYS[to] || info.titleKey }
+  })
 }
 
 // 二级分组 -> 可渲染数据（标题走 i18n key，工序与一级同构）。

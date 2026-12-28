@@ -27,13 +27,13 @@ export const TOOL_FIELDS = [
 // 顺序保持与原 nav.js 的 NAV_GROUPS 完全一致，避免侧栏顺序漂移。
 export const WORKSPACE_ORDER = [
   'common', 'archive', 'media', 'image', 'pdf', 'office',
-  'qr', 'verify', 'share', 'lookup', 'dev', 'about',
+  'qr', 'verify', 'share', 'lookup', 'dev', 'wechat', 'about',
 ]
 export const GROUP_ZH = {
   common: '常用', archive: '压缩 / 归档', media: '媒体', image: '图片', pdf: 'PDF',
   office: 'Office',
   qr: '二维码 / 识别', verify: '校验 / 隐私', share: '分享 / 安全',
-  lookup: '知识矿藏', dev: '开发者工序', about: '关于',
+  lookup: '知识矿藏', dev: '开发者工序', wechat: '公众号', about: '关于',
 }
 
 const ALL_BROWSERS = ['chromium', 'firefox', 'safari', 'edge']
@@ -58,12 +58,12 @@ export const RAW_TOOLS = [
   { id: 'video-privacy', route: '/video-privacy', path: '/video-privacy', workspace: 'verify', title: '视频隐私清理', titleKey: 'nav.videoPrivacy', descKey: 'home.d.videoPrivacy', short: '视频隐私', shortKey: 'nav.videoPrivacyShort', icon: 'bi-shield-lock', keywords: '视频 隐私 gps 定位 元数据 打码 马赛克 模糊 黑框 声音 静音 变声 exif ffmpeg', status: 'stable', engine: 'ffmpeg', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['media', 'media-st', 'mediapipe'], supportedBrowsers: ALL_BROWSERS },
   { id: 'text', route: '/text', path: '/text', workspace: 'dev', title: '文本 / 编码工具箱', titleKey: 'nav.text', descKey: 'home.d.textTool', short: '', shortKey: '', icon: 'bi-code-slash', keywords: '文本 json base64 jwt 正则 时间戳 uuid 密码 编码', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'doc-convert', route: '/doc-convert', path: '/doc-convert', workspace: 'dev', title: '文档转换', titleKey: 'nav.docConvert', descKey: '', short: '文档', shortKey: 'nav.docConvertShort', icon: 'bi-file-earmark-arrow-down', keywords: 'markdown pdf html 文档 转换 导出 md', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'wechat-article', route: '/wechat-article', path: '/wechat-article', workspace: 'dev', title: '公众号排版', titleKey: 'nav.wechatArticle', descKey: 'home.d.wechatArticle', short: '公众号', shortKey: 'nav.wechatArticleShort', icon: 'bi-wechat', keywords: 'markdown 微信 公众号 排版 内联样式 剪贴板 刊头 wechat mp 图文', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
-  { id: 'wechat-search', route: '/wechat-search', path: '/wechat-search', workspace: 'dev', title: '公众号检索', titleKey: 'nav.wechatSearch', descKey: '', short: '检索', shortKey: 'nav.wechatSearchShort', icon: 'bi-search', keywords: '公众号 检索 搜索 合集 album 文章列表 导出 冀教版 版本 wechat search', status: 'beta', engine: 'pure-js', networkPolicy: 'optional-bridge', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
+  { id: 'wechat-article', route: '/wechat-article', path: '/wechat-article', workspace: 'wechat', title: '公众号排版', titleKey: 'nav.wechatArticle', descKey: 'home.d.wechatArticle', short: '公众号', shortKey: 'nav.wechatArticleShort', icon: 'bi-wechat', keywords: 'markdown 微信 公众号 排版 内联样式 剪贴板 刊头 wechat mp 图文', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
+  { id: 'wechat-search', route: '/wechat-search', path: '/wechat-search', workspace: 'wechat', title: '公众号检索', titleKey: 'nav.wechatSearch', descKey: '', short: '检索', shortKey: 'nav.wechatSearchShort', icon: 'bi-search', keywords: '公众号 检索 搜索 合集 album 文章列表 导出 冀教版 版本 wechat search', status: 'beta', engine: 'pure-js', networkPolicy: 'optional-bridge', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'svg-tool', route: '/svg-tool', path: '/svg-tool', workspace: 'dev', title: 'SVG 工具箱', titleKey: 'nav.svgTool', descKey: 'home.d.svgTool', short: 'SVG', shortKey: 'nav.svgToolShort', icon: 'bi-bounding-box', keywords: 'svg 压缩 格式化 缩放 重着色 base64 优化 图标 矢量', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'css-reference', route: '/css-reference', path: '/css-reference', workspace: 'dev', title: 'CSS 速查表', titleKey: 'nav.cssReference', descKey: 'home.d.cssRef', short: 'CSS', shortKey: 'nav.cssReferenceShort', icon: 'bi-palette', keywords: 'css 速查 属性 选择器 布局 盒模型 动画 参考', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'dictionary', route: '/dictionary', path: '/dictionary', workspace: 'lookup', title: '离线词典', titleKey: 'nav.dict', descKey: 'home.d.dict', short: '词典', shortKey: 'nav.dictShort', icon: 'bi-book', keywords: '词典 字典 查词 汉字 拼音 部首 释义 dictionary cedict 离线 cc-cedict 新华 英汉', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['dict', 'dict-en'], supportedBrowsers: ALL_BROWSERS },
-  { id: 'grammar', route: '/grammar', path: '/grammar', workspace: 'lookup', title: '英语语法工作台', titleKey: 'nav.grammarWorkbench', descKey: 'home.d.grammarWorkbench', short: '语法工作台', shortKey: 'nav.grammarWorkbenchShort', icon: 'bi-journal-code', keywords: '英语 语法 时态 术语 句型 变位 不规则动词 动词形态 文法 grammar tense conjugation english', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
+  { id: 'grammar', route: '/grammar', path: '/grammar', workspace: 'lookup', title: '语法工作台', titleKey: 'nav.grammarWorkbench', descKey: 'home.d.grammarWorkbench', short: '语法工作台', shortKey: 'nav.grammarWorkbenchShort', icon: 'bi-journal-code', keywords: '语法 英语 汉语 古汉语 文言 时态 术语 句型 变位 不规则动词 动词形态 文法 grammar tense conjugation english chinese classical', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'core', resourceIds: [], supportedBrowsers: ALL_BROWSERS },
   { id: 'meter', route: '/meter', path: '/meter', workspace: 'lookup', title: '近体诗格律', titleKey: 'nav.poemMeter', descKey: 'home.d.poemMeter', short: '格律', shortKey: 'nav.poemMeterShort', icon: 'bi-rulers', keywords: '诗 词 格律 平仄 押韵 平水韵 韵部 绝句 律诗 唐诗 宋词 近体诗 孤平 三平调 拗救 校勘', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'classics', route: '/classics', path: '/classics', workspace: 'lookup', title: '诗文精选', titleKey: 'nav.classics', descKey: 'home.d.classics', short: '诗文', shortKey: 'nav.classicsShort', icon: 'bi-journal-bookmark', keywords: '唐诗 宋词 古文观止 唐诗三百首 宋词三百首 古诗 古文 选集 竖排 卡片 阅读 检索 名篇 静夜思 春望 岳阳楼记', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['classics', 'classics-full'], supportedBrowsers: ALL_BROWSERS },
   { id: 'chants', route: '/chants', path: '/chants', workspace: 'lookup', title: '中医药歌诀', titleKey: 'nav.tcmChants', descKey: 'home.d.tcmChants', short: '歌诀', shortKey: 'nav.tcmChantsShort', icon: 'bi-capsule', keywords: '中医 中医药 歌诀 汤头歌诀 濒湖脉学 药性歌括四百味 药性赋 医学三字经 长沙方歌括 金匮方歌括 时方歌括 背诵 默写 挖空 方歌 脉诀 tcm medicine mnemonic', status: 'stable', engine: 'pure-js', networkPolicy: 'local-only', offlineLevel: 'full-library-required', resourceIds: ['tcm'], supportedBrowsers: ALL_BROWSERS },
@@ -179,14 +179,14 @@ export const SPACES = [
 ].map(([id, icon, titleKey, order]) => ({ id, icon, titleKey, order }))
 export const WORKSPACE_SPACE = {
   common: 'files', archive: 'files', media: 'files', image: 'files', pdf: 'files', office: 'files',
-  verify: 'files', share: 'files', qr: 'studio', dev: 'studio', lookup: 'library', about: '',
+  verify: 'files', share: 'files', qr: 'studio', dev: 'studio', wechat: 'studio', lookup: 'library', about: '',
 }
 export const SPACE_ICONS = { files: 'bi-tools', studio: 'bi-pencil-square', library: 'bi-journal-bookmark' }
 export const CATEGORY_ICONS = {
   common: 'bi-grid-1x2', archive: 'bi-file-earmark-zip', media: 'bi-camera-video',
   image: 'bi-image', pdf: 'bi-file-earmark-pdf', qr: 'bi-qr-code',
   verify: 'bi-shield-check', share: 'bi-share', lookup: 'bi-book',
-  dev: 'bi-code-slash', about: 'bi-info-circle',
+  dev: 'bi-code-slash', wechat: 'bi-wechat', about: 'bi-info-circle',
 }
 export const CATEGORIES = WORKSPACE_ORDER
   .filter((w) => TOOLS_REGISTRY.some((t) => t.workspace === w))

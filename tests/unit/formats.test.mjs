@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TOOLS, TOOL_COUNT, CREATE_FORMATS, COMPRESSIONS } from '../../src/lib/formats.js'
+import { TOOLS_REGISTRY, isPrimaryRoute } from '../../src/lib/tool-registry.js'
 import { T } from '../../src/lib/i18n.dev.js'
 import { locale } from '../../src/lib/i18n.js'
 
@@ -48,4 +49,18 @@ test('所有首页 key 在 5 语言下均能取到（非 key 泄漏）', () => {
     const missing = keys.filter((k) => T(k) === k)
     assert.deepEqual(missing, [], `语言 ${loc} 缺首页词条：${missing.join(', ')}`)
   }
+})
+
+test('每个非关于页的 Registry 路由都有首页卡片（防功能掉档）', () => {
+  const cardBases = new Set(TOOLS.flatMap((g) => g.items.map((i) => i.to.split('?')[0])))
+  const missing = TOOLS_REGISTRY
+    .filter((t) => !isPrimaryRoute(t.route) && t.workspace !== 'about' && t.status !== 'pro' && !cardBases.has(t.route))
+    .map((t) => t.route)
+  assert.deepEqual(missing, [], `以下路由缺少首页卡片：${missing.join(', ')}`)
+})
+
+test('语法工作台命名统一：入口为语法工作台、含三个子标签', () => {
+  const reg = TOOLS_REGISTRY.find((t) => t.route === '/grammar')
+  assert.equal(reg.title, '语法工作台')
+  assert.ok(reg.keywords.includes('汉语') && reg.keywords.includes('古汉语'))
 })

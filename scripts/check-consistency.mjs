@@ -64,7 +64,7 @@ const WORKSPACE_GROUP = {
   media: ['媒体', 'group.media'], image: ['图片', 'group.image'], pdf: ['PDF', 'group.pdf'],
   qr: ['二维码 / 识别', 'group.qr'], verify: ['校验 / 隐私', 'group.verify'],
   share: ['分享 / 安全', 'group.share'], lookup: ['知识矿藏', 'group.lookup'],
-  dev: ['开发者工序', 'group.dev'], about: ['关于', 'group.about'],
+  dev: ['开发者工序', 'group.dev'], wechat: ['公众号', 'group.wechat'], about: ['关于', 'group.about'],
 }
 
 // NAV 条目：R2 后由 tool-registry.js 的 RAW_TOOLS 派生（每行一个对象字面量）。

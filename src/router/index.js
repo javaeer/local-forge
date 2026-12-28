@@ -141,9 +141,21 @@ export { LEGACY_REDIRECTS, normalizeRoute, normalizeBasePath } from '../lib/lega
 const router = createRouter({
   history: createWebHistory('/'),
   routes,
-  // 返回时恢复滚动位置（不把用户甩回列表顶部）
-  scrollBehavior: (to, from, savedPosition) =>
-    (to.hash ? { el: to.hash, top: 12 } : savedPosition || { top: 0 }),
+  // 返回时恢复滚动位置（不把用户甩回列表顶部）；带 hash 的深链（如 /me#offline）
+  // 目标视图是异步组件，需等元素挂载后再滚动，否则会停在页首。
+  scrollBehavior: (to, from, savedPosition) => {
+    if (!to.hash) return savedPosition || { top: 0 }
+    return new Promise((resolve) => {
+      let tries = 0
+      const tick = () => {
+        const el = document.querySelector(to.hash)
+        if (el) return resolve({ el: to.hash, top: 12 })
+        if (tries++ < 60) { setTimeout(tick, 50); return }
+        resolve(savedPosition || { top: 0 })
+      }
+      tick()
+    })
+  },
 })
 
 // 旧 URL 轻量跳转到高内聚工作区对应面板，保留其余 query 参数

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { getHistory, clearHistory } from '../lib/history.js'
 import { listResume, clearResume } from '../lib/resume.js'
@@ -13,9 +13,14 @@ const router = useRouter()
 const recent = ref([])
 const resumable = ref([])
 const theme = ref(currentTheme())
-onMounted(() => {
-  getHistory().then((list) => { recent.value = list }).catch(() => {})
+onMounted(async () => {
   try { resumable.value = listResume() } catch { resumable.value = [] }
+  try { recent.value = await getHistory() } catch { recent.value = [] }
+  // /me#offline 深链：等最近记录渲染完、布局稳定后再定位离线内核面板
+  if (location.hash === '#offline') {
+    await nextTick()
+    requestAnimationFrame(() => document.getElementById('offline')?.scrollIntoView({ block: 'start' }))
+  }
 })
 function onTheme() { theme.value = toggleTheme() }
 function ago(ts) {

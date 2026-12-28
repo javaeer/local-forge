@@ -80,6 +80,7 @@ const messages = {
       qr: '二维码 / 识别',
       verify: '校验 / 隐私',
       share: '分享 / 安全',
+      wechat: '公众号',
       about: '关于',
     },
     home: {
@@ -221,6 +222,7 @@ const messages = {
       qr: 'QR / Recognition',
       verify: 'Verify / Privacy',
       share: 'Share / Security',
+      wechat: 'WeChat',
       about: 'About',
     },
     home: {
@@ -315,7 +317,7 @@ const messages = {
     },
     group: {
       common: 'よく使う', archive: '圧縮 / アーカイブ', media: 'メディア', image: '画像', pdf: 'PDF', office: 'Office',
-      qr: 'QR / 認識', verify: '検証 / プライバシー', share: '共有 / 安全', about: '概要',
+      qr: 'QR / 認識', verify: '検証 / プライバシー', share: '共有 / 安全', wechat: '公衆号', about: '概要',
     },
     home: {
       note: { lookup: '辞書・格律・詩文・中医古典——すべてオフライン检索できるローカル知識の原料です。ネットワークなしでもいつでも調べられます。' },
@@ -376,7 +378,7 @@ const messages = {
     },
     group: {
       common: '자주 쓰는', archive: '압축 / 아카이브', media: '미디어', image: '이미지', pdf: 'PDF', office: 'Office',
-      qr: 'QR / 인식', verify: '검증 / 개인정보', share: '공유 / 보안', about: '정보',
+      qr: 'QR / 인식', verify: '검증 / 개인정보', share: '공유 / 보안', wechat: '위챗', about: '정보',
     },
     home: {
       note: { lookup: '사전·격률·시문·한의학 고전 — 모두 오프라인에서 검색할 수 있는 로컬 지식 재료입니다. 네트워크 없이도 언제든 조회할 수 있습니다.' },
@@ -437,7 +439,7 @@ const messages = {
     },
     group: {
       common: 'Frecuentes', archive: 'Compresión / Archivo', media: 'Medios', image: 'Imagen', pdf: 'PDF', office: 'Office',
-      qr: 'QR / Reconocimiento', verify: 'Verificación / Privacidad', share: 'Compartir / Seguridad', about: 'Acerca de',
+      qr: 'QR / Reconocimiento', verify: 'Verificación / Privacidad', share: 'Compartir / Seguridad', wechat: 'WeChat', about: 'Acerca de',
     },
     home: {
       note: { lookup: 'Diccionarios, métrica poética, poesía y clásicos de TCM: conocimiento local que se puede buscar sin conexión, siempre a mano y sin red.' },

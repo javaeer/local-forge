@@ -19,7 +19,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const seoHtml = existsSync(join(ROOT, 'dist/grammar/index.html'))
   ? readFileSync(join(ROOT, 'dist/grammar/index.html'), 'utf8') : ''
 check('SEO 静态页已生成', seoHtml.length > 1000)
-check('SEO 标题为英语语法工作台', seoHtml.includes('<title>英语语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
+check('SEO 标题为语法工作台', seoHtml.includes('<title>语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
 check('SEO 含专属描述', seoHtml.includes('16 时态矩阵'))
 const sitemap = existsSync(join(ROOT, 'dist/sitemap.xml')) ? readFileSync(join(ROOT, 'dist/sitemap.xml'), 'utf8') : ''
 check('sitemap 含 /grammar 且不含旧路由', sitemap.includes('/grammar') && !sitemap.includes('/grammar-workbench'))
@@ -118,7 +118,7 @@ try {
 
   // 首页 1 卡反查
   await page.goto(BASE, { waitUntil: 'networkidle2', timeout: 60000 })
-  check('首页含语法工作台卡', await page.evaluate(() => document.body.textContent.includes('英语语法工作台')))
+  check('首页含语法工作台卡', await page.evaluate(() => document.body.textContent.includes('语法工作台')))
 
   // 移动端 375px
   await page.setViewport({ width: 375, height: 812, isMobile: true, hasTouch: true })

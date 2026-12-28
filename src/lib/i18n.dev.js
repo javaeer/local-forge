@@ -35,23 +35,23 @@ import { SHELL_MESSAGES } from './i18n.shell.js'
 // 通用词条：导航项与分组名
 export const DEV_MESSAGES = {
   'zh-CN': {
-    nav: { svgTool: 'SVG 工具箱', svgToolShort: 'SVG', wechatSearch: '公众号文章检索', wechatSearchShort: '检索', cssReference: 'CSS 速查表', cssReferenceShort: 'CSS', dict: '离线词典', dictShort: '词典', mediaFetch: '媒体获取', mediaFetchShort: '获取', grammarWorkbench: '英语语法工作台', grammarWorkbenchShort: '语法', zhGrammarWorkbench: '汉语语法工作台', zhGrammarWorkbenchShort: '汉语语法', guwenWorkbench: '古汉语工作台', guwenWorkbenchShort: '古汉语',},
+    nav: { svgTool: 'SVG 工具箱', svgToolShort: 'SVG', wechatSearch: '公众号文章检索', wechatSearchShort: '检索', cssReference: 'CSS 速查表', cssReferenceShort: 'CSS', dict: '离线词典', dictShort: '词典', mediaFetch: '媒体获取', mediaFetchShort: '获取', grammarWorkbench: '语法工作台', grammarWorkbenchShort: '语法', grammarEn: '英语语法', grammarZh: '汉语语法', grammarClassical: '古汉语', zhGrammarWorkbench: '汉语语法工作台', zhGrammarWorkbenchShort: '汉语语法', guwenWorkbench: '古汉语工作台', guwenWorkbenchShort: '古汉语',},
     group: { dev: '开发者工序', lookup: '知识矿藏' },
   },
   en: {
-    nav: { svgTool: 'SVG Toolkit', svgToolShort: 'SVG', wechatSearch: 'WeChat Article Search', wechatSearchShort: 'Search', cssReference: 'CSS Reference', cssReferenceShort: 'CSS', dict: 'Offline Dictionary', dictShort: 'Dictionary', mediaFetch: 'Media Fetch', mediaFetchShort: 'Fetch', grammarWorkbench: 'English Grammar Workbench', grammarWorkbenchShort: 'Grammar', zhGrammarWorkbench: 'Chinese Grammar Workbench', zhGrammarWorkbenchShort: 'Chinese Grammar', guwenWorkbench: 'Classical Chinese Workbench', guwenWorkbenchShort: 'Classical Chinese',},
+    nav: { svgTool: 'SVG Toolkit', svgToolShort: 'SVG', wechatSearch: 'WeChat Article Search', wechatSearchShort: 'Search', cssReference: 'CSS Reference', cssReferenceShort: 'CSS', dict: 'Offline Dictionary', dictShort: 'Dictionary', mediaFetch: 'Media Fetch', mediaFetchShort: 'Fetch', grammarWorkbench: 'Grammar Workbench', grammarWorkbenchShort: 'Grammar', grammarEn: 'English grammar', grammarZh: 'Chinese grammar', grammarClassical: 'Classical Chinese', zhGrammarWorkbench: 'Chinese Grammar Workbench', zhGrammarWorkbenchShort: 'Chinese Grammar', guwenWorkbench: 'Classical Chinese Workbench', guwenWorkbenchShort: 'Classical Chinese',},
     group: { dev: 'Developer Workshop', lookup: 'Knowledge Vault' },
   },
   'ja-JP': {
-    nav: { svgTool: 'SVG ツール', svgToolShort: 'SVG', wechatSearch: '微信公衆号の記事検索', wechatSearchShort: '検索', cssReference: 'CSS リファレンス', cssReferenceShort: 'CSS', dict: 'オフライン辞書', dictShort: '辞書', mediaFetch: 'メディア取得', mediaFetchShort: '取得', grammarWorkbench: '英語文法ワークベンチ', grammarWorkbenchShort: '文法', zhGrammarWorkbench: '中国語文法ワークベンチ', zhGrammarWorkbenchShort: '中国語文法', guwenWorkbench: '古典中国語ワークベンチ', guwenWorkbenchShort: '古典中国語',},
+    nav: { svgTool: 'SVG ツール', svgToolShort: 'SVG', wechatSearch: '微信公衆号の記事検索', wechatSearchShort: '検索', cssReference: 'CSS リファレンス', cssReferenceShort: 'CSS', dict: 'オフライン辞書', dictShort: '辞書', mediaFetch: 'メディア取得', mediaFetchShort: '取得', grammarWorkbench: '文法ワークベンチ', grammarWorkbenchShort: '文法', grammarEn: '英語文法', grammarZh: '中国語文法', grammarClassical: '古典中国語', zhGrammarWorkbench: '中国語文法ワークベンチ', zhGrammarWorkbenchShort: '中国語文法', guwenWorkbench: '古典中国語ワークベンチ', guwenWorkbenchShort: '古典中国語',},
     group: { dev: '開発者工程', lookup: '知識の鉱脈' },
   },
   'ko-KR': {
-    nav: { svgTool: 'SVG 도구', svgToolShort: 'SVG', wechatSearch: '위챗 공중호 글 검색', wechatSearchShort: '검색', cssReference: 'CSS 참조', cssReferenceShort: 'CSS', dict: '오프라인 사전', dictShort: '사전', mediaFetch: '미디어 가져오기', mediaFetchShort: '가져오기', grammarWorkbench: '영어 문법 워크벤치', grammarWorkbenchShort: '문법', zhGrammarWorkbench: '중국어 문법 워크벤치', zhGrammarWorkbenchShort: '중국어 문법', guwenWorkbench: '고전 중국어 워크벤치', guwenWorkbenchShort: '고전 중국어',},
+    nav: { svgTool: 'SVG 도구', svgToolShort: 'SVG', wechatSearch: '위챗 공중호 글 검색', wechatSearchShort: '검색', cssReference: 'CSS 참조', cssReferenceShort: 'CSS', dict: '오프라인 사전', dictShort: '사전', mediaFetch: '미디어 가져오기', mediaFetchShort: '가져오기', grammarWorkbench: '문법 워크벤치', grammarWorkbenchShort: '문법', grammarEn: '영어 문법', grammarZh: '중국어 문법', grammarClassical: '고전 중국어', zhGrammarWorkbench: '중국어 문법 워크벤치', zhGrammarWorkbenchShort: '중국어 문법', guwenWorkbench: '고전 중국어 워크벤치', guwenWorkbenchShort: '고전 중국어',},
     group: { dev: '개발자 공정', lookup: '지식 광맥' },
   },
   'es-ES': {
-    nav: { svgTool: 'Herramientas SVG', svgToolShort: 'SVG', wechatSearch: 'Búsqueda de artículos de WeChat', wechatSearchShort: 'Buscar', cssReference: 'Referencia CSS', cssReferenceShort: 'CSS', dict: 'Diccionario sin conexión', dictShort: 'Diccionario', mediaFetch: 'Obtener medios', mediaFetchShort: 'Obtener', grammarWorkbench: 'Taller de Gramática Inglesa', grammarWorkbenchShort: 'Gramática', zhGrammarWorkbench: 'Taller de Gramática China', zhGrammarWorkbenchShort: 'Gramática china', guwenWorkbench: 'Taller de Chino Clásico', guwenWorkbenchShort: 'Chino clásico',},
+    nav: { svgTool: 'Herramientas SVG', svgToolShort: 'SVG', wechatSearch: 'Búsqueda de artículos de WeChat', wechatSearchShort: 'Buscar', cssReference: 'Referencia CSS', cssReferenceShort: 'CSS', dict: 'Diccionario sin conexión', dictShort: 'Diccionario', mediaFetch: 'Obtener medios', mediaFetchShort: 'Obtener', grammarWorkbench: 'Taller de Gramática', grammarWorkbenchShort: 'Gramática', grammarEn: 'Gramática inglesa', grammarZh: 'Gramática china', grammarClassical: 'Chino clásico', zhGrammarWorkbench: 'Taller de Gramática China', zhGrammarWorkbenchShort: 'Gramática china', guwenWorkbench: 'Taller de Chino Clásico', guwenWorkbenchShort: 'Chino clásico',},
     group: { dev: 'Taller de desarrollo', lookup: 'Veta de conocimiento' },
   },
 }

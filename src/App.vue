@@ -224,6 +224,10 @@ onUnmounted(() => {
           <i class="bi" :class="themeIcon"></i>
           <span class="sb-text">{{ themeLabel }}</span>
         </button>
+        <RouterLink to="/me#offline" class="sb-theme" :title="shellText('offlineCores')" data-testid="sb-offline">
+          <i class="bi bi-cloud-download"></i>
+          <span class="sb-text">{{ shellText('offlineCores') }}</span>
+        </RouterLink>
         <RouterLink to="/about" class="sb-theme" :title="shellText('about')">
           <i class="bi bi-info-circle"></i>
           <span class="sb-text">{{ shellText('about') }}</span>

@@ -20,7 +20,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const seoHtml = existsSync(join(ROOT, 'dist/grammar/index.html'))
   ? readFileSync(join(ROOT, 'dist/grammar/index.html'), 'utf8') : ''
 check('SEO 静态页已生成', seoHtml.length > 1000)
-check('SEO 标题为合并后的语法工作台', seoHtml.includes('<title>英语语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
+check('SEO 标题为合并后的语法工作台', seoHtml.includes('<title>语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
 check('SEO 含专属描述', seoHtml.includes('16 时态矩阵'))
 const legacySeo = existsSync(join(ROOT, 'dist/zh-grammar-workbench/index.html')) ? readFileSync(join(ROOT, 'dist/zh-grammar-workbench/index.html'), 'utf8') : ''
 check('旧 URL 过渡页指向语法工作台汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar?ws=zh'))

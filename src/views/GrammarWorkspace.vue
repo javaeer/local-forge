@@ -5,9 +5,9 @@ import GrammarWorkbench from './parts/GrammarWorkbench.vue'
 import ChineseGrammarWorkbench from './parts/ChineseGrammarWorkbench.vue'
 import ClassicalChineseWorkbench from './parts/ClassicalChineseWorkbench.vue'
 const tabs = [
-  { id: 'en', key: 'nav.grammarWorkbench', icon: 'bi-journal-code', comp: GrammarWorkbench },
-  { id: 'zh', key: 'nav.zhGrammarWorkbench', icon: 'bi-type', comp: ChineseGrammarWorkbench },
-  { id: 'classical', key: 'nav.guwenWorkbench', icon: 'bi-brush', comp: ClassicalChineseWorkbench },
+  { id: 'en', key: 'nav.grammarEn', icon: 'bi-journal-code', comp: GrammarWorkbench },
+  { id: 'zh', key: 'nav.grammarZh', icon: 'bi-type', comp: ChineseGrammarWorkbench },
+  { id: 'classical', key: 'nav.grammarClassical', icon: 'bi-brush', comp: ClassicalChineseWorkbench },
 ]
 </script>
 
