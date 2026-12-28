@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { getHistory, clearHistory, restoreHistory } from '../lib/history.js'
 import { listResume, clearResume, restoreResume } from '../lib/resume.js'
 import { navByPath, navTitle, shellText } from '../lib/nav.js'
-import { locale, setLocale, availableLocales, LOCALE_NAMES } from '../lib/i18n.js'
+import { t, locale, setLocale, availableLocales, LOCALE_NAMES } from '../lib/i18n.js'
 import { currentTheme, toggleTheme } from '../lib/theme.js'
 import { T } from '../lib/i18n.dev.js'
 import { pushToast } from '../lib/toast.js'
@@ -67,6 +67,34 @@ function ago(ts) {
     <h1 class="page-title">{{ shellText('me') }}</h1>
     <p class="page-sub">{{ shellText('recent') }} · {{ shellText('offlineCores') }} · {{ shellText('settings') }}</p>
 
+    <div class="group-title">{{ shellText('preferences') }}</div>
+    <div class="prefs">
+      <div class="pref-row">
+        <span class="pref-label"><i class="bi" :class="theme === 'light' ? 'bi-sun' : 'bi-moon-stars'"></i> {{ shellText('theme') }}</span>
+        <div class="spacer"></div>
+        <button type="button" class="pref-btn" data-testid="me-theme-toggle" @click="onTheme">
+          {{ theme === 'light' ? t('app.lightMode') : t('app.darkMode') }} · {{ shellText('switch') }}
+        </button>
+      </div>
+      <div class="pref-row wrap">
+        <span class="pref-label"><i class="bi bi-translate"></i> {{ shellText('language') }}</span>
+        <div class="lang-chips">
+          <button v-for="l in availableLocales" :key="l" type="button" class="lang-chip"
+            :class="{ active: l === locale }" @click="setLocale(l)">{{ LOCALE_NAMES[l] }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-title">{{ shellText('services') }}</div>
+    <div class="opts info-opts">
+      <RouterLink to="/about" class="btn ghost">{{ shellText('about') }}</RouterLink>
+      <RouterLink to="/privacy" class="btn ghost">{{ shellText('privacy') }}</RouterLink>
+      <RouterLink to="/terms" class="btn ghost">{{ shellText('terms') }}</RouterLink>
+      <RouterLink to="/me#offline" class="btn ghost">{{ shellText('offlineCores') }}</RouterLink>
+      <RouterLink to="/me" class="btn ghost">{{ shellText('feedback') }}</RouterLink>
+    </div>
+    <p class="pro-note"><a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-me">{{ shellText('proLink') }} <i class="bi bi-arrow-right"></i></a></p>
+
     <div class="panel">
       <h3 style="margin-top:0"><i class="bi bi-clock-history"></i> {{ shellText('recent') }}</h3>
       <p v-if="!recent.length" class="muted">{{ shellText('recentEmpty') }}</p>
@@ -93,23 +121,6 @@ function ago(ts) {
       <button type="button" class="btn ghost" @click="onClearResume">{{ T('task.resumeClear') }}</button>
     </div>
 
-    <div class="panel">
-      <h3 style="margin-top:0"><i class="bi bi-sliders"></i> {{ shellText('settings') }}</h3>
-      <div class="opts">
-        <button type="button" class="btn ghost" @click="onTheme">
-          <i class="bi" :class="theme === 'light' ? 'bi-moon-stars' : 'bi-sun'"></i> {{ shellText('theme') }}
-        </button>
-        <button v-for="l in availableLocales" :key="l" type="button" class="btn ghost"
-          :class="{ active: l === locale }" @click="setLocale(l)">{{ LOCALE_NAMES[l] }}</button>
-      </div>
-      <div class="opts">
-        <RouterLink to="/about" class="btn ghost">{{ shellText('about') }}</RouterLink>
-        <RouterLink to="/privacy" class="btn ghost">{{ shellText('privacy') }}</RouterLink>
-        <RouterLink to="/terms" class="btn ghost">{{ shellText('terms') }}</RouterLink>
-      </div>
-      <p class="pro-note"><a href="https://lf.yunlou.net.cn" target="_blank" rel="noopener noreferrer" data-testid="pro-entry-me">{{ shellText('proLink') }} <i class="bi bi-arrow-right"></i></a></p>
-    </div>
-
     <OfflineCores />
   </section>
 </template>
@@ -126,6 +137,27 @@ function ago(ts) {
 .item small { margin-left: auto; color: var(--faint); }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .btn.active { border-color: var(--accent); color: var(--accent); }
+.group-title { font-size: 11px; color: var(--faint); letter-spacing: .5px; margin: 14px 0 7px; font-weight: 700; }
+.prefs {
+  display: flex; flex-direction: column; gap: 8px; padding: 11px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid);
+}
+.pref-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.pref-row.wrap { flex-wrap: wrap; }
+.pref-label { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--txt); }
+.pref-label i { color: var(--accent); }
+.spacer { flex: 1; }
+.pref-btn {
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-2);
+  color: var(--accent-ink); padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; min-height: 34px;
+}
+.lang-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.lang-chip {
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2);
+  color: var(--muted); padding: 5px 10px; font-size: 11.5px; cursor: pointer; min-height: 32px;
+}
+.lang-chip.active { border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.info-opts { margin: 0; }
 .pro-note { margin: 12px 0 0; font-size: 13px; }
 .pro-note a { color: var(--accent-ink); text-decoration: none; }
 </style>

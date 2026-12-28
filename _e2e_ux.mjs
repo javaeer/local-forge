@@ -58,13 +58,13 @@ try {
   })
   await go('/')
   const seeded = await page.evaluate(() => ({
-    items: document.querySelectorAll('#recent .recent-item').length,
+    items: document.querySelectorAll('#recentHistory .recent-item').length,
     resumable: !!document.querySelector('#resumable'),
   }))
   ok('起点：最近记录 2 条 + 可恢复任务 1 条', seeded.items === 2 && seeded.resumable, JSON.stringify(seeded))
 
   /* ---------- 1. 清空最近使用：确认 → 取消保留 → 确认清空 → 撤销恢复 ---------- */
-  await page.click('#recent .recent-head button.btn')
+  await page.click('#recentHistory .recent-head button.btn')
   await page.waitForSelector('.cf-panel', { timeout: 5000 })
   const cf = await page.evaluate(() => ({
     role: document.querySelector('.cf-panel').getAttribute('role'),
@@ -75,22 +75,22 @@ try {
   await wait(200)
   const afterCancel = await page.evaluate(() => ({
     dialog: !!document.querySelector('.cf-panel'),
-    items: document.querySelectorAll('#recent .recent-item').length,
+    items: document.querySelectorAll('#recentHistory .recent-item').length,
   }))
   ok('确认框「取消」：不删数据、弹层关闭', !afterCancel.dialog && afterCancel.items === 2, JSON.stringify(afterCancel))
 
-  await page.click('#recent .recent-head button.btn')
+  await page.click('#recentHistory .recent-head button.btn')
   await page.waitForSelector('.cf-ok', { timeout: 5000 })
   await page.click('.cf-ok')
   await wait(350)
   const afterClear = await page.evaluate(() => ({
-    items: document.querySelectorAll('#recent .recent-item').length,
+    items: document.querySelectorAll('#recentHistory .recent-item').length,
     toast: document.querySelector('.toast-action')?.textContent.trim() || '',
   }))
   ok('确认「清空」：列表清空并给出「撤销」动作', afterClear.items === 0 && /撤销/.test(afterClear.toast), JSON.stringify(afterClear))
   await page.click('.toast-action')
   await wait(500)
-  const afterUndo = await page.evaluate(() => document.querySelectorAll('#recent .recent-item').length)
+  const afterUndo = await page.evaluate(() => document.querySelectorAll('#recentHistory .recent-item').length)
   ok('点「撤销」：最近记录恢复', afterUndo === 2, String(afterUndo))
 
   /* ---------- 2. 清空可恢复任务：确认 → 清空 → 撤销恢复 ---------- */

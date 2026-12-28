@@ -89,13 +89,13 @@ try {
   await page.goto(BASE, { waitUntil: 'networkidle0' })
   await wait(400)
   const navPath = await page.evaluate(() => {
-    const a = document.querySelector('.sb-link[href="/archive"]')
+    const a = document.querySelector('.pinned-section a[href^="/archive"]')
     return a ? a.getAttribute('href') : ''
   })
   await clearOpens()
   // 用真实事件派发修饰键点击（Puppeteer 的 keyboard 修饰键 + click 可能因 headless 差异不稳）。
   await page.evaluate(() => {
-    const a = document.querySelector('.sb-link[href="/archive"]')
+    const a = document.querySelector('.pinned-section a[href^="/archive"]')
     const ev = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, metaKey: false, button: 0 })
     a.dispatchEvent(ev)
   })
@@ -107,7 +107,7 @@ try {
 
   // ---------- 导航项：普通点击回归 ----------
   await clearOpens()
-  await page.click('.sb-link[href="/archive"]')
+  await page.click('.pinned-section a[href^="/archive"]')
   await wait(400)
   const o5 = await opens()
   check('普通点击导航项不触发 window.open', o5.length === 0, JSON.stringify(o5))

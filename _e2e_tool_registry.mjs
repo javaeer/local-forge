@@ -66,7 +66,7 @@ try {
   check('Registry：页面已渲染导航链接', navCount > 0, `nav links=${navCount}`)
 
   /* 4) 首页卡片数仍等于 TOOL_COUNT（派生未吞卡） */
-  const cards = await page.evaluate(() => document.querySelectorAll('details#all-tools .tool-card').length)
+  const cards = await page.evaluate(() => document.querySelectorAll('#cats .t-card').length)
   check(`Registry：首页卡片数仍为 ${TOOL_COUNT}`, cards === TOOL_COUNT, `cards=${cards}`)
 
   /* 5) 零跨域：Registry 为本地静态数据，加载首页不产生跨域请求 */

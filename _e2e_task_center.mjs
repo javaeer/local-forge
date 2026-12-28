@@ -68,17 +68,17 @@ try {
   await wait(250)
   const enqueued = await page.evaluate(() => document.querySelectorAll('.tc-item').length)
   check('加入队列后任务进入任务中心', enqueued >= 1, `items=${enqueued}`)
-  await page.click('[data-testid="task-center-toggle"]') // 关闭抽屉
+  await page.keyboard.press('Escape') // 关闭抽屉
   await wait(200)
 
   // 切到别的路由：必须用 SPA 内导航（点击导航链接），不能 page.goto（那会整页刷新、内存态丢失）。
   // 这正是本功能要验证的核心：视图卸载但任务在后台继续。
-  await page.evaluate(() => {
-    const links = [...document.querySelectorAll('.sb-link')]
-    const hash = links.find((a) => (a.getAttribute('href') || '').includes('hash'))
-    if (hash) hash.click()
-  })
-  await wait(300)
+  await page.click('.shell-search')
+  await wait(250)
+  await page.type('.p-input input', '哈希校验')
+  await wait(250)
+  await page.keyboard.press('Enter')
+  await wait(500)
   const onOtherRoute = await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname).includes('hash'))
   check('SPA 内切到其它工具（未整页刷新）', onOtherRoute, await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname)))
   check('切页后任务中心仍挂载', !!(await page.$('[data-testid="task-center-toggle"]')))

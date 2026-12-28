@@ -46,13 +46,15 @@ test('空间词条与底栏文案五语齐全', () => {
       assert.notEqual(tFor(sp.titleKey, loc), sp.titleKey, `${loc} 缺 ${sp.titleKey}`)
       assert.notEqual(tFor('space.' + sp.id + 'Desc', loc), 'space.' + sp.id + 'Desc')
     }
-    for (const k of ['home', 'me', 'more', 'settings', 'theme', 'language', 'search', 'noResults', 'dropSmartTitle', 'pinned']) {
+    for (const k of ['home', 'me', 'more', 'settings', 'theme', 'language', 'search', 'noResults',
+      'dropSmartTitle', 'workshopMark', 'workshopSlogan', 'recentTools', 'pinned', 'pinnedTag',
+      'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'taskCenter']) {
       const got = tFor('shell.' + k, loc)
       assert.notEqual(got, 'shell.' + k, `${loc} 缺 shell.${k}`)
     }
   }
-  assert.equal(TAB_ITEMS.length, 3)
-  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'search', 'me'])
+  assert.equal(TAB_ITEMS.length, 4)
+  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'taskcenter', 'search', 'me'])
 })
 
 test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/空间总览高亮首页）', () => {
@@ -149,7 +151,7 @@ test('骨架 C 路由标记：阅读类页在 C 集合、工作台类页在 B �
   for (const p of ["'/bencao'", "'/classics'", "'/tcmbooks'"]) assert.ok(c.includes(p), `SKELETON_C 缺 ${p}`)
 })
 
-test('首页是一级导航：不属任何空间 / 二级分类，侧栏一级入口在空间之上', () => {
+test('首页是一级导航：不属任何空间 / 二级分类，F1 无侧栏直达', () => {
   assert.deepEqual(PRIMARY_ROUTES, ['/'])
   assert.equal(spaceOfRoute('/'), '', '首页不应归属任何空间（否则面包屑出现「工坊 / 首页」）')
   assert.equal(categoryOfRoute('/'), '')
@@ -158,34 +160,23 @@ test('首页是一级导航：不属任何空间 / 二级分类，侧栏一级�
   for (const sp of SPACES) {
     assert.ok(!toolsOfSpace(sp.id).some((t) => t.route === '/'), `空间 ${sp.id} 工具列表混入首页`)
   }
-  // 其余空间/分类归属不受影响（防止一刀切把工具也排除掉）
   assert.equal(spaceOfRoute('/archive'), 'files')
   assert.equal(spaceOfRoute('/ocr'), 'studio')
   assert.equal(spaceOfRoute('/dictionary'), 'library')
   assert.ok(toolsOfSpace('files').some((t) => t.route === '/archive'))
   const app = read('src/App.vue')
-  assert.ok(app.includes('class="sb-home"'), '侧栏缺少一级首页入口')
-  assert.ok(!app.includes('v-for="sp in SPACES"'), '侧栏仍渲染空间树')
-  assert.ok(app.includes('PINNED_ROUTES') && app.includes('pinnedItems'), '侧栏缺少常用固定入口')
+  const home = read('src/views/Home.vue')
+  assert.ok(app.includes('class="ctx-brand"'), '顶栏缺少唯一品牌')
+  assert.ok(!app.includes('<aside class="sidebar"'), 'F1 不应渲染侧栏')
+  assert.ok(home.includes('class="recent-hero"') && home.includes('class="pin-grid"'), '首页缺少最近使用与常用工具')
 })
 
-test('单一品牌标识与文案不裁切（桌面侧栏唯一 logo / 折叠按钮纯图标 / 折叠态无 sb-text 残留）', () => {
+test('单一品牌标识与排版（顶栏唯一 LocalForge 字标，移动端收为 LF 徽标）', () => {
   const app = read('src/App.vue')
-  // 折叠按钮不得再带「收起侧栏」文字（否则 220px 下字标被挤断成「Loc」）
-  const collapse = (app.match(/<button class="sb-collapse"[\s\S]*?<\/button>/) || [''])[0]
-  assert.ok(collapse.includes('bi-layout-sidebar'), '折叠按钮实现缺失')
-  assert.ok(!/sb-text/.test(collapse), '折叠按钮仍渲染文字，会挤断品牌字标')
-  // 顶栏 LF 徽标只在移动端（侧栏隐藏）出现：桌面默认 display:none，≤599 恢复
-  assert.match(app, /\.ctx-brand \{\s*\n?\s*display: none;/, '桌面未隐藏顶栏 LF 徽标（双 logo）')
-  assert.match(app, /@media \(max-width: 599px\) \{[\s\S]*?\.ctx-brand \{ display: inline-flex; \}/, '移动端未恢复 LF 徽标')
-  // 600–899 断点侧栏 200px（180px 装不下「LocalForge」整字标）
-  const mid = (app.match(/@media \(min-width: 600px\) and \(max-width: 899px\) \{([\s\S]*?)\n\}/) || [])[1] || ''
-  assert.match(mid, /\.sidebar \{ width: 200px; \}/, '窄侧栏断点宽度未放宽到 200px')
-  // Pro 版闸门：折叠态 PRO 卡片文字必须显式隐藏（避免与 .sidebar.collapsed .sb-text 同特异性被覆盖）
-  if (app.includes('sb-pro ')) {
-    assert.match(app, /\.sidebar\.collapsed \.sb-pro\.quiet-pro \.sb-text \{ display: none; \}/,
-      'Pro 折叠态 PRO 卡片文字未隐藏，会溢出 64px 侧栏')
-  }
+  assert.ok(app.includes('class="ctx-mark"') && app.includes('class="ctx-word"'), '顶栏品牌结构缺失')
+  assert.ok(!app.includes('<aside class="sidebar"'), '无侧栏后不得出现第二品牌')
+  assert.match(app, /@media \(max-width: 599px\) \{[\s\S]*?\.ctx-word \{ display: none; \}/, '移动端未隐藏品牌字标')
+  assert.match(app, /@media \(max-width: 599px\) \{[\s\S]*?\.shell-search \{ display: none; \}/, '移动端未隐藏顶栏搜索')
 })
 
 test('配方页 recipe-pro 可整页滚动（Pro 门控：不在 flush 白名单 / 根容器不裁切溢出）', () => {
@@ -250,15 +241,20 @@ test('三项收尾护栏：工作台 KeepAlive + 受控 DropZone + 歌诀清空�
   assert.match(chants, /askConfirm\(\{[\s\S]*clearRecited/, '歌诀清空背诵进度未接二次确认')
 })
 
-test('A+C 导航契约：极简侧栏 + 常用固定 + 3 格底栏 + ⌘K 覆盖空间名', () => {
+test('F1 导航契约：无侧栏 + 右上固定顺序 + 4 格底栏 + 首页常用与最近 + ⌘K 覆盖空间名', () => {
   const app = read('src/App.vue')
-  const lit = (app.match(/const PINNED_ROUTES = \[([^\]]*)\]/) || [])[1] || ''
+  const home = read('src/views/Home.vue')
+  const lit = (home.match(/const PINNED_TO = \[([^\]]*)\]/) || [])[1] || ''
   const routes = [...lit.matchAll(/'([^']+)'/g)].map((m) => m[1])
-  assert.equal(routes.length, 7, `常用固定数量异常：${routes.length}`)
-  for (const r of routes) assert.ok(TOOLS_REGISTRY.some((t) => t.route === r), `常用固定 ${r} 不在 Registry`)
-  assert.ok(routes.includes('/hash') && routes.includes('/archive'), '常用固定应保留既有可达路径 /hash 与 /archive')
-  assert.ok(!app.includes('expandedSpaces') && !app.includes('onSpaceToggle'), '侧栏仍残留空间展开态')
-  assert.ok(app.includes('data-testid="tabbar-search"'), '移动底栏缺少搜索格')
+  assert.equal(routes.length, 7, `常用工具数量异常：${routes.length}`)
+  for (const r of routes) assert.ok(TOOLS_REGISTRY.some((t) => t.route === r.split('?')[0]), `常用工具 ${r} 不在 Registry`)
+  assert.ok(routes.includes('/batch') && routes.includes('/wechat-article'), '常用工具应含批处理工作台与公众号排版')
+  assert.ok(!app.includes('expandedSpaces') && !app.includes('sidebarCollapsed'), '仍残留侧栏展开态')
+  assert.ok(app.includes('data-testid="tabbar-search"') && app.includes('data-testid="tabbar-taskcenter"'), '移动底栏缺少搜索或任务中心格')
+  const order = ['data-testid="locale-toggle"', 'data-testid="theme-toggle"', '<TaskCenter']
+  assert.ok(order.every((k, i) => i === 0 || app.indexOf(k) > app.indexOf(order[i - 1])), '桌面右上固定顺序不符')
+  assert.ok(home.indexOf('class="recent-hero"') < home.indexOf('class="pinned-section"'), '最近使用应在常用工具之前')
+  assert.ok(!home.includes('<TaskBoard') && !home.includes('class="space-cards"'), '首页仍残留任务列表或三大空间卡')
   const pal = read('src/components/CommandPalette.vue')
   assert.ok(pal.includes('spaceTitle(sp)') && pal.includes('spaceOfRoute(r.route)'), '命令面板未注入空间名检索')
 })

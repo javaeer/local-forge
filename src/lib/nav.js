@@ -8,7 +8,7 @@ import {
   PRIMARY_ROUTES, isPrimaryRoute,
 } from './tool-registry.js'
 
-export const T = (key) => (key ? tDev(key, locale.value, t) : '')
+export const T = (key, params) => (key ? tDev(key, locale.value, t, params) : '')
 
 export const NAV = NAV_VIEW
 export const NAV_GROUPS = navGroups()
@@ -37,11 +37,12 @@ export function groupLabel(g) {
 export const spaceTitle = (id) => T(`space.${id}`) || id
 export const shellText = (key, params) => T('shell.' + key, params)
 
-// 移动端极简底栏：首页 / 搜索 / 我的（3 格）。
-// 分类浏览交给首页货架，全量直达交给 ⌘K 命令面板；底栏不再承载空间树。
+// 移动端底栏：首页 / 任务中心 / 搜索 / 我的（4 格）。
+// 任务中心与搜索为动作格（打开抽屉 / 命令面板）；工具内页隐藏底栏让位吸底主操作栏。
 export const TAB_ITEMS = [
   { id: 'home', path: '/', icon: 'bi-house', titleKey: 'shell.home' },
-  { id: 'search', icon: 'bi-search', titleKey: 'shell.search' },
+  { id: 'taskcenter', icon: 'bi-list-task', titleKey: 'shell.tabTaskCenter' },
+  { id: 'search', icon: 'bi-search', titleKey: 'shell.tabSearch' },
   { id: 'me', path: '/me', icon: 'bi-person', titleKey: 'shell.me' },
 ]
 

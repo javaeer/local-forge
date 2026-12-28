@@ -1,10 +1,11 @@
-// 首页任务化 e2e：任务卡渲染 / 直达路由 / 工序折叠 / 命令面板 CTA / 五语切换 / 零跨域。
+// 首页结构 e2e（F1）：本地工坊标识 / 最近使用 / 常用 7 项 / 13 类 63 卡铺平 /
+// 分类锚点 / 五语本地化 / 零跨域。
 import puppeteer from 'puppeteer-core'
 import { TOOL_COUNT } from './src/lib/formats.js'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/'
 const ORIGIN = new URL(BASE).origin
-const RE_KEY_LEAK = /\btask\.[a-z]/i
+const RE_KEY_LEAK = /\b(shell|task|home|ui)\.[a-z]/i
 const results = []
 let failed = 0
 function check(name, ok, detail = '') {
@@ -38,70 +39,49 @@ try {
   await page.reload({ waitUntil: 'networkidle0' })
   await wait(450)
 
-  /* 1) 任务入口首屏 */
-  const board = await page.evaluate(() => {
-    const cards = Array.from(document.querySelectorAll('.taskboard .task-card'))
-    return {
-      count: cards.length,
-      ids: cards.map((c) => c.getAttribute('data-task')),
-      steps: cards.map((c) => c.querySelectorAll('.task-step').length),
-      titles: cards.map((c) => (c.querySelector('h2') || {}).textContent.trim()),
-      quicks: document.querySelectorAll('.taskboard .task-quick [data-cta]').length,
-    }
-  })
-  check('任务化：首屏 4 张任务卡', board.count === 4, `count=${board.count}`)
-  check('任务化：任务 id 顺序正确', board.ids.join(',') === 'pack,convert,extract,knowledge', board.ids.join(','))
-  check('任务化：每张卡至少 3 道工序', board.steps.every((n) => n >= 3), board.steps.join('/'))
-  check('任务化：任务标题非原始 key', board.titles.every((s) => !RE_KEY_LEAK.test(s)), board.titles.join(' | '))
-  check('任务化：2 个快捷入口存在（命令面板 + 最近处理）', board.quicks === 2, `quicks=${board.quicks}`)
+  /* 1) 首屏区块与标识 */
+  const home = await page.evaluate(() => ({
+    mark: (document.querySelector('.workshop-mark') || {}).textContent.trim() || '',
+    blocks: [...document.querySelectorAll('.home-f1 > *')].map((x) => x.className || x.id),
+    pins: [...document.querySelectorAll('.pinned-section .pin-card')].map((a) => a.getAttribute('href')),
+    pinTitles: [...document.querySelectorAll('.pinned-section .pin-card b')].map((b) => b.textContent.trim()),
+    cats: document.querySelectorAll('#cats .cat').length,
+    cards: document.querySelectorAll('#cats .t-card').length,
+    anchors: document.querySelectorAll('.cat-anchors button').length,
+    taskboard: document.querySelectorAll('.task-board, .task-card, .space-card').length,
+  }))
+  check('首页：本地工坊标识存在且强化', /本地工坊/.test(home.mark) && /100%/.test(home.mark), home.mark)
+  check('首页：最近使用位于常用工具之前', home.blocks.includes('recent-hero') &&
+    home.blocks.indexOf('recent-hero') < home.blocks.indexOf('pinned-section'), home.blocks.join(' > '))
+  check('首页：常用 7 项且含批处理工作台', home.pins.length === 7 &&
+    home.pins.some((h) => h && h.startsWith('/batch')) && home.pinTitles.every((t) => !RE_KEY_LEAK.test(t)),
+    home.pins.join(' | '))
+  check(`首页：13 类 ${TOOL_COUNT} 张工序卡全部铺平`, home.cats === 13 && home.cards === TOOL_COUNT && home.anchors === 13,
+    `cats=${home.cats} cards=${home.cards} anchors=${home.anchors}`)
+  check('首页：旧任务卡与空间卡已移除', home.taskboard === 0, `legacy=${home.taskboard}`)
 
-  /* 2) 工序区默认收起，展开后全部工序卡可见 */
-  const details0 = await page.evaluate(() => {
-    const d = document.querySelector('details#all-tools')
-    return d ? { open: d.open, summary: (d.querySelector('summary') || {}).textContent.trim(), cards: d.querySelectorAll('.tool-card').length } : null
-  })
-  check('任务化：全部工序默认收起', !!details0 && !details0.open, details0 ? `open=${details0.open}` : 'missing')
-  check(`任务化：折叠区仍保留 ${TOOL_COUNT} 张工序卡`, !!details0 && details0.cards === TOOL_COUNT, details0 ? `cards=${details0.cards}` : '')
-  check('任务化：折叠标题走 i18n', !!details0 && !RE_KEY_LEAK.test(details0.summary), details0 ? details0.summary : '')
-  await page.evaluate(() => document.querySelector('details#all-tools summary').click())
-  await wait(220)
-  const opened = await page.evaluate(() => {
-    const d = document.querySelector('details#all-tools')
-    const cards = Array.from(d.querySelectorAll('.tool-card'))
-    return { open: d.open, visible: cards.filter((c) => c.getBoundingClientRect().height > 0).length }
-  })
-  check(`任务化：点击 summary 后展开且 ${TOOL_COUNT} 张卡可见`, opened.open && opened.visible === TOOL_COUNT,
-    `open=${opened.open} visible=${opened.visible}`)
-
-  /* 3) 任务卡内工序直达路由 */
-  await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await wait(250)
-  await page.evaluate(() => document.querySelector('.task-card[data-task="pack"] .task-step[data-step="/archive?ws=compress"]').click())
-  await wait(700)
+  /* 2) 常用工具卡直达路由 */
+  await page.evaluate(() => document.querySelector('.pinned-section .pin-card').click())
+  await wait(500)
   const routed = await page.evaluate(() => ((location.hash && location.hash !== '#/') ? location.hash.replace(/^#/, '').split('?')[0] : location.pathname))
-  check('任务化：点击工序直达对应路由', routed === '/archive', routed)
+  check('首页：点击常用工具卡直达工具', routed === '/batch', routed)
 
-  /* 4) 命令面板 CTA 复用现有面板 */
+  /* 3) 分类锚点跳转 */
   await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await wait(250)
-  await page.evaluate(() => document.querySelector('[data-cta="cmd"]').click())
   await wait(300)
-  const palette = await page.evaluate(() => {
-    const p = document.querySelector('.palette')
-    return { open: !!p, focused: !!(p && p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') }
-  })
-  check('任务化：⌘K CTA 打开命令面板', palette.open, `open=${palette.open}`)
-  check('任务化：命令面板输入框自动聚焦', palette.focused, `focused=${palette.focused}`)
-  await page.keyboard.press('Escape')
-  await wait(200)
+  const beforeY = await page.evaluate(() => window.scrollY)
+  await page.evaluate(() => document.querySelector('.cat-anchors button').click())
+  await wait(600)
+  const anchorOk = await page.evaluate((y0) => window.scrollY > y0 || document.querySelector('#cats').getBoundingClientRect().top < 200, beforeY)
+  check('首页：分类锚点可跳转', anchorOk, `scrollY ${beforeY} → ${await page.evaluate(() => window.scrollY)}`)
 
-  /* 5) 五语切换：任务卡标题随语言变化 */
+  /* 4) 五语切换：首页标识 / 区段标题 / 卡片标题本地化 */
   const cases = [
-    { loc: 'zh-CN', name: '中文', expect: /打包与解压/, aria: /首页任务入口/ },
-    { loc: 'en', name: 'English', expect: /Pack & Unpack/, aria: /Home task shortcuts/ },
-    { loc: 'ja-JP', name: '日本語', expect: /梱包と展開/, aria: /ホームのタスク入口/ },
-    { loc: 'ko-KR', name: '한국어', expect: /압축과 해제/, aria: /홈 작업 진입점/ },
-    { loc: 'es-ES', name: 'Español', expect: /Empaquetar y extraer/, aria: /Atajos de tareas/ },
+    { loc: 'zh-CN', name: '中文', mark: /本地工坊/, pinned: /常用工具/ },
+    { loc: 'en', name: 'English', mark: /Local Workshop/, pinned: /Pinned tools/ },
+    { loc: 'ja-JP', name: '日本語', mark: /ローカル工房/, pinned: /よく使うツール/ },
+    { loc: 'ko-KR', name: '한국어', mark: /로컬 공방/, pinned: /자주 쓰는 도구/ },
+    { loc: 'es-ES', name: 'Español', mark: /Taller local/, pinned: /Herramientas fijas/ },
   ]
   for (const c of cases) {
     await page.evaluate((l) => localStorage.setItem('lf-locale', l), c.loc)
@@ -109,23 +89,23 @@ try {
     await wait(350)
     const got = await page.evaluate(() => ({
       lang: document.documentElement.getAttribute('lang'),
-      titles: Array.from(document.querySelectorAll('.taskboard .task-card h2')).map((e) => e.textContent.trim()),
-      summary: (document.querySelector('details#all-tools summary') || {}).textContent.trim(),
-      aria: (document.querySelector('.taskboard') || {}).getAttribute?.('aria-label') || '',
+      mark: (document.querySelector('.workshop-mark') || {}).textContent.trim() || '',
+      pinned: (document.querySelector('.pinned-section .sec-head h2') || {}).textContent.trim() || '',
+      cards: [...document.querySelectorAll('#cats .t-card h3')].map((e) => e.textContent.trim()),
+      search: (document.querySelector('.shell-search span') || {}).textContent.trim() || '',
     }))
-    check(`任务化：${c.name} 语言生效`, got.lang === c.loc, got.lang)
-    check(`任务化：${c.name} 任务标题本地化`, c.expect.test(got.titles.join('|')), got.titles.join(' / '))
-    check(`任务化：${c.name} 任务区 aria-label 本地化`, c.aria.test(got.aria), got.aria)
-    check(`任务化：${c.name} 无 key 泄漏`, !RE_KEY_LEAK.test(got.titles.join('|') + ' ' + got.summary + ' ' + got.aria))
+    check(`首页：${c.name} 语言生效`, got.lang === c.loc, got.lang)
+    check(`首页：${c.name} 标识与常用工具标题本地化`, c.mark.test(got.mark) && c.pinned.test(got.pinned), `${got.mark} / ${got.pinned}`)
+    check(`首页：${c.name} 无 key 泄漏`, !RE_KEY_LEAK.test([got.mark, got.pinned, got.search, ...got.cards].join(' ')),
+      [got.mark, got.pinned, got.search].join(' | '))
   }
 
-  /* 6) 任务层纯前端，不得外发 */
+  /* 5) 零跨域 */
   const externals = [...new Set(crossOrigin)]
-  check('任务化：零跨域请求', externals.length === 0, externals.slice(0, 3).join(' '))
-
+  check('首页：零跨域请求', externals.length === 0, externals.slice(0, 3).join(' '))
 } finally {
   await browser.close()
 }
 
-console.log(`\n===== 首页任务化 e2e：${results.length - failed}/${results.length} 通过 =====`)
+console.log(`\n===== 首页结构 e2e：${results.length - failed}/${results.length} 通过 =====`)
 if (failed) { console.log(`失败 ${failed} 项`); process.exit(1) }

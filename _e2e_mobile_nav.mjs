@@ -37,7 +37,9 @@ try {
     fonts: [...document.querySelectorAll('.content input[type="text"], .content input:not([type]), .content textarea, .content select')]
       .map((e) => parseFloat(getComputedStyle(e).fontSize)),
     btns: [...document.querySelectorAll('.content .btn')].map((e) => Math.round(e.getBoundingClientRect().height)),
-    ctxBtns: [...document.querySelectorAll('.ctxbar button, .ctxbar a')].map((e) => Math.round(e.getBoundingClientRect().height)),
+    ctxBtns: [...document.querySelectorAll('.ctxbar button, .ctxbar a')]
+      .filter((e) => e.offsetParent !== null)
+      .map((e) => Math.round(e.getBoundingClientRect().height)),
   }))
   check('320px：表单字号 ≥16px', mini.fonts.length > 0 && mini.fonts.every((n) => n >= 16), JSON.stringify(mini.fonts))
   check('320px：内容按钮与顶栏控件 ≥44px',
@@ -47,7 +49,7 @@ try {
   check('320px：DropZone 触屏隐藏拖拽文案',
     await page.evaluate(() => getComputedStyle(document.querySelector('.dropzone .dz-main')).display === 'none'))
 
-  // 极简底栏高亮归属：三个空间总览页均 3 格、首页唯一高亮且搜索格可用
+  // 极简底栏高亮归属：三个空间总览页均 4 格（首页/任务中心/搜索/我的）、首页唯一高亮
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   for (const path of ['/spaces/files', '/spaces/studio', '/spaces/library']) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
@@ -56,9 +58,10 @@ try {
       tabs: document.querySelectorAll('.tabbar .tab').length,
       active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
       tabSearch: !!document.querySelector('.tabbar [data-testid="tabbar-search"]'),
+      tabTc: !!document.querySelector('.tabbar [data-testid="tabbar-taskcenter"]'),
     }))
-    check(`${path}：底栏 3 格且首页唯一高亮`,
-      got.tabs === 3 && got.tabSearch && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
+    check(`${path}：底栏 4 格且首页唯一高亮`,
+      got.tabs === 4 && got.tabSearch && got.tabTc && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
   }
   // 工具内页隐藏底栏，顶栏面包屑显示所属空间
   for (const [path, spaceName] of [
@@ -88,26 +91,22 @@ try {
   await page.evaluate(() => window.scrollTo(0, 900))
   await wait(250)
   const before = await page.evaluate(() => window.scrollY)
-  await page.evaluate(() => document.querySelector('.space-card[href="/spaces/files"]').click())
+  await page.evaluate(() => document.querySelector('.pinned-section a[href="/batch"], .pinned-section a').click())
   await wait(350)
   await page.goBack({ waitUntil: 'networkidle0' })
   await wait(350)
   const after = await page.evaluate(() => window.scrollY)
   check('返回首页恢复滚动位置', before > 300 && after > 300, `${before} → ${after}`)
 
-  // 更多抽屉（Bottom Sheet）与 Esc 关闭
-  await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await wait(200)
-  await page.evaluate(() => document.querySelector('[data-testid="more-toggle"]').click())
-  await wait(200)
-  const sheet = await page.evaluate(() => {
-    const el = document.querySelector('.more-sheet')
-    return el ? { h: Math.round(el.getBoundingClientRect().height), items: el.querySelectorAll('.sheet-item').length } : null
-  })
-  check('更多抽屉：Bottom Sheet 有设置项', !!sheet && sheet.items >= 5, JSON.stringify(sheet))
-  await page.keyboard.press('Escape')
-  await wait(150)
-  check('更多抽屉：Esc 关闭', await page.evaluate(() => !document.querySelector('.more-sheet')))
+  // 我的页：偏好设置（语言/主题从顶栏收入我的）
+  await page.goto(new URL('/me', BASE).href, { waitUntil: 'networkidle0' })
+  await wait(250)
+  const me = await page.evaluate(() => ({
+    prefTheme: !!document.querySelector('[data-testid="me-theme-toggle"]'),
+    chips: document.querySelectorAll('.lang-chip').length,
+    offline: !!document.querySelector('.offline'),
+  }))
+  check('我的页：偏好设置含主题与五语 + 离线内核', me.prefTheme && me.chips === 5 && me.offline, JSON.stringify(me))
 } finally {
   await browser.close()
 }

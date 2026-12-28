@@ -29,7 +29,7 @@ try {
     return page.evaluate(() => ({
       visible: !!document.querySelector('[data-testid="smart-hint"]'),
       routes: [...document.querySelectorAll('[data-testid="smart-hint"] .hint-item')].map((e) => e.dataset.route),
-      head: document.querySelector('[data-testid="smart-hint"] .hint-head span')?.textContent || '',
+      head: document.querySelector('[data-testid="smart-hint"] > span')?.textContent || '',
     }))
   }
 
@@ -75,7 +75,7 @@ try {
 
   // 收起推荐
   await dropFiles(['a.pdf'])
-  await page.evaluate(() => document.querySelector('[data-testid="smart-hint"] .hint-head .btn').click())
+  await page.evaluate(() => document.querySelector('[data-testid="smart-hint"] .link-btn').click())
   await wait(120)
   check('推荐面板可收起', await page.evaluate(() => !document.querySelector('[data-testid="smart-hint"]')))
 

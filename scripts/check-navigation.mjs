@@ -1,5 +1,4 @@
-// 导航体系护栏：守住「单一外壳 / 统一分类 / 平台底线 / 双版 PRO 分策」。
-// 接入 check:design（与原 contrast/numbers/cards/hex 并列），防止旧布局与硬编码分类回流。
+// 导航体系护栏：守住「F1 无侧栏直达 / 唯一搜索 / 右上固定顺序 / 4 格底栏 / 双版 PRO 分策」。
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -9,6 +8,7 @@ const read = (p) => fs.readFileSync(join(root, p), 'utf8')
 const isPro = fs.existsSync(join(root, 'src/pro'))
 const app = read('src/App.vue')
 const home = read('src/views/Home.vue')
+const me = read('src/views/MeView.vue')
 const theme = read('src/lib/theme.js')
 const registry = read('src/lib/tool-registry.js')
 const nav = read('src/lib/nav.js')
@@ -23,17 +23,17 @@ const ok = (label, cond, detail = '') => {
 // 1) 旧布局残留
 ok('theme.js 不得残留 lf-layout / setLayout / currentLayout',
   !/lf-layout|setLayout|currentLayout/.test(theme))
-ok('App.vue 不得残留 layout-toggle / layout-topbar / TOP_QUICK / lf-layout',
-  !/layout-toggle|layout-topbar|TOP_QUICK|lf-layout/.test(app))
-ok('App.vue 不得残留 tb-nav / top-search / nav-toggle（旧外壳）',
-  !/tb-nav|top-search|nav-toggle/.test(app))
+ok('App.vue 不得残留旧外壳（layout-toggle / layout-topbar / TOP_QUICK / lf-layout / tb-nav / nav-toggle）',
+  !/layout-toggle|layout-topbar|TOP_QUICK|lf-layout|tb-nav|nav-toggle/.test(app))
+ok('App.vue 无侧栏目录树（F1 无侧栏直达）',
+  !app.includes('<aside class="sidebar"') && !app.includes('sb-space-btn') && !app.includes('PINNED_ROUTES'))
 
-// 2) 分类唯一性：三大空间 + 11 二级分类由 Registry workspace 派生
+// 2) 分类唯一性：三大空间 + 二级分类由 Registry 派生
 const spaces = ['files', 'studio', 'library']
 ok('tool-registry 定义三大空间', spaces.every((s) => registry.includes(`['${s}',`)))
-ok('nav.js 底栏为 3 格极简导航（首页 / 搜索 / 我的）',
-  /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'search'/.test(nav) && /id: 'me'/.test(nav) &&
-  !/\.\.\.SPACES\.map/.test(nav) && !/zip-compress.*image-convert/.test(nav))
+ok('nav.js 底栏为 4 格（首页 / 任务中心 / 搜索 / 我的）',
+  /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'taskcenter'/.test(nav) &&
+  /id: 'search'/.test(nav) && /id: 'me'/.test(nav) && !/\.\.\.SPACES\.map/.test(nav))
 ok('main.css 断点为 600 / 900 / 1200',
   /max-width: 599px/.test(css) && /max-width: 899px/.test(css) && /min-width: 1200px/.test(css))
 
@@ -45,27 +45,60 @@ ok('移动端表单 16px 防 iOS 缩放', /font-size: 16px !important/.test(css)
 ok('移动端热区 ≥44px', /min-height: 44px/.test(css) && /min-height: 48px/.test(css))
 ok('五语外壳词条齐全',
   ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES'].every((l) => new RegExp(`['"]?${l}['"]?\\s*:`).test(shell)) &&
-  ['dropSmartTitle', 'collapseSidebar', 'moreTitle', 'spaceNav', 'pinned'].every((k) => shell.includes(`${k}:`)))
+  ['dropSmartTitle', 'workshopMark', 'workshopSlogan', 'recentTools', 'pinned', 'pinnedTag',
+    'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'spaceNav', 'taskCenter'].every((k) => shell.includes(`${k}:`)))
 
-// 4) 双版 PRO 分策
+// 4) F1 外壳契约：右上固定顺序 / 移动右上仅 PRO / 我的页偏好设置
+const rightOrder = ['data-testid="locale-toggle"', 'data-testid="theme-toggle"', '<TaskCenter', isPro ? 'data-testid="pro-entry"' : '<!-- PRO 入口 -->']
+let lastIdx = -1
+for (const token of rightOrder) {
+  const i = app.indexOf(token)
+  ok(`桌面右上固定顺序包含 ${token}`, i > lastIdx)
+  if (i > lastIdx) lastIdx = i
+}
+ok('桌面顶栏中部唯一搜索入口（⌘K）',
+  app.includes('class="shell-search"') && app.includes('openPalette') && /@media \(max-width: 599px\) \{[\s\S]*?\.shell-search \{ display: none; \}/.test(app))
+ok('移动端右上仅保留 PRO（语言/主题/任务中心隐藏）',
+  /\.ctx-right > \.lang-wrap, \.ctx-right > \[data-testid="theme-toggle"\], \.ctx-right > \.tc-wrap \{ display: none; \}/.test(app) &&
+  /@media \(max-width: 599px\) \{ \.tc-wrap \{ display: none; \} \}/.test(read('src/components/TaskCenter.vue')))
+ok('移动底栏 4 格（搜索 / 任务中心为动作格）',
+  app.includes('data-testid="tabbar-search"') && app.includes('data-testid="tabbar-taskcenter"') &&
+  app.includes('v-model:open="taskCenterOpen"'))
+ok('「我的」页含偏好设置（主题切换 + 五语芯片）',
+  me.includes('data-testid="me-theme-toggle"') && me.includes('class="lang-chip"') && me.includes("shellText('preferences')"))
+ok('页脚提供离线内核与意见反馈入口', app.includes('/me#offline') && app.includes("shellText('feedback')"))
+
+// 5) 首页 F1 契约：本地工坊标识 / 最近使用 / 常用工具 / 分类铺平
+ok('首页强化「本地工坊」标识', home.includes('class="workshop-mark"') && home.includes("shellText('workshopMark')") && home.includes("shellText('workshopSlogan')"))
+ok('首页最近使用置顶（原空间卡位置）',
+  home.indexOf('class="recent-hero"') < home.indexOf('class="pinned-section"') &&
+  home.indexOf('class="recent-hero"') < home.indexOf('id="anchors"') &&
+  home.includes('recentTools'))
+ok('首页常用工具独立区块（7 项 + Pro 配方流水线插点）',
+  home.includes('class="pin-grid"') && home.includes('PINNED_TO') &&
+  (isPro ? home.includes('data-testid="pro-pinned-pipeline"') : home.includes('<!-- PRO 常用工具插点 -->')))
+ok('首页分类全部铺平（13 组 63 道工序 + 锚点横滑）',
+  home.includes('id="anchors"') && home.includes('id="cats"') && !home.includes('<details id="all-tools"'))
+ok('首页移除三大空间卡与任务列表',
+  !home.includes('class="space-cards"') && !home.includes('<TaskBoard') && !home.includes('TaskBoard'))
+
+// 6) 双版 PRO 分策
 if (isPro) {
-  ok('Pro 保留克制入口', app.includes('data-testid="pro-entry"') && app.includes('quiet-pro'))
-  ok('Pro 入口无发光渐变', !/tb-pro\s*\{[^}]*var\(--grad\)/.test(app) && !/sb-pro\s*\{[^}]*var\(--grad\)/.test(app))
+  ok('Pro 右上角保留简化 PRO 徽章（已激活绿点）',
+    app.includes('data-testid="pro-entry"') && app.includes('quiet-pro') && app.includes('proActive'))
+  ok('Pro 常用工具在激活态展示配方流水线', home.includes('data-testid="pro-pinned-pipeline"'))
+  ok('Pro 入口无发光渐变', !/tb-pro\s*\{[^}]*var\(--grad\)/.test(app))
 } else {
-  ok('FOSS 顶栏/侧栏无常驻 PRO 入口',
-    !/data-testid="pro-entry"/.test(app) && !/data-testid="pro-entry-side"/.test(app))
+  ok('FOSS 无常驻 PRO 入口', !/data-testid="pro-entry"/.test(app))
   ok('FOSS 首页无 PRO 横幅', !/pro-banner/.test(home))
   ok('FOSS 关于页保留克制的 Pro 文本链接', fs.existsSync(join(root, 'src/views/About.vue')) &&
     read('src/views/About.vue').includes('data-testid="pro-entry-about"'))
-  ok('FOSS more-sheet 不再常驻 Pro 外链', !/pro-entry-about/.test(app))
 }
 
-// 5) 交互细节回归护栏（评审二轮抓出的硬伤）
+// 7) 交互细节回归护栏
 const offlineCores = fs.existsSync(join(root, 'src/components/OfflineCores.vue')) ? read('src/components/OfflineCores.vue') : ''
 ok('离线内核锚点存在且不再指向死链 /#offline',
   !/to="\/#offline"/.test(app) && offlineCores.includes('id="offline"') && app.includes('/me#offline'))
-ok('侧栏底部有离线内核入口（首页/侧栏可见，不再只能进「我的」）',
-  /class="sb-foot"[\s\S]*?\/me#offline[\s\S]*?data-testid="sb-offline"/.test(app))
 ok('全局极光/网格伪元素已移除', !/body::before/.test(css) && !/body::after/.test(css))
 ok('面板与卡片不再使用玻璃拟态/图标辉光', !/backdrop-filter/.test(css) && !/drop-shadow/.test(css))
 ok('骨架布局断点不再被 pointer: coarse 污染',
@@ -74,42 +107,24 @@ ok('智能拖放推荐目标全部消费暂存文件',
   fs.existsSync(join(root, 'tests/unit/route-hint.test.mjs')) &&
   read('tests/unit/route-hint.test.mjs').includes('consumeStagedFiles'))
 
-// 6) 一级导航与单一品牌（评审三轮：首页掉到工坊二级 / 双 logo / 文案被裁）
+// 8) 一级路由与单一品牌
 ok('tool-registry 声明一级路由并排除在空间与分类之外',
   registry.includes('PRIMARY_ROUTES') && /isPrimaryRoute\(t\.route\)/.test(registry) &&
   /isPrimaryRoute\(route\)\) return ''/.test(registry))
-ok('App.vue 侧栏为极简入口（首页 + 常用固定 + 最近使用，无空间树）',
-  app.includes('class="sb-home"') && app.includes('PINNED_ROUTES') && app.includes('pinnedItems') &&
-  !app.includes('v-for="sp in SPACES"') && !app.includes('sb-space-btn'))
 ok('命令面板支持按空间名检索（分类仍留在首页与面板副标签）',
   read('src/components/CommandPalette.vue').includes('spaceTitle(sp)'))
-ok('折叠按钮为纯图标（不再渲染「收起侧栏」文字挤断字标）',
-  (() => { const b = (app.match(/<button class="sb-collapse"[\s\S]*?<\/button>/) || [''])[0]; return b.length > 0 && !/sb-text/.test(b) })())
-ok('桌面端顶栏不再重复 logo（LF 徽标只在 ≤599 显示）',
-  /\.ctx-brand \{\s*\n?\s*display: none;/.test(app) &&
-  /@media \(max-width: 599px\) \{[\s\S]*?\.ctx-brand \{ display: inline-flex; \}/.test(app))
-ok('600–899 断点侧栏放宽到 200px（180px 装不下整字标）',
-  /@media \(min-width: 600px\) and \(max-width: 899px\) \{[^}]*\.sidebar \{ width: 200px; \}/.test(app))
-if (isPro) {
-  ok('Pro 折叠态 PRO 卡片文字显式隐藏（避免特异性覆盖后溢出 64px）',
-    /\.sidebar\.collapsed \.sb-pro\.quiet-pro \.sb-text \{ display: none; \}/.test(app))
-  ok('Pro 侧栏沿用极简入口且不重复列空间树（PRO 入口独立于常用固定）',
-    app.includes('data-testid="pro-entry-side"') && !app.includes('sb-space-btn') &&
-    !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
-}
 
-// 7) flush 白名单：仅真正「单屏 B 骨架 + 内部 pane 各自滚动」的页面；长滚动页放进来会被 100dvh + overflow:hidden 裁死
+// 9) flush 白名单
 const routerSrc = read('src/router/index.js')
 const flushLit = (routerSrc.match(/flush: new Set\(\[([^\]]*)\]\)/) || [])[1] || ''
 const flushPaths = [...flushLit.matchAll(/'([^']+)'/g)].map((m) => m[1])
 const skB = (routerSrc.match(/const SKELETON_B = new Set\(\[([\s\S]*?)\]\)/) || [])[1] || ''
-ok('flush 白名单仅 /text（/wechat-article、/recipe-pro 等长滚动页不得入内）',
+ok('flush 白名单仅 /text',
   flushPaths.length === 1 && flushPaths[0] === '/text' && !flushLit.includes('/wechat-article') && !flushLit.includes('/recipe-pro'),
   flushPaths.join(','))
 ok('flush 路由必须都在 B 骨架集合内',
   flushPaths.length > 0 && flushPaths.every((p) => skB.includes("'" + p + "'")))
-// 公众号排版自带编辑/预览分栏与大量报告区，必须走整页滚动（不能锁 100dvh 裁切）
-ok('公众号排版页保留 B 骨架（分栏）但不进 flush（可整页滚动）',
+ok('公众号排版页保留 B 骨架但不进 flush',
   skB.includes("'/wechat-article'") && !flushPaths.includes('/wechat-article'))
 
 if (problems.length) {
@@ -117,4 +132,4 @@ if (problems.length) {
   for (const p of problems) console.error('✗ ' + p)
   process.exit(1)
 }
-console.log(`=== 导航体系护栏：通过 === 单外壳 · 首页货架 · 常用固定 · 3 格底栏 · ⌘K · 四向安全区 · 16px/44px · ${isPro ? 'Pro 克制入口' : 'FOSS 无常驻 Pro 入口'}`)
+console.log(`=== 导航体系护栏：通过 === F1 无侧栏 · 右上固定顺序 · 4 格底栏 · 首页最近/常用/铺平 · 16px/44px · ${isPro ? 'Pro 简化徽章' : 'FOSS 无常驻 Pro 入口'}`)

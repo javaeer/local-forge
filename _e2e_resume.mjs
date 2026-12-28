@@ -39,41 +39,13 @@ try {
   await page.reload({ waitUntil: 'networkidle0' })
   await wait(400)
 
-  /* 1) 无可恢复快照时分区不出现 */
+  /* 1) 无可恢复快照时分区不出现，首页不再渲染旧任务卡 */
   const before = await page.evaluate(() => ({
     panel: !!document.querySelector('#resumable'),
-    dots: document.querySelectorAll('.resume-dot').length,
+    legacyTasks: document.querySelectorAll('.task-card, .task-board').length,
   }))
   check('resume：无快照时"继续未完成任务"分区不出现', !before.panel)
-  check('resume：无快照时任务卡无徽标', before.dots === 0, `dots=${before.dots}`)
-
-  /* 2) 二级任务就地展开 */
-  const more = await page.evaluate(() => {
-    const btn = document.querySelector('[data-more="convert"]')
-    return { exists: !!btn, expanded: btn ? btn.getAttribute('aria-expanded') : null }
-  })
-  check('resume：二级"更多工序"按钮存在', more.exists)
-  check('resume：二级默认收起（aria-expanded=false）', more.expanded === 'false', more.expanded)
-  await page.click('[data-more="convert"]')
-  await wait(200)
-  const opened = await page.evaluate(() => {
-    const btn = document.querySelector('[data-more="convert"]')
-    const card = document.querySelector('.task-card[data-task="convert"]')
-    return {
-      expanded: btn.getAttribute('aria-expanded'),
-      groups: card.querySelectorAll('.child-group').length,
-      childSteps: card.querySelectorAll('.child-step').length,
-      firstChildTitle: (card.querySelector('.child-title') || {}).textContent.trim(),
-    }
-  })
-  check('resume：点击后二级展开（aria-expanded=true）', opened.expanded === 'true', opened.expanded)
-  check('resume：二级分组渲染', opened.groups === 4 && opened.childSteps > 0, `groups=${opened.groups} steps=${opened.childSteps}`)
-  check('resume：二级标题已本地化', opened.firstChildTitle && !/\btask\./.test(opened.firstChildTitle), opened.firstChildTitle)
-
-  /* 3) 键盘可达：Tab 能聚焦到 more-toggle（focus-visible 由样式保证） */
-  await page.evaluate(() => document.querySelector('[data-more="convert"]').focus())
-  const focused = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-more'))
-  check('resume：more-toggle 可键盘聚焦', focused === 'convert', String(focused))
+  check('resume：首页无旧任务卡残留', before.legacyTasks === 0, `legacy=${before.legacyTasks}`)
 
   /* 4) 注入可恢复快照后刷新：分区出现 + 徽标点亮 */
   const now = Date.now()
@@ -89,12 +61,12 @@ try {
   const after = await page.evaluate(() => ({
     panel: !!document.querySelector('#resumable'),
     items: document.querySelectorAll('#resumable .recent-item').length,
-    dots: document.querySelectorAll('.task-card[data-task="pack"] .resume-dot').length,
+    title: (document.querySelector('#resumable .recent-title') || {}).textContent.trim(),
     progress: (document.querySelector('#resumable .resume-progress') || {}).textContent.trim(),
   }))
   check('resume：有快照时"继续未完成任务"分区出现', after.panel)
   check('resume：分区列出快照', after.items === 1, `items=${after.items}`)
-  check('resume：打包任务卡出现可恢复徽标', after.dots === 1, `dots=${after.dots}`)
+  check('resume：快照标题已本地化', !!after.title && !/\b(task|space)\./.test(after.title), after.title)
   check('resume：进度显示', after.progress === '50%', after.progress)
 
   /* 5) 恢复设置：进入 ZIP 工具，level 从快照恢复为 9 */

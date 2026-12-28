@@ -69,21 +69,21 @@ try {
   await wait(700)
 
   // 语言菜单应列出 5 种语言
-  await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
+  await page.evaluate(() => document.querySelector('.ctxbar [data-testid=locale-toggle]').click())
   await wait(250)
   const menu = await page.evaluate(() => Array.from(document.querySelectorAll('.lang-menu .lang-item')).map((x) => x.textContent.trim()))
   check('B4：语言菜单列出 5 种语言', menu.length === 5, menu.join(' | '))
   check('B4：含中文/English/日本語/한국어/Español',
     ['中文', 'English', '日本語', '한국어', 'Español'].every((n) => menu.some((m) => m.includes(n))), menu.join(' | '))
   // 关闭菜单，保证后续循环从「关闭态」开始
-  await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
+  await page.evaluate(() => document.querySelector('.ctxbar [data-testid=locale-toggle]').click())
   await wait(200)
 
-  // 唯一外壳：默认展开带文字的侧栏，无布局切换开关
-  const hasSidebar = await page.evaluate(() => !!document.querySelector('.sidebar') &&
-    getComputedStyle(document.querySelector('.sidebar')).display !== 'none' &&
+  // F1 外壳：无侧栏，顶栏品牌 + 居中搜索，无旧布局开关
+  const hasShell = await page.evaluate(() => !document.querySelector('.sidebar') &&
+    !!document.querySelector('.ctxbar .ctx-word') &&
     !document.querySelector('[data-testid=layout-toggle]'))
-  check('B4：单一侧栏外壳且无旧布局开关', hasSidebar)
+  check('B4：F1 无侧栏外壳且无旧布局开关', hasShell)
 
   const cases = [
     { name: 'English', lang: 'en', expect: /search/i, where: 'ts-text' },
@@ -95,7 +95,7 @@ try {
 
   for (const c of cases) {
     // 打开菜单并点击目标语言
-    await page.evaluate(() => document.querySelector('.sidebar [data-testid=locale-toggle]').click())
+    await page.evaluate(() => document.querySelector('.ctxbar [data-testid=locale-toggle]').click())
     await wait(220)
     await page.evaluate((nm) => {
       const item = Array.from(document.querySelectorAll('.lang-menu .lang-item')).find((x) => x.textContent.includes(nm))
@@ -105,7 +105,7 @@ try {
     const got = await page.evaluate(() => ({
       lang: document.documentElement.getAttribute('lang'),
       stored: localStorage.getItem('lf-locale'),
-      text: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
+      text: (document.querySelector('.shell-search span') || {}).textContent || '',
       title: document.title,
     }))
     check(`B4：切到 ${c.name} → <html lang>`, got.lang === c.lang, got.lang)
@@ -120,7 +120,7 @@ try {
 
     // —— 首页英雄区 + 49 张工具卡片 ——
     const homeTexts = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.hero-badge, .hero-title, .hero-sub, .hero-pills .tag, .cat-title, .tool-card h3, .tool-card p'))
+      Array.from(document.querySelectorAll('.workshop-mark, .hero h1, .hero p, .cats-title, .cat-title, .t-card h3, .t-card p'))
         .map((el) => el.textContent.trim())
         .filter(Boolean))
     check(`B4：${c.name} 首页读到卡片文案`, homeTexts.length >= 90, String(homeTexts.length))
@@ -128,11 +128,11 @@ try {
 
     // —— 侧栏分组 + 导航条目 ——
     const navTexts = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.sidebar .sb-group, .sidebar .sb-link .sb-text'))
+      Array.from(document.querySelectorAll('.pinned-section .pin-card b, .pinned-section .pin-card small, .footer .foot-nav a'))
         .map((e) => e.textContent.trim())
         .filter(Boolean))
-    check(`B4：${c.name} 侧栏读到导航文本`, navTexts.length >= 8, String(navTexts.length))
-    assertLocalized(`B4：${c.name} 侧栏导航`, c.lang, navTexts)
+    check(`B4：${c.name} 常用工具与页脚读到导航文本`, navTexts.length >= 8, String(navTexts.length))
+    assertLocalized(`B4：${c.name} 导航文本`, c.lang, navTexts)
 
     // —— 命令面板：工具名 / 分组名 / 占位符 / 页脚（曾全部写死中文）——
     await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control')
@@ -182,7 +182,7 @@ try {
   await wait(500)
   const afterReload = await page.evaluate(() => ({
     lang: document.documentElement.getAttribute('lang'),
-    search: (document.querySelector('.sb-search .sb-text') || {}).textContent || '',
+    search: (document.querySelector('.shell-search span') || {}).textContent || '',
   }))
   check('B4：刷新后保持语言偏好', afterReload.lang === 'zh-CN' && /搜索/.test(afterReload.search), `${afterReload.lang} / ${afterReload.search}`)
 

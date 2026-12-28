@@ -8,9 +8,16 @@ import {
 import { downloadBlob, formatSize } from '../utils.js'
 import { T } from '../lib/i18n.dev.js'
 
-const open = ref(false)
-const toggle = () => { open.value = !open.value }
-const close = () => { open.value = false }
+const props = defineProps({ open: { type: Boolean, default: null } })
+const emit = defineEmits(['update:open'])
+const localOpen = ref(false)
+const isOpen = computed(() => (props.open === null ? localOpen.value : props.open))
+function setOpen(v) {
+  if (props.open === null) localOpen.value = v
+  emit('update:open', v)
+}
+const toggle = () => setOpen(!isOpen.value)
+const close = () => setOpen(false)
 const hasFinished = computed(() => allTasks.value.some(
   (t) => t.status === 'done' || t.status === 'error' || t.status === 'cancelled',
 ))
@@ -42,7 +49,7 @@ function downloadMulti(t) {
     <button
       class="tc-badge" type="button" data-testid="task-center-toggle"
       :title="T('taskCenter.open')" :aria-label="T('taskCenter.open')"
-      :aria-expanded="open" @click="toggle"
+      :aria-expanded="isOpen" @click="toggle"
     >
       <i class="bi bi-list-task"></i>
       <span v-if="activeCount" class="tc-count" data-testid="task-center-count">{{ activeCount }}</span>
@@ -52,7 +59,7 @@ function downloadMulti(t) {
          抽屉不逃离就会被压在 60px 高的顶栏里无法展开（任务中心积压在头部）。 -->
     <Teleport to="body">
       <transition name="tc">
-        <div v-if="open" class="tc-scrim" @click.self="close">
+        <div v-if="isOpen" class="tc-scrim" @click.self="close">
           <aside class="tc-panel" role="dialog" :aria-label="T('taskCenter.title')">
             <header class="tc-head">
               <h2><i class="bi bi-list-task"></i> {{ T('taskCenter.title') }}</h2>
@@ -117,6 +124,7 @@ function downloadMulti(t) {
 
 <style scoped>
 .tc-wrap { display: inline-flex; }
+@media (max-width: 599px) { .tc-wrap { display: none; } }
 .tc-badge {
   position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 17px;
