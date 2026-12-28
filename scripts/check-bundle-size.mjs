@@ -41,8 +41,11 @@ const DEFAULTS = {
   // 2026-12 实测：汉语语法工作台（五工位内核 + 500 词库 + 120 量词 + 45 关联词 + 36 病句 + 17 标点）
   // 上线后入口 chunk raw 1.24MB / gzip 0.51MB、应用代码 raw 5.86MB / gzip 1.93MB，
   // 按施工图约定上调至 6.30MB / 2.05MB（chunk 1400 / 540KiB）并留余量。
-  APP_RAW: 6450, // 应用代码（全部 JS+CSS，不含 WASM 内核）原始体积上限（宽松，留足余量）
-  APP_GZIP: 2100, // 应用代码 gzip 上限（宽松）
+  // 2026-12 实测：统一阅读器 R1–R4（ReaderShell/工具条/笔记/朗读等）与 UX 批次 1/3 上线后，
+  // Pro 应用代码到 raw 6.28MB / gzip 2.06MB（2112KiB，超过原 2100KiB 约 12KiB），
+  // 按此前惯例上调至 6650 / 2200KiB 并留余量；chunk（1400/540KiB）档位保持不变。
+  APP_RAW: 6650, // 应用代码（全部 JS+CSS，不含 WASM 内核）原始体积上限（宽松，留足余量）
+  APP_GZIP: 2200, // 应用代码 gzip 上限（宽松）
   // 2026-11-30 重设：mediapipe（本地 AI 人脸检测，bundle+wasm+模型约 19MB）归入内核组后，
   // WASM 内核总量实测 110.75MB；此前 108000KiB 是按 ffmpeg/tesseract/libarchive 92MB+15% 设的，
   // 未含 mediapipe。按新实测 +15% 余量放宽到 130000KiB，护栏仍可捕捉内核被误翻倍/重复捆绑。
