@@ -250,7 +250,7 @@ _onMountedStaged(() => {
     </ol>
   </HelpTip>
 
-  <DropZone :multiple="true" accept="image/*,application/pdf,.zip" :single="T('ui.batch.single')" :hint="T('ui.batch.dropHint')" formats="PNG / JPG / WEBP / PDF / ZIP…" @files="onFiles" />
+  <DropZone :multiple="true" :single="T('ui.batch.single')" :hint="T('ui.batch.dropHint')" formats="PNG / JPG / WEBP / PDF / ZIP…" @files="onFiles" />
 
   <div v-if="files.length" class="panel">
     <div class="row wrap">
