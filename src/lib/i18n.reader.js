@@ -40,7 +40,7 @@ export const READER_MESSAGES = {
       confirm: {
         cancel: '取消', ok: '确定',
         clearRecent: '清空最近使用？', clearRecentBody: '将移除全部最近处理记录，可通过提示撤销。',
-        clearResume: '清空可恢复任务？', clearResumeBody: '将删除全部已保存的设置快照，无法恢复。',
+        clearResume: '清空可恢复任务？', clearResumeBody: '将删除全部已保存的设置快照，可通过提示撤销。',
         deleteLibrary: '删除已下载的全量库？', deleteLibraryBody: '删除后需重新下载才能离线检索。',
         deleteDraft: '删除这条草稿？', deleteDraftBody: '删除后无法恢复。',
         clearRecited: '清空背诵进度？', clearRecitedBody: '将清除全部“已会”标记。',
@@ -92,7 +92,7 @@ export const READER_MESSAGES = {
       confirm: {
         cancel: 'Cancel', ok: 'Confirm',
         clearRecent: 'Clear recent history?', clearRecentBody: 'All recent records will be removed. You can undo from the toast.',
-        clearResume: 'Clear resumable tasks?', clearResumeBody: 'All saved setting snapshots will be deleted permanently.',
+        clearResume: 'Clear resumable tasks?', clearResumeBody: 'All saved setting snapshots will be deleted; you can undo via the toast.',
         deleteLibrary: 'Delete the downloaded full library?', deleteLibraryBody: 'You will need to download it again for offline search.',
         deleteDraft: 'Delete this draft?', deleteDraftBody: 'This cannot be undone.',
         clearRecited: 'Clear recitation progress?', clearRecitedBody: 'All “learned” marks will be cleared.',
@@ -144,7 +144,7 @@ export const READER_MESSAGES = {
       confirm: {
         cancel: 'キャンセル', ok: '確定',
         clearRecent: '最近の履歴を削除しますか？', clearRecentBody: '最近の記録をすべて削除します。トーストから元に戻せます。',
-        clearResume: '再開可能なタスクを削除しますか？', clearResumeBody: '保存した設定スナップショットをすべて削除します。',
+        clearResume: '再開可能なタスクを削除しますか？', clearResumeBody: '保存した設定スナップショットをすべて削除します（通知から元に戻せます）。',
         deleteLibrary: 'ダウンロード済みの全量ライブラリを削除しますか？', deleteLibraryBody: 'オフライン検索には再ダウンロードが必要です。',
         deleteDraft: 'この下書きを削除しますか？', deleteDraftBody: '削除後は復元できません。',
         clearRecited: '暗唱の進捗をリセットしますか？', clearRecitedBody: '「暗記済み」の記録がすべて消えます。',
@@ -196,7 +196,7 @@ export const READER_MESSAGES = {
       confirm: {
         cancel: '취소', ok: '확인',
         clearRecent: '최근 사용 기록을 지울까요?', clearRecentBody: '최근 기록을 모두 삭제합니다. 알림에서 되돌릴 수 있습니다.',
-        clearResume: '복구 가능한 작업을 지울까요?', clearResumeBody: '저장된 설정 스냅샷이 모두 삭제됩니다.',
+        clearResume: '복구 가능한 작업을 지울까요?', clearResumeBody: '저장된 설정 스냅샷이 모두 삭제되며, 알림에서 되돌릴 수 있습니다.',
         deleteLibrary: '다운로드한 전체 라이브러리를 삭제할까요?', deleteLibraryBody: '오프라인 검색을 위해 다시 다운로드해야 합니다.',
         deleteDraft: '이 초안을 삭제할까요?', deleteDraftBody: '삭제 후 복구할 수 없습니다.',
         clearRecited: '암송 진행을 초기화할까요?', clearRecitedBody: '“암기됨” 표시가 모두 지워집니다.',
@@ -248,7 +248,7 @@ export const READER_MESSAGES = {
       confirm: {
         cancel: 'Cancelar', ok: 'Confirmar',
         clearRecent: '¿Borrar el historial reciente?', clearRecentBody: 'Se eliminarán todos los registros recientes; puedes deshacer desde el aviso.',
-        clearResume: '¿Borrar tareas reanudables?', clearResumeBody: 'Se eliminarán todas las instantáneas de ajustes guardadas.',
+        clearResume: '¿Borrar tareas reanudables?', clearResumeBody: 'Se eliminarán las instantáneas de ajustes guardadas; puedes deshacer desde el aviso.',
         deleteLibrary: '¿Eliminar la biblioteca completa descargada?', deleteLibraryBody: 'Tendrás que descargarla de nuevo para buscar sin conexión.',
         deleteDraft: '¿Eliminar este borrador?', deleteDraftBody: 'No se puede deshacer.',
         clearRecited: '¿Borrar el progreso de recitación?', clearRecitedBody: 'Se borrarán todas las marcas de “aprendido”.',

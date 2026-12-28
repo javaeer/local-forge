@@ -138,6 +138,12 @@ export function updateProgress(toolId, progress) {
 // 一键清空全部可恢复快照（与"最近使用"历史分离，不影响 history.js）。
 export function clearResume() { writeAll([]) }
 
+// 清空后撤销：整批写回之前读到的有效快照（保留原 id/updatedAt）
+export function restoreResume(list) {
+  if (!Array.isArray(list)) return
+  writeAll(list.filter((r) => r && typeof r === 'object').map(normalizeRec))
+}
+
 // 供测试/自检：序列化白名单是否接受该值（不实际写入）。
 export function isSerializable(value) { return isPlainValue(value) }
 export { TTL_DAYS, MAX_SETTINGS_BYTES, LS_KEY }

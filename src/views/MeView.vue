@@ -1,12 +1,14 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { getHistory, clearHistory } from '../lib/history.js'
-import { listResume, clearResume } from '../lib/resume.js'
+import { getHistory, clearHistory, restoreHistory } from '../lib/history.js'
+import { listResume, clearResume, restoreResume } from '../lib/resume.js'
 import { navByPath, navTitle, shellText } from '../lib/nav.js'
 import { locale, setLocale, availableLocales, LOCALE_NAMES } from '../lib/i18n.js'
 import { currentTheme, toggleTheme } from '../lib/theme.js'
 import { T } from '../lib/i18n.dev.js'
+import { pushToast } from '../lib/toast.js'
+import { askConfirm } from '../lib/confirm.js'
 import OfflineCores from '../components/OfflineCores.vue'
 
 const router = useRouter()
@@ -23,6 +25,34 @@ onMounted(async () => {
   }
 })
 function onTheme() { theme.value = toggleTheme() }
+async function onClearHistory() {
+  if (!recent.value.length) return
+  const ok = await askConfirm({
+    title: T('ui.confirm.clearRecent'), body: T('ui.confirm.clearRecentBody'),
+    okText: T('ui.common.cleared'), cancelText: T('ui.confirm.cancel'), danger: true,
+  })
+  if (!ok) return
+  const snap = recent.value.slice()
+  await clearHistory()
+  recent.value = []
+  pushToast('ok', T('ui.common.cleared'), {
+    action: { label: T('ui.common.undo'), fn: async () => { await restoreHistory(snap); recent.value = await getHistory(); pushToast('ok', T('ui.common.restored')) } },
+  })
+}
+async function onClearResume() {
+  if (!resumable.value.length) return
+  const ok = await askConfirm({
+    title: T('ui.confirm.clearResume'), body: T('ui.confirm.clearResumeBody'),
+    okText: T('ui.common.cleared'), cancelText: T('ui.confirm.cancel'), danger: true,
+  })
+  if (!ok) return
+  const snap = resumable.value.slice()
+  clearResume()
+  resumable.value = []
+  pushToast('ok', T('ui.common.cleared'), {
+    action: { label: T('ui.common.undo'), fn: () => { restoreResume(snap); resumable.value = snap; pushToast('ok', T('ui.common.restored')) } },
+  })
+}
 function ago(ts) {
   const s = Math.floor((Date.now() - (ts || 0)) / 1000)
   if (s < 60) return T('home.justNow')
@@ -47,7 +77,7 @@ function ago(ts) {
           <small>{{ ago(r.t) }}</small>
         </button>
       </div>
-      <button v-if="recent.length" type="button" class="btn ghost" @click="clearHistory(); recent = []">
+      <button v-if="recent.length" type="button" class="btn ghost" @click="onClearHistory">
         <i class="bi bi-eraser"></i> {{ T('home.clear') }}
       </button>
     </div>
@@ -60,7 +90,7 @@ function ago(ts) {
           <span>{{ navTitle(navByPath(r.route)) || r.route }}</span>
         </button>
       </div>
-      <button type="button" class="btn ghost" @click="clearResume(); resumable = []">{{ T('task.resumeClear') }}</button>
+      <button type="button" class="btn ghost" @click="onClearResume">{{ T('task.resumeClear') }}</button>
     </div>
 
     <div class="panel">

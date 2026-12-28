@@ -118,6 +118,8 @@ try {
   const withSnap = await page.evaluate(() => !!document.querySelector('#resumable'))
   check('resume：返回首页分区仍在（快照有效）', withSnap)
   await page.click('#resumable button.btn')
+  await page.waitForSelector('.cf-ok', { timeout: 5000 })
+  await page.click('.cf-ok')
   await wait(250)
   const cleared = await page.evaluate((k) => ({
     panel: !!document.querySelector('#resumable'),

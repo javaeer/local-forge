@@ -56,6 +56,7 @@ export const SUITES = [
   { id: 'pdfPrivacy', file: '_e2e_pdf_privacy.mjs', server: 'dev', group: 'core', timeout: 240000, desc: 'PDF 清元数据 + AES-256 加密（字节级清理断言 · qpdf 加密往返/错密码/权限锁 · UI 冒烟）' },
   { id: 'office', file: '_e2e_office.mjs', server: 'dev', group: 'core', timeout: 180000, desc: 'Office 清元数据 + 提取内嵌图片（置空不删条目 · 媒体清单/跳过 · 手机无溢出）' },
   { id: 'uiFixes', file: '_e2e_ui_fixes.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'UI 修复回归（CSS 弹层居中 · 公众号整页滚动/预览 · 媒体转换预览 · 图标裁剪/透明底）' },
+  { id: 'ux', file: '_e2e_ux.mjs', server: 'preview', group: 'core', timeout: 240000, desc: 'UX 批次 1/3（确认与撤销 · 已选文件卡 · 手机主按钮 · 全局下载 toast · 公众号折叠/更多导出/全屏/草稿确认）' },
   { id: 'reader', file: '_e2e_reader_v2.mjs', server: 'preview', group: 'core', timeout: 300000, desc: '阅读器 v2（吸顶工具条 · 目录抽屉 · Aa 面板与主题持久化 · 进度续读 · 快捷键 · 无障碍 · 划线笔记）' },
   { id: 'trust', file: '_e2e_trust.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'CSP/COOP/COEP 响应头 · 外置首帧主题脚本 · 核心页零跨源 · 无 CSP 拦截' },
   // —— heavy：慢 / 需特殊内核（ffmpeg 多线程、Tesseract OCR、大文件），本地或夜跑 ——

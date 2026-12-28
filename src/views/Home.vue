@@ -3,13 +3,16 @@ import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { TOOLS, PROCESS_COUNT } from '../lib/formats.js'
 import { NAV, SPACES, navByPath, navTitle } from '../lib/nav.js'
-import { getHistory, clearHistory } from '../lib/history.js'
-import { listResume, clearResume } from '../lib/resume.js'
+import { getHistory, clearHistory, restoreHistory } from '../lib/history.js'
+import { listResume, clearResume, restoreResume } from '../lib/resume.js'
 import { typeOfName, TYPE_META, FILTER_ORDER, FILTER_LABEL_KEY } from '../lib/filetype.js'
 import { t, tr, locale } from '../lib/i18n.js'
 import { T } from '../lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from '../lib/app-commands.js'
 import { hintsForFiles } from '../lib/route-hint.js'
+import { pushToast } from '../lib/toast.js'
+import { askConfirm } from '../lib/confirm.js'
+import { formatSize } from '../utils.js'
 import { stageFiles } from '../lib/drop-files.js'
 import TaskBoard from '../components/TaskBoard.vue'
 
@@ -48,13 +51,34 @@ async function loadRecent() {
   try { resumable.value = listResume() } catch { resumable.value = [] }
 }
 async function clearRecent() {
+  if (!recent.value.length) return
+  const ok = await askConfirm({
+    title: T('ui.confirm.clearRecent'), body: T('ui.confirm.clearRecentBody'),
+    okText: T('ui.common.cleared'), cancelText: T('ui.confirm.cancel'), danger: true,
+  })
+  if (!ok) return
+  const snap = recent.value.slice()
   await clearHistory()
   recent.value = []
+  pushToast('ok', T('ui.common.cleared'), {
+    action: { label: T('ui.common.undo'), fn: async () => { await restoreHistory(snap); await loadRecent(); pushToast('ok', T('ui.common.restored')) } },
+  })
 }
 async function clearAllResume() {
+  if (!resumable.value.length) return
+  const ok = await askConfirm({
+    title: T('ui.confirm.clearResume'), body: T('ui.confirm.clearResumeBody'),
+    okText: T('ui.common.cleared'), cancelText: T('ui.confirm.cancel'), danger: true,
+  })
+  if (!ok) return
+  const snap = resumable.value.slice()
   clearResume()
   resumable.value = []
+  pushToast('ok', T('ui.common.cleared'), {
+    action: { label: T('ui.common.undo'), fn: () => { restoreResume(snap); resumable.value = snap; pushToast('ok', T('ui.common.restored')) } },
+  })
 }
+const pickedTotal = computed(() => lastFiles.value.reduce((n, f) => n + (f.size || 0), 0))
 function resumeTo(r) { if (r && r.route) router.push(r.route) }
 function iconOf(path) { return (navByPath(String(path || '').split('?')[0]) || {}).icon || 'bi-clock-history' }
 function titleOf(path) { const b = String(path || '').split('?')[0]; return navTitle(navByPath(b)) || b }
@@ -90,6 +114,9 @@ onMounted(loadRecent)
   <div class="drop-smart" :class="{ drag: smartDrag }" data-testid="drop-smart" @dragover.prevent="smartDrag = true"
        @dragleave.prevent="smartDrag = false" @drop.prevent="onSmartDrop">
     <i class="bi bi-cloud-arrow-up"></i>
+    <span v-if="lastFiles.length" class="ds-picked" data-testid="drop-smart-picked">
+      {{ T('ui.dropzone.selectedN', { n: lastFiles.length, size: formatSize(pickedTotal) }) }}
+    </span>
     <button type="button" class="btn" @click="smartInput?.click()">{{ T('shell.dropSmartPick') }}</button>
     <input ref="smartInput" type="file" multiple hidden @change="onSmartPick" />
   </div>
@@ -302,6 +329,7 @@ onMounted(loadRecent)
 }
 .drop-smart.drag { border-color: var(--accent); border-style: solid; }
 .drop-smart > i { font-size: 28px; color: var(--accent); flex: none; }
+.ds-picked { font-size: 13px; color: var(--txt); background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
 
 .space-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .space-card {

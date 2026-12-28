@@ -36,7 +36,7 @@ async function idbAdd(rec) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
     const store = tx.objectStore(STORE)
-    store.add({ ...rec, t: Date.now() })
+    store.add({ ...rec, t: rec.t || Date.now() })
     // 超出上限则删除最旧的
     store.count().onsuccess = (e) => {
       const n = e.target.result
@@ -63,7 +63,7 @@ function lsAll() {
 }
 function lsAdd(rec) {
   const list = lsAll()
-  list.push({ ...rec, t: Date.now(), id: Date.now() })
+  list.push({ ...rec, t: rec.t || Date.now(), id: rec.t || Date.now() })
   while (list.length > MAX) list.shift()
   try { localStorage.setItem(LS_KEY, JSON.stringify(list)) } catch { /* ignore */ }
 }
@@ -91,6 +91,19 @@ export async function getHistory() {
 export async function clearHistory() {
   if (useIdb) { try { await idbClear(); return } catch { useIdb = false } }
   lsClear()
+}
+
+// 清空后撤销：把快照批量写回（保留原时间戳，恢复筛选/排序）
+export async function restoreHistory(list) {
+  if (!Array.isArray(list) || !list.length) return
+  await clearHistory()
+  for (const rec of list) {
+    const { id, t, ...rest } = rec || {}
+    if (useIdb) {
+      try { await idbAdd({ ...rest, t: t || Date.now() }); continue } catch { useIdb = false }
+    }
+    lsAdd({ ...rest, t: t || Date.now() })
+  }
 }
 
 // 便捷封装：记录一次成功处理（path=当前路由, name=输出文件名）
