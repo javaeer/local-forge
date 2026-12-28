@@ -145,6 +145,8 @@ const router = createRouter({
   // 返回时恢复滚动位置（不把用户甩回列表顶部）；带 hash 的深链（如 /me#offline）
   // 目标视图是异步组件，需等元素挂载后再滚动，否则会停在页首。
   scrollBehavior: (to, from, savedPosition) => {
+    // H-05：同一工作台内切 ?ws= Tab 时保留当前滚动位置，不把用户甩回页首
+    if (to.path === from.path && to.query.ws !== from.query.ws) return false
     if (!to.hash) return savedPosition || { top: 0 }
     return new Promise((resolve) => {
       let tries = 0

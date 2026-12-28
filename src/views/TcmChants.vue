@@ -15,6 +15,7 @@ import {
 } from '../lib/tcmchants.js'
 import { copyWithToast } from '../lib/clipboard.js'
 import { pushToast } from '../lib/toast.js'
+import { askConfirm } from '../lib/confirm.js'
 import { getLastReading } from '../lib/reader-memory.js'
 import { focusPieceStart, scrollToParagraph } from '../lib/reader-scroll.js'
 import ReaderShell from '../components/reader/ReaderShell.vue'
@@ -205,10 +206,15 @@ function toggleRecited() {
   refreshProgress()
 }
 
-function resetProgress() {
+async function resetProgress() {
+  const ok = await askConfirm({
+    title: T('ui.confirm.clearRecited'), body: T('ui.confirm.clearRecitedBody'),
+    okText: T('views.tcmChants.unmarkRecited'), cancelText: T('ui.confirm.cancel'), danger: true,
+  })
+  if (!ok) return
   clearRecited()
   refreshProgress()
-  pushToast('info', T('views.tcmChants.unmarkRecited'))
+  pushToast('ok', T('ui.common.cleared'))
 }
 </script>
 

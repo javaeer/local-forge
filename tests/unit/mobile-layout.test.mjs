@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -223,4 +224,26 @@ test('阅读器 v2 护栏：四页共用 ReaderShell、无内嵌滚动、无局�
   const text = read('src/components/reader/ReaderText.vue')
   assert.match(text, /v-safe-html/)
   assert.ok(!/v-html/.test(text), 'ReaderText 出现裸 v-html')
+})
+
+test('三项收尾护栏：工作台 KeepAlive + 受控 DropZone + 歌诀清空确认', () => {
+  const ws = read('src/components/WorkspaceShell.vue')
+  assert.match(ws, /<KeepAlive/, 'WorkspaceShell 未启用 KeepAlive 缓存 Tab 实例')
+  assert.match(read('src/router/index.js'), /to\.query\.ws !== from\.query\.ws.*return false/s, '切 ?ws= Tab 仍会回顶')
+  // 所有含 DropZone 的视图都应以受控 picked / clear 接入，避免内部 autoPicked 与父状态脱节
+  // Pro 独有视图（RecipePro.vue）单独维护，不纳入共性护栏
+  const files = execFileSync('grep', ['-rln', '<DropZone', 'src/views'], { encoding: 'utf8' })
+    .trim().split('\n').filter((f) => !f.endsWith('RecipePro.vue'))
+  assert.ok(files.length >= 20, `DropZone 页数异常：${files.length}`)
+  for (const f of files) {
+    const src = read(f)
+    const tags = src.match(/<DropZone\b[\s\S]*?\/>/g) || []
+    assert.ok(tags.length, `${f} 无 DropZone 标签`)
+    for (const tag of tags) {
+      assert.match(tag, /:picked=/, `${f} 有 DropZone 未受控绑定 :picked`)
+      assert.match(tag, /@clear=/, `${f} 有 DropZone 未处理 @clear`)
+    }
+  }
+  const chants = read('src/views/TcmChants.vue')
+  assert.match(chants, /askConfirm\(\{[\s\S]*clearRecited/, '歌诀清空背诵进度未接二次确认')
 })

@@ -67,7 +67,7 @@ function downloadZip() {
 
   <div class="a-grid">
     <div class="panel">
-      <DropZone :multiple="false" accept=".docx,.xlsx,.pptx" :single="T('ui.office.single')" :hint="T('ui.office.dropHint')" formats="DOCX / XLSX / PPTX" @files="onFiles" />
+      <DropZone :multiple="false" accept=".docx,.xlsx,.pptx" :single="T('ui.office.single')" :hint="T('ui.office.dropHint')" formats="DOCX / XLSX / PPTX"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
       <div v-if="!file" class="empty-state"><i class="bi bi-images"></i>{{ T('shell.emptyPick') }}</div>
       <ul v-if="files.length" class="files" data-testid="office-media-list">
         <li v-for="f in files" :key="f.name">

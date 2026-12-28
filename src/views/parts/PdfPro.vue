@@ -100,6 +100,9 @@ const orgFile = ref(null)
 const org = reactive({ remove: '', rotateAll: 0 })
 const orgMeta = ref(null)
 const orgText = ref(null)
+function onClearImgs() { imgFiles.value = [] }
+function onClearPdfFile() { pdfFile.value = null }
+function onClearStampFile() { stampFile.value = null }
 async function onOrgFile(fs) {
   orgFile.value = (fs && fs[0]) || null
   orgMeta.value = null
@@ -191,7 +194,7 @@ function downloadText(t, name) {
 
   <!-- 图片 → PDF -->
   <div v-if="tab === 'img2pdf'" class="panel">
-    <DropZone multiple accept="image/*" :single="T('ui.pdfpro.dropImageSingle')" :hint="T('ui.pdfpro.dropImageHint')" :formats="T('ui.pdfpro.dropImageFormats')" @files="(fs) => (imgFiles = fs)" />
+    <DropZone multiple accept="image/*" :single="T('ui.pdfpro.dropImageSingle')" :hint="T('ui.pdfpro.dropImageHint')" :formats="T('ui.pdfpro.dropImageFormats')"  :picked="imgFiles" @clear="onClearImgs" @files="(fs) => (imgFiles = fs)" />
     <div class="row wrap" style="margin-top:12px">
       <div class="field">
         <label>{{ T('ui.pdfpro.labelPageSize') }}</label>
@@ -211,7 +214,7 @@ function downloadText(t, name) {
 
   <!-- PDF → 图片 -->
   <div v-else-if="tab === 'pdf2img'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')" @files="(fs) => (pdfFile = fs && fs[0])" />
+    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')"  :picked="pdfFile ? [pdfFile] : []" @clear="onClearPdfFile" @files="(fs) => (pdfFile = fs && fs[0])" />
     <div class="row wrap" style="margin-top:12px">
       <div class="field">
         <label>{{ T('ui.pdfpro.labelScale', { n: imgScale }) }}</label>
@@ -236,7 +239,7 @@ function downloadText(t, name) {
 
   <!-- 水印 / 页码 -->
   <div v-else-if="tab === 'stamp'" class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')" @files="(fs) => (stampFile = fs && fs[0])" />
+    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')"  :picked="stampFile ? [stampFile] : []" @clear="onClearStampFile" @files="(fs) => (stampFile = fs && fs[0])" />
     <h3 class="sec-title"><i class="bi bi-droplet"></i> {{ T('ui.pdfpro.secWatermark') }}</h3>
     <div class="row wrap">
       <div class="field"><label>{{ T('ui.pdfpro.labelWatermarkText') }}</label><input v-model="wm.text" :placeholder="T('ui.pdfpro.phWatermarkText')" /></div>
@@ -275,7 +278,7 @@ function downloadText(t, name) {
 
   <!-- 整理 / 文本 -->
   <div v-else class="panel">
-    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')" @files="onOrgFile" />
+    <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdfpro.dropPdfHint')"  :picked="orgFile ? [orgFile] : []" @clear="onOrgFile([])" @files="onOrgFile" />
     <div v-if="orgMeta" class="status">
       {{ T('ui.pdfpro.metaTotal') }} <b style="color:var(--txt)">{{ orgMeta.pages }}</b> {{ T('ui.pdfpro.unitPage') }}<template v-if="orgMeta.title">{{ T('ui.pdfpro.metaTitle', { title: orgMeta.title }) }}</template><template v-if="orgMeta.author">{{ T('ui.pdfpro.metaAuthor', { author: orgMeta.author }) }}</template>
     </div>

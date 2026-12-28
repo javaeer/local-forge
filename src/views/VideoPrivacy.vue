@@ -215,8 +215,7 @@ _onMountedStaged(() => {
 
   <DropZone
     :multiple="false" accept="video/*" :single="T('ui.videoPrivacy.single')"
-    :hint="T('ui.videoPrivacy.dropHint')" :formats="T('ui.videoPrivacy.formats')"
-    @files="onFiles"
+    :hint="T('ui.videoPrivacy.dropHint')" :formats="T('ui.videoPrivacy.formats')" :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles"
   />
 
   <div v-if="info" class="info-box">

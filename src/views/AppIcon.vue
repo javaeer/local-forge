@@ -62,6 +62,13 @@ function revokeAll() {
   previewUrls.value = {}
 }
 
+function onClearPicked() {
+  file.value = null
+  source.value = null
+  entries.value = []
+  message.value = null
+  revokeAll()
+}
 async function onFiles(list) {
   const f = list && list[0]
   if (!f) return
@@ -186,7 +193,7 @@ onUnmounted(() => {
   <DropZone
     :multiple="false" accept="image/*" :single="T('views.appIcon.dropSingle')"
     :hint="T('views.appIcon.dropHint')" :formats="T('views.appIcon.dropFormats')"
-    @files="onFiles"
+     :picked="file ? [file] : []" @clear="onClearPicked" @files="onFiles"
   />
 
   <div class="panel">

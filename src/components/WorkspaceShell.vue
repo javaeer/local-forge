@@ -25,6 +25,9 @@ function setTab(id) {
         </button>
       </div>
     </div>
-    <component :is="active.comp" />
+    <!-- H-05：缓存各 Tab 子组件实例，切走再回来保留已选文件/参数/结果；max 限制内存占用 -->
+    <KeepAlive :max="8">
+      <component :is="active.comp" :key="active.id" />
+    </KeepAlive>
   </div>
 </template>

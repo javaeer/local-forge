@@ -23,6 +23,12 @@ const message = ref(null)
 const lastCmd = ref('')
 function setMsg(t, text) { message.value = { type: t, text } }
 
+function onClearPicked() {
+  file.value = null
+  info.value = null
+  state.value = 'idle'
+  message.value = null
+}
 async function onFiles(fs) {
   file.value = (fs && fs[0]) || null
   info.value = null
@@ -104,7 +110,7 @@ _onMountedStaged(() => {
     :multiple="false" accept="video/*,audio/*" :single="T('ui.mediapro.single')"
     :hint="T('ui.mediapro.dropHint')"
     :formats="T('ui.mediapro.formats')"
-    @files="onFiles"
+     :picked="file ? [file] : []" @clear="onClearPicked" @files="onFiles"
   />
 
   <div v-if="info" class="info-box">

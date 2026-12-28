@@ -293,7 +293,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
@@ -319,7 +319,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="pages.length" class="pdf-pages">
           <figure v-for="p in pages" :key="p.label">
@@ -346,7 +346,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone multiple accept=".pdf" single="PDF" :hint="T('ui.pdftools.mergeDropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone multiple accept=".pdf" single="PDF" :hint="T('ui.pdftools.mergeDropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <ul v-if="files.length" class="files">
           <li v-for="f in files" :key="f.name + f.size"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ f.name }}</span><span class="size">{{ formatSize(f.size) }}</span></li>
         </ul>
@@ -372,7 +372,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
@@ -400,7 +400,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="metaInfo" class="meta-list" data-testid="pdf-meta-list">
           <p class="hint">{{ T('ui.pdftools.privacyFound') }}</p>
@@ -443,7 +443,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
@@ -479,7 +479,7 @@ _onMountedStaged(() => {
     </button>
     <div class="a-grid">
       <div class="panel">
-        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF" @files="onFiles" />
+        <DropZone :multiple="false" accept=".pdf" single="PDF" :hint="T('ui.pdftools.dropHint')" formats=".PDF"  :picked="mode === 'merge' ? files : (file ? [file] : [])" @clear="onFiles([])" @files="onFiles" />
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <ul v-if="splitParts.length" class="files">
           <li v-for="p in splitParts" :key="p.name"><i class="bi bi-file-earmark-pdf"></i><span class="name">{{ p.name }}</span><button class="btn ghost" style="padding:4px 9px" @click="downloadPart(p)"><i class="bi bi-download"></i></button></li>

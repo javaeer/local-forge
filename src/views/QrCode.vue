@@ -223,6 +223,10 @@ const decState = ref('idle')
 const decResult = ref(null) // { hits:[{text,format}], engine, file, size }
 const decBusy = ref(false)
 
+function onClearDecode() {
+  decResult.value = null
+  decState.value = 'idle'
+}
 async function onDecodeFiles(files) {
   const file = files && files[0]
   if (!file) return
@@ -592,7 +596,7 @@ _onMountedStaged(() => {
         :multiple="false" accept="image/*" :single="T('ui.qr.dropSingleImg')"
         :hint="T('ui.qr.dropHintImg')"
         :formats="T('ui.qr.dropFormatsImg')"
-        @files="onDecodeFiles"
+         :picked="decResult && decResult.file ? [decResult.file] : []" @clear="onClearDecode" @files="onDecodeFiles"
       />
       <p v-if="decBusy" class="hint"><i class="bi bi-arrow-repeat spin-inline"></i> {{ T('ui.qr.decWorking') }}</p>
       <p v-if="decResult && !decResult.hits.length" class="hint">

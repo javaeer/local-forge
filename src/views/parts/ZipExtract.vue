@@ -34,6 +34,13 @@ async function collectEntries() {
   return out
 }
 
+function onClearPicked() {
+  archive.value = null
+  splitSet.value = null
+  multiFiles.value = null
+  entries.value = []
+  message.value = null
+}
 async function onFiles(list) {
   entries.value = []
   message.value = null
@@ -172,7 +179,7 @@ _onMountedStaged(() => {
     <div v-safe-html="T('views.zipExtract.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="true" accept=".zip,.z01,.z02,.z03,.z04,.z05" :single="T('views.zipExtract.dropSingle')" :hint="T('views.zipExtract.dropHint')" :formats="T('views.zipExtract.dropFormats')" @files="onFiles" />
+  <DropZone :multiple="true" accept=".zip,.z01,.z02,.z03,.z04,.z05" :single="T('views.zipExtract.dropSingle')" :hint="T('views.zipExtract.dropHint')" :formats="T('views.zipExtract.dropFormats')"  :picked="splitSet || multiFiles || (archive ? [archive] : [])" @clear="onClearPicked" @files="onFiles" />
 
   <div v-if="archive" class="panel">
     <div class="row wrap" style="margin-top:0">

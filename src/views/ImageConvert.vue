@@ -265,7 +265,7 @@ _onMountedStaged(() => {
     <div v-safe-html="T('ui.imageconvert.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="false" accept="image/*" :single="T('ui.imageconvert.dropSingle')" :hint="T('ui.imageconvert.dropHint')" formats="PNG / JPG / WEBP / AVIF" @files="onFiles" />
+  <DropZone :multiple="false" accept="image/*" :single="T('ui.imageconvert.dropSingle')" :hint="T('ui.imageconvert.dropHint')" formats="PNG / JPG / WEBP / AVIF"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
 
   <button type="button" class="param-summary" @click="sheetOpen = true">
     <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ mode === 'view' ? T('ui.imageconvert.title') : T('ui.imageconvert.mode' + mode[0].toUpperCase() + mode.slice(1)) }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>

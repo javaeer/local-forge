@@ -32,6 +32,18 @@ const dupProgress = ref(0)
 
 function setMsg(t, text) { message.value = { type: t, text } }
 
+function onClearFiles() {
+  files.value = []
+  results.value = []
+  state.value = 'idle'
+  message.value = null
+}
+function onClearDup() {
+  dupFiles.value = []
+  dupResult.value = null
+  dupState.value = 'idle'
+  message.value = null
+}
 function onFiles(fs) {
   files.value = fs || []
   results.value = []
@@ -158,7 +170,7 @@ _onMountedStaged(() => {
 
   <!-- 哈希 -->
   <div v-if="tab === 'hash'" class="panel">
-    <DropZone multiple :hint="T('ui.hash.dropHint')" @files="onFiles" />
+    <DropZone multiple :hint="T('ui.hash.dropHint')"  :picked="files" @clear="onClearFiles" @files="onFiles" />
 
     <h3 class="sec-title"><i class="bi bi-cpu"></i> {{ T('ui.hash.algoTitle') }}</h3>
     <div class="algo-grid">
@@ -213,7 +225,7 @@ _onMountedStaged(() => {
 
   <!-- 查重 -->
   <div v-else class="panel">
-    <DropZone multiple directory :hint="T('ui.hash.dupDropHint')" @files="onDupFiles" />
+    <DropZone multiple directory :hint="T('ui.hash.dupDropHint')"  :picked="dupFiles" @clear="onClearDup" @files="onDupFiles" />
     <div class="row wrap" style="margin-top:12px">
       <button class="btn" :disabled="dupFiles.length < 2" @click="runDup">
         <i class="bi bi-search"></i> {{ T('ui.hash.btnFind') }}

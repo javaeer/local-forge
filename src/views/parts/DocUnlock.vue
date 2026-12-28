@@ -200,7 +200,7 @@ _onMountedStaged(() => {
     :multiple="false" :single="T('docUnlock.dropSingle')"
     :hint="T('docUnlock.dropHint')" :formats="T('docUnlock.dropFormats')"
     accept=".doc,.docx,.docm,.xls,.xlsx,.xlsm,.ppt,.pptx,.pptm,.zip,.pdf"
-    @files="onFiles"
+     :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles"
   />
 
   <div v-if="detecting" class="panel"><StatusPill state="working" :label="T('docUnlock.detecting')" /></div>

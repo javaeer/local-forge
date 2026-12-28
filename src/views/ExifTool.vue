@@ -17,6 +17,11 @@ const busy = ref(false)
 
 function setMsg(t, text) { message.value = { type: t, text } }
 
+function onClearPicked() {
+  items.value = []
+  state.value = 'idle'
+  message.value = null
+}
 async function onFiles(fs) {
   items.value = (fs || []).map((f) => ({ file: f, meta: null, state: 'idle', error: null }))
   if (!items.value.length) return
@@ -121,7 +126,7 @@ _onMountedStaged(() => {
     multiple accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" :single="T('ui.exif.single')"
     :hint="T('ui.exif.dropHint')"
     :formats="T('ui.exif.formats')"
-    @files="onFiles"
+     :picked="items.map((x) => x.file)" @clear="onClearPicked" @files="onFiles"
   />
 
   <div class="row wrap" style="margin-top:12px">

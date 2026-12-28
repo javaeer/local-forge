@@ -57,6 +57,12 @@ const phase = createProgress([
   { id: 'queue', label: T('ui.batch.phaseQueue'), weight: 1 },
 ])
 
+function onClearPicked() {
+  files.value = []
+  items.value = []
+  results.value = []
+  thumbs.value = []
+}
 function onFiles(list) {
   files.value = [...list]
   items.value = list.map((f) => ({ name: f.name, size: f.size, status: 'idle', progress: 0, out: '', error: '' }))
@@ -250,7 +256,7 @@ _onMountedStaged(() => {
     </ol>
   </HelpTip>
 
-  <DropZone :multiple="true" :single="T('ui.batch.single')" :hint="T('ui.batch.dropHint')" formats="PNG / JPG / WEBP / PDF / ZIP…" @files="onFiles" />
+  <DropZone :multiple="true" :single="T('ui.batch.single')" :hint="T('ui.batch.dropHint')" formats="PNG / JPG / WEBP / PDF / ZIP…"  :picked="files" @clear="onClearPicked" @files="onFiles" />
 
   <div v-if="files.length" class="panel">
     <div class="row wrap">

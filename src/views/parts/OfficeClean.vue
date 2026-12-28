@@ -77,7 +77,7 @@ function download() {
 
   <div class="a-grid">
     <div class="panel">
-      <DropZone :multiple="false" accept=".docx,.xlsx,.pptx" :single="T('ui.office.single')" :hint="T('ui.office.dropHint')" formats="DOCX / XLSX / PPTX" @files="onFiles" />
+      <DropZone :multiple="false" accept=".docx,.xlsx,.pptx" :single="T('ui.office.single')" :hint="T('ui.office.dropHint')" formats="DOCX / XLSX / PPTX"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
       <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-word"></i>{{ T('shell.emptyPick') }}</div>
       <div v-if="info" data-testid="office-meta-list">
         <p class="hint">{{ T('ui.office.entriesCount', { n: info.entries }) }} · {{ kindLabel(info.kind) }}</p>

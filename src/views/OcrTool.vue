@@ -106,6 +106,19 @@ onBeforeUnmount(() => {
   releaseOcr()
 })
 
+function onClearImage() {
+  imgFile.value = null
+  imgResult.value = null
+  message.value = null
+  state.value = 'idle'
+  if (imgPreview.value) { URL.revokeObjectURL(imgPreview.value); imgPreview.value = '' }
+}
+function onClearPdf() {
+  pdfFile.value = null
+  pdfResults.value = []
+  message.value = null
+  state.value = 'idle'
+}
 async function onImageFiles(files) {
   const f = files && files[0]
   if (!f) return
@@ -321,7 +334,7 @@ _onMountedStaged(() => {
       :single="T('ui.ocr.dropImageSingle')"
       formats="PNG / JPG / WEBP / BMP"
       :hint="T('ui.ocr.dropImageHint')"
-      @files="onImageFiles"
+       :picked="imgFile ? [imgFile] : []" @clear="onClearImage" @files="onImageFiles"
     />
     <div v-if="imgFile" class="panel">
       <div v-if="imgPreview" class="img-preview"><img :src="imgPreview" :alt="imgFile.name" /></div>
@@ -354,7 +367,7 @@ _onMountedStaged(() => {
       single="PDF"
       formats="PDF"
       :hint="T('ui.ocr.dropPdfHint')"
-      @files="onPdfFiles"
+       :picked="pdfFile ? [pdfFile] : []" @clear="onClearPdf" @files="onPdfFiles"
     />
     <div v-if="pdfFile" class="panel">
       <div class="row wrap">

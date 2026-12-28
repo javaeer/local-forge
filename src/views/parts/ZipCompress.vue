@@ -65,6 +65,12 @@ watch([level, splitSize], () => {
 })
 
 // 累积去重：按 相对路径 + 大小 + 修改时间 作为身份，重复拖入不再追加
+function onClearPicked() {
+  files.value = []
+  result.value = null
+  volumes.value = []
+  message.value = null
+}
 function onFiles(list) {
   const seen = new Set(files.value.map(fileKey))
   let added = 0
@@ -150,7 +156,7 @@ _onMountedStaged(() => {
     <div v-safe-html="T('views.zipCompress.help')"></div>
   </HelpTip>
 
-  <DropZone expandDirs :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')" @files="onFiles" />
+  <DropZone expandDirs :single="T('views.zipCompress.dropSingle')" :hint="T('views.zipCompress.dropHint')" :formats="T('views.zipCompress.dropFormats')"  :picked="files" @clear="onClearPicked" @files="onFiles" />
 
   <button type="button" class="param-summary" @click="sheetOpen = true">
     <i class="bi bi-sliders"></i><span>{{ T('shell.paramTitle') }}：</span><b>{{ paramSummary }}</b><i class="bi bi-chevron-down" style="margin-left:auto"></i>

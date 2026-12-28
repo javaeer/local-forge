@@ -531,7 +531,7 @@ const iceLabel = computed(() => T('ui.share.iceStat', {n: iceInfo.value.candidat
 
     <template v-if="role === 'send'">
       <!-- 发送端：前置（第1步） -->
-      <DropZone :multiple="false" :single="T('ui.share.single')" :hint="T('ui.share.dropHint')" @files="onFiles"/>
+      <DropZone :multiple="false" :single="T('ui.share.single')" :hint="T('ui.share.dropHint')" :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles"/>
       <div v-if="file" class="status">
         {{ T('ui.share.toSend') }}<b style="color:var(--txt)">{{ file.name }}</b> · {{ formatSize(file.size) }}
       </div>

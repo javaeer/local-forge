@@ -32,6 +32,16 @@ onMounted(() => {
 
 const fmtLabel = computed(() => CREATE_FORMATS.find((f) => f.ext === outFmt.value)?.label || outFmt.value.toUpperCase())
 
+function onClearFiles() {
+  files.value = []
+  entries.value = []
+  result.value = null
+  message.value = null
+}
+function onClearArchives() {
+  archives.value = []
+  message.value = null
+}
 function onFiles(list) {
   files.value = list
   entries.value = []
@@ -166,7 +176,7 @@ _onMountedStaged(() => {
 
   <!-- 创建 -->
   <div v-if="tab === 'create'" class="panel">
-    <DropZone multiple :single="T('ui.archive.singleFile')" :hint="T('ui.archive.createHint')" :formats="T('ui.archive.anyFileFmt')" @files="onFiles" />
+    <DropZone multiple :single="T('ui.archive.singleFile')" :hint="T('ui.archive.createHint')" :formats="T('ui.archive.anyFileFmt')"  :picked="files" @clear="onClearFiles" @files="onFiles" />
     <div v-if="files.length" class="row wrap">
       <div class="field">
         <label>{{ T('ui.archive.outFmt') }}</label>
@@ -193,7 +203,7 @@ _onMountedStaged(() => {
 
   <!-- 解压 -->
   <div v-if="tab === 'extract'" class="panel">
-    <DropZone :multiple="false" :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.extractHint')" formats="ZIP / RAR / 7Z / TAR / ISO / APK / DMG …" @files="onFiles" />
+    <DropZone :multiple="false" :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.extractHint')" formats="ZIP / RAR / 7Z / TAR / ISO / APK / DMG …"  :picked="files" @clear="onClearFiles" @files="onFiles" />
     <div v-if="files.length" class="row wrap">
       <div class="field">
         <label>{{ T('ui.archive.pwdIfEncrypted') }}</label>
@@ -212,7 +222,7 @@ _onMountedStaged(() => {
 
   <!-- 转换 -->
   <div v-if="tab === 'convert'" class="panel">
-    <DropZone :multiple="false" :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.convertHint')" formats="ZIP / RAR / 7Z / TAR …" @files="onFiles" />
+    <DropZone :multiple="false" :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.convertHint')" formats="ZIP / RAR / 7Z / TAR …"  :picked="files" @clear="onClearFiles" @files="onFiles" />
     <div v-if="files.length" class="row wrap">
       <div class="field">
         <label>{{ T('ui.archive.targetFmt') }}</label>
@@ -234,7 +244,7 @@ _onMountedStaged(() => {
 
   <!-- 合并 -->
   <div v-if="tab === 'merge'" class="panel">
-    <DropZone multiple :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.mergeHint')" formats="ZIP / TAR / 7Z …" @files="onArchives" />
+    <DropZone multiple :single="T('ui.archive.singleArchive')" :hint="T('ui.archive.mergeHint')" formats="ZIP / TAR / 7Z …"  :picked="archives" @clear="onClearArchives" @files="onArchives" />
     <div v-if="archives.length" class="row wrap">
       <div class="field">
         <label>{{ T('ui.archive.outFmt') }}</label>

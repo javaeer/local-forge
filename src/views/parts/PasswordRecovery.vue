@@ -58,7 +58,7 @@ const custom = ref('')
     <div v-safe-html="T('views.passwordRecovery.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="false" accept=".zip" :single="T('views.passwordRecovery.dropSingle')" :hint="T('views.passwordRecovery.dropHint')" :formats="T('views.passwordRecovery.dropFormats')" @files="onFiles" />
+  <DropZone :multiple="false" accept=".zip" :single="T('views.passwordRecovery.dropSingle')" :hint="T('views.passwordRecovery.dropHint')" :formats="T('views.passwordRecovery.dropFormats')"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
 
   <div v-if="file" class="panel">
     <div class="row wrap" style="margin-top:0">

@@ -188,6 +188,9 @@ function pickSample(s) {
 }
 
 /* ---------------- 导入（成功后自动存入本机，可随时重载） ---------------- */
+function onClearPicked() {
+  sourceName.value = ''
+}
 async function onFiles(files) {
   if (!files || !files.length) return
   loading.value = true
@@ -454,7 +457,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       :hint="T('ui.dict.dropHint')"
       formats="CC-CEDICT .txt / .gz · JSONL · TSV"
       :single="T('ui.dict.dropSingle')"
-      @files="onFiles"
+       :picked="sourceName ? [{ name: sourceName }] : []" @clear="onClearPicked" @files="onFiles"
     />
     <div v-if="saved.length" class="saved-row">
       <span class="hint" style="margin:0">{{ T('ui.dict.myLexicons', { state: savedPersisted ? T('ui.dict.persisted') : T('ui.dict.sessionOnly') }) }}</span>

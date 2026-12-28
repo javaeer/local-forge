@@ -159,7 +159,7 @@ _onMountedStaged(() => {
     <div v-safe-html="T('ui.mediaconvert.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="false" accept="video/*,audio/*,.zip" :single="T('ui.mediaconvert.dropSingle')" :hint="T('ui.mediaconvert.dropHint')" formats="MP4 / WebM / MOV / MP3 / WAV / ZIP" @files="onFiles" />
+  <DropZone :multiple="false" accept="video/*,audio/*,.zip" :single="T('ui.mediaconvert.dropSingle')" :hint="T('ui.mediaconvert.dropHint')" formats="MP4 / WebM / MOV / MP3 / WAV / ZIP"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
 
   <div v-if="file" class="panel">
     <div class="row wrap" style="margin-top:0">

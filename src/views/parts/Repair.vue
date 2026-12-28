@@ -87,7 +87,7 @@ _onMountedStaged(() => {
     <div v-safe-html="T('views.repair.help')"></div>
   </HelpTip>
 
-  <DropZone :multiple="false" :single="T('views.repair.dropSingle')" :hint="T('views.repair.dropHint')" :formats="T('views.repair.dropFormats')" @files="onFiles" />
+  <DropZone :multiple="false" :single="T('views.repair.dropSingle')" :hint="T('views.repair.dropHint')" :formats="T('views.repair.dropFormats')"  :picked="file ? [file] : []" @clear="onFiles([])" @files="onFiles" />
 
   <div v-if="file" class="panel">
     <div class="row wrap" style="margin-top:0">
