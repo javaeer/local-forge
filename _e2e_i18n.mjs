@@ -131,7 +131,7 @@ try {
       Array.from(document.querySelectorAll('.sidebar .sb-group, .sidebar .sb-link .sb-text'))
         .map((e) => e.textContent.trim())
         .filter(Boolean))
-    check(`B4：${c.name} 侧栏读到导航文本`, navTexts.length >= 10, String(navTexts.length))
+    check(`B4：${c.name} 侧栏读到导航文本`, navTexts.length >= 8, String(navTexts.length))
     assertLocalized(`B4：${c.name} 侧栏导航`, c.lang, navTexts)
 
     // —— 命令面板：工具名 / 分组名 / 占位符 / 页脚（曾全部写死中文）——

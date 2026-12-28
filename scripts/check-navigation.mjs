@@ -31,8 +31,9 @@ ok('App.vue 不得残留 tb-nav / top-search / nav-toggle（旧外壳）',
 // 2) 分类唯一性：三大空间 + 11 二级分类由 Registry workspace 派生
 const spaces = ['files', 'studio', 'library']
 ok('tool-registry 定义三大空间', spaces.every((s) => registry.includes(`['${s}',`)))
-ok('nav.js 底栏为 5 格空间导航',
-  /TAB_ITEMS = \[/.test(nav) && /id: 'me'/.test(nav) && !/zip-compress.*image-convert/.test(nav))
+ok('nav.js 底栏为 3 格极简导航（首页 / 搜索 / 我的）',
+  /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'search'/.test(nav) && /id: 'me'/.test(nav) &&
+  !/\.\.\.SPACES\.map/.test(nav) && !/zip-compress.*image-convert/.test(nav))
 ok('main.css 断点为 600 / 900 / 1200',
   /max-width: 599px/.test(css) && /max-width: 899px/.test(css) && /min-width: 1200px/.test(css))
 
@@ -44,7 +45,7 @@ ok('移动端表单 16px 防 iOS 缩放', /font-size: 16px !important/.test(css)
 ok('移动端热区 ≥44px', /min-height: 44px/.test(css) && /min-height: 48px/.test(css))
 ok('五语外壳词条齐全',
   ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES'].every((l) => new RegExp(`['"]?${l}['"]?\\s*:`).test(shell)) &&
-  ['dropSmartTitle', 'collapseSidebar', 'moreTitle', 'spaceNav'].every((k) => shell.includes(`${k}:`)))
+  ['dropSmartTitle', 'collapseSidebar', 'moreTitle', 'spaceNav', 'pinned'].every((k) => shell.includes(`${k}:`)))
 
 // 4) 双版 PRO 分策
 if (isPro) {
@@ -77,8 +78,11 @@ ok('智能拖放推荐目标全部消费暂存文件',
 ok('tool-registry 声明一级路由并排除在空间与分类之外',
   registry.includes('PRIMARY_ROUTES') && /isPrimaryRoute\(t\.route\)/.test(registry) &&
   /isPrimaryRoute\(route\)\) return ''/.test(registry))
-ok('App.vue 侧栏顶部有一级首页入口（在三个空间之前）',
-  app.includes('class="sb-home"') && app.indexOf('class="sb-home"') < app.indexOf('v-for="sp in SPACES"'))
+ok('App.vue 侧栏为极简入口（首页 + 常用固定 + 最近使用，无空间树）',
+  app.includes('class="sb-home"') && app.includes('PINNED_ROUTES') && app.includes('pinnedItems') &&
+  !app.includes('v-for="sp in SPACES"') && !app.includes('sb-space-btn'))
+ok('命令面板支持按空间名检索（分类仍留在首页与面板副标签）',
+  read('src/components/CommandPalette.vue').includes('spaceTitle(sp)'))
 ok('折叠按钮为纯图标（不再渲染「收起侧栏」文字挤断字标）',
   (() => { const b = (app.match(/<button class="sb-collapse"[\s\S]*?<\/button>/) || [''])[0]; return b.length > 0 && !/sb-text/.test(b) })())
 ok('桌面端顶栏不再重复 logo（LF 徽标只在 ≤599 显示）',
@@ -89,8 +93,9 @@ ok('600–899 断点侧栏放宽到 200px（180px 装不下整字标）',
 if (isPro) {
   ok('Pro 折叠态 PRO 卡片文字显式隐藏（避免特异性覆盖后溢出 64px）',
     /\.sidebar\.collapsed \.sb-pro\.quiet-pro \.sb-text \{ display: none; \}/.test(app))
-  ok('Pro 侧栏不再重复列「工作台」分组（批处理/配方已在工坊常用与 PRO 卡片）',
-    !/to="\/batch" class="sb-link"/.test(app) && !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
+  ok('Pro 侧栏沿用极简入口且不重复列空间树（PRO 入口独立于常用固定）',
+    app.includes('data-testid="pro-entry-side"') && !app.includes('sb-space-btn') &&
+    !/class="sb-link"><i class="bi bi-stars"><\/i>/.test(app))
 }
 
 // 7) flush 白名单：仅真正「单屏 B 骨架 + 内部 pane 各自滚动」的页面；长滚动页放进来会被 100dvh + overflow:hidden 裁死
@@ -112,4 +117,4 @@ if (problems.length) {
   for (const p of problems) console.error('✗ ' + p)
   process.exit(1)
 }
-console.log(`=== 导航体系护栏：通过 === 单外壳 · 三空间 · 5 格底栏 · 四向安全区 · 16px/44px · ${isPro ? 'Pro 克制入口' : 'FOSS 无常驻 Pro 入口'}`)
+console.log(`=== 导航体系护栏：通过 === 单外壳 · 首页货架 · 常用固定 · 3 格底栏 · ⌘K · 四向安全区 · 16px/44px · ${isPro ? 'Pro 克制入口' : 'FOSS 无常驻 Pro 入口'}`)

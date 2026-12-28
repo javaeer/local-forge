@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { NAV_GROUPS, navTitle, navShort, groupLabel } from '../lib/nav.js'
+import { NAV_GROUPS, navTitle, navShort, groupLabel, spaceTitle, spaceOfRoute } from '../lib/nav.js'
 import { searchTools, getByRoute } from '../lib/tool-registry.js'
 import { t } from '../lib/i18n.js'
 
@@ -16,10 +16,11 @@ const isTouch = () => window.matchMedia && window.matchMedia('(pointer: coarse)'
 const dialogEl = ref(null)
 let lastFocus = null
 
-// 检索源改为 Tool Registry；注入当前语言的标题/短名/分组名作为匹配文本。
+// 检索源改为 Tool Registry；注入当前语言的标题/短名/分类名/空间名作为匹配文本。
 const results = computed(() => searchTools(query.value, (r) => {
   const n = getByRoute(r.route)
-  return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)}`
+  const sp = spaceOfRoute(r.route)
+  return `${navTitle(n)} ${navShort(n)} ${groupLabel(r.group)}${sp ? ' ' + spaceTitle(sp) : ''}`
 }))
 const grouped = computed(() => {
   const map = {}

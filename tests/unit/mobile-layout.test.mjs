@@ -46,28 +46,29 @@ test('空间词条与底栏文案五语齐全', () => {
       assert.notEqual(tFor(sp.titleKey, loc), sp.titleKey, `${loc} 缺 ${sp.titleKey}`)
       assert.notEqual(tFor('space.' + sp.id + 'Desc', loc), 'space.' + sp.id + 'Desc')
     }
-    for (const k of ['home', 'me', 'more', 'settings', 'theme', 'language', 'search', 'noResults', 'dropSmartTitle']) {
+    for (const k of ['home', 'me', 'more', 'settings', 'theme', 'language', 'search', 'noResults', 'dropSmartTitle', 'pinned']) {
       const got = tFor('shell.' + k, loc)
       assert.notEqual(got, 'shell.' + k, `${loc} 缺 shell.${k}`)
     }
   }
-  assert.equal(TAB_ITEMS.length, 5)
-  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'files', 'studio', 'library', 'me'])
+  assert.equal(TAB_ITEMS.length, 3)
+  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'search', 'me'])
 })
 
-test('全部路由拥有唯一底栏归属（工具页按所属空间高亮）', () => {
-  const tabIds = new Set(['home', 'files', 'studio', 'library', 'me'])
+test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/空间总览高亮首页）', () => {
+  const tabIds = new Set(['home', 'tool', 'me'])
   for (const t of TOOLS_REGISTRY) {
     const tab = activeTabOf(t.route)
     assert.ok(tabIds.has(tab), `${t.route} 归属未知底栏 ${tab}`)
-    if (t.workspace !== 'about' && t.route !== '/') assert.equal(tab, spaceOfRoute(t.route), `${t.route} 高亮与空间不一致`)
+    if (t.workspace !== 'about' && t.route !== '/') assert.equal(tab, 'tool', `${t.route} 应隐藏底栏`)
   }
   assert.equal(activeTabOf('/'), 'home')
-  assert.equal(activeTabOf('/spaces/studio'), 'studio')
+  assert.equal(activeTabOf('/spaces/studio'), 'home')
+  assert.equal(activeTabOf('/recipe-pro'), 'tool')
   assert.equal(activeTabOf('/me'), 'me')
   assert.equal(activeTabOf('/about'), 'me')
   assert.equal(activeTabOf('/nonexistent'), 'me')
-  assert.equal(activeTabOf('/archive?ws=compress&split=1'), 'files')
+  assert.equal(activeTabOf('/archive?ws=compress&split=1'), 'tool')
 })
 
 test('旧布局零残留：无 lf-layout、无双布局开关、无 5 入口同开面板', () => {
@@ -164,7 +165,8 @@ test('首页是一级导航：不属任何空间 / 二级分类，侧栏一级�
   assert.ok(toolsOfSpace('files').some((t) => t.route === '/archive'))
   const app = read('src/App.vue')
   assert.ok(app.includes('class="sb-home"'), '侧栏缺少一级首页入口')
-  assert.ok(app.indexOf('class="sb-home"') < app.indexOf('v-for="sp in SPACES"'), '首页入口应排在三个空间之前')
+  assert.ok(!app.includes('v-for="sp in SPACES"'), '侧栏仍渲染空间树')
+  assert.ok(app.includes('PINNED_ROUTES') && app.includes('pinnedItems'), '侧栏缺少常用固定入口')
 })
 
 test('单一品牌标识与文案不裁切（桌面侧栏唯一 logo / 折叠按钮纯图标 / 折叠态无 sb-text 残留）', () => {
@@ -246,4 +248,17 @@ test('三项收尾护栏：工作台 KeepAlive + 受控 DropZone + 歌诀清空�
   }
   const chants = read('src/views/TcmChants.vue')
   assert.match(chants, /askConfirm\(\{[\s\S]*clearRecited/, '歌诀清空背诵进度未接二次确认')
+})
+
+test('A+C 导航契约：极简侧栏 + 常用固定 + 3 格底栏 + ⌘K 覆盖空间名', () => {
+  const app = read('src/App.vue')
+  const lit = (app.match(/const PINNED_ROUTES = \[([^\]]*)\]/) || [])[1] || ''
+  const routes = [...lit.matchAll(/'([^']+)'/g)].map((m) => m[1])
+  assert.equal(routes.length, 7, `常用固定数量异常：${routes.length}`)
+  for (const r of routes) assert.ok(TOOLS_REGISTRY.some((t) => t.route === r), `常用固定 ${r} 不在 Registry`)
+  assert.ok(routes.includes('/hash') && routes.includes('/archive'), '常用固定应保留既有可达路径 /hash 与 /archive')
+  assert.ok(!app.includes('expandedSpaces') && !app.includes('onSpaceToggle'), '侧栏仍残留空间展开态')
+  assert.ok(app.includes('data-testid="tabbar-search"'), '移动底栏缺少搜索格')
+  const pal = read('src/components/CommandPalette.vue')
+  assert.ok(pal.includes('spaceTitle(sp)') && pal.includes('spaceOfRoute(r.route)'), '命令面板未注入空间名检索')
 })

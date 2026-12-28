@@ -1,5 +1,5 @@
-// 布局 / 导航 e2e（完整重构定稿形态）：
-// 单一可折叠侧栏、极简上下文顶栏、三空间、空间底栏、命令面板唯一入口、平台底线。
+// 布局 / 导航 e2e（A+C 形态）：
+// 单一可折叠侧栏（首页 + 常用固定 + 最近使用）、极简上下文顶栏、3 格底栏、⌘K 命令面板、平台底线。
 import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/'
@@ -45,12 +45,15 @@ try {
       ctxBrandDisplay: ctxBrand ? getComputedStyle(ctxBrand).display : 'none',
       homeFirst: nav ? !!nav.firstElementChild && nav.firstElementChild.classList.contains('sb-home') : false,
       homeInSpace: [...document.querySelectorAll('.sb-space-body a')].some((a) => a.getAttribute('href') === '/'),
+      pinnedCap: (document.querySelector('.sb-nav .sb-group') || {}).textContent || '',
+      pinnedPaths: [...document.querySelectorAll('.sb-nav .sb-link')].map((a) => a.getAttribute('href')),
       spaceCrumb: !!document.querySelector('.crumbs .crumb'),
       crumbTitle: (document.querySelector('.crumbs .crumb-title') || {}).textContent || '',
     }
   })
   check('桌面：唯一侧栏默认展开 220px 带文字', d.sbW >= 200 && d.sbW <= 240 && d.sbText !== 'none', JSON.stringify(d))
-  check('桌面：三大空间入口 + 带文字工具链接', d.spaceBtns === 3 && d.sbLinks >= 10, `spaces=${d.spaceBtns} links=${d.sbLinks}`)
+  check('桌面：常用固定 7 项 + 无空间树', d.spaceBtns === 0 && d.sbLinks === 7 && d.pinnedCap === '常用工具' && d.pinnedPaths.includes('/hash'),
+    `spaces=${d.spaceBtns} links=${d.sbLinks} cap=${d.pinnedCap} paths=${d.pinnedPaths.join(',')}`)
   check('桌面：品牌字标完整（折叠按钮纯图标，不再挤断成 Loc）', d.brand === 'LocalForge' && !d.brandClipped, JSON.stringify({ brand: d.brand, clipped: d.brandClipped }))
   check('桌面：不重复 logo（LF 徽标仅在手机侧栏隐藏时出现）', d.ctxBrandDisplay === 'none', d.ctxBrandDisplay)
   check('桌面：首页为一级入口（侧栏首位、不挂在工坊分组下、面包屑无「工坊 /」）',
@@ -61,13 +64,13 @@ try {
   check('桌面：无底部标签栏', d.tabbar === 'none', d.tabbar)
   check('桌面：零横向溢出', !(await noOverflow()), await noOverflow())
 
-  // 折叠态：64px，仅 3 空间图标 + 搜索，文案隐藏
+  // 折叠态：64px，仅 7 常用图标 + 搜索，文案隐藏
   await page.click('[data-testid="sidebar-collapse"]')
   await wait(250)
   const c = await page.evaluate(() => {
     const s = document.querySelector('.sidebar')
     const btn = document.querySelector('[data-testid="sidebar-collapse"]')
-    const icons = [...document.querySelectorAll('.sb-space-btn > i:first-child')]
+    const icons = [...document.querySelectorAll('.sb-link > i:first-child')]
       .filter((x) => getComputedStyle(x).display !== 'none')
     return {
       w: Math.round(s.getBoundingClientRect().width),
@@ -82,7 +85,7 @@ try {
     }
   })
   check('折叠态：64px 且文案隐藏', c.w <= 66 && c.txt === 'none', JSON.stringify(c))
-  check('折叠态：保留 3 空间图标且不渲染工具链接', c.icons === 3 && c.links === 0, JSON.stringify(c))
+  check('折叠态：保留 7 常用图标且文案隐藏', c.icons === 7 && c.links === 7, JSON.stringify(c))
   check('折叠态：展开按钮 ≥44×44 且含 title', c.btnW >= 44 && c.btnH >= 44 && !!c.title, JSON.stringify(c))
   check('折叠态：全部文案隐藏（含首页 / PRO 卡片）且侧栏无横向溢出',
     c.allTextHidden && c.sbScrollW <= c.sbClientW + 1, JSON.stringify({ allTextHidden: c.allTextHidden, scrollW: c.sbScrollW, clientW: c.sbClientW }))
@@ -110,6 +113,11 @@ try {
   await wait(150)
   const step1 = await idxOf()
   check('命令面板：一次 ArrowDown 只前进 1 项', step1 - step0 === 1, `${step0} → ${step1}`)
+  await page.type('.p-input input', '工坊'); await wait(200)
+  const spHit = await page.evaluate(() => document.querySelectorAll('.p-item').length)
+  check('命令面板：空间名「工坊」可检索命中', spHit > 0, `hits=${spHit}`)
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control')
+  await page.keyboard.press('Backspace')
   await page.type('.p-input input', 'ocr'); await wait(200)
   const hit = await page.evaluate(() => (document.querySelector('.p-item .p-title') || {}).textContent || '')
   check('命令面板：搜索 ocr 命中', /OCR/i.test(hit), `首条="${hit}"`)
@@ -150,20 +158,21 @@ try {
   check('平板 768：窄侧栏 200px 仍能装下完整字标', tbl.sbW >= 190 && tbl.brand === 'LocalForge' && !tbl.brandClipped, JSON.stringify({ sbW: tbl.sbW, brand: tbl.brand, clipped: tbl.brandClipped }))
   check('平板：零横向溢出', !(await noOverflow()), await noOverflow())
 
-  // ---------- 手机 360×780：空间底栏 5 格 + 唯一高亮 + 平台底线 ----------
+  // ---------- 手机 360×780：极简底栏 3 格 + 唯一高亮 + 平台底线 ----------
   await page.setViewport({ width: 360, height: 780, isMobile: true, hasTouch: true })
   await page.goto(BASE, { waitUntil: 'networkidle0' })
   await wait(300)
   const m = await page.evaluate(() => ({
     tabs: document.querySelectorAll('.tabbar .tab').length,
     active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
+    tabSearch: !!document.querySelector('.tabbar [data-testid="tabbar-search"]'),
     search: !!document.querySelector('.ctxbar [data-testid="mobile-search"]'),
     more: !!document.querySelector('[data-testid="more-toggle"]'),
     ctxH: Math.round(document.querySelector('.ctxbar').getBoundingClientRect().height),
     brand: (document.querySelector('.ctx-brand') || {}).textContent.trim(),
     brandShown: (() => { const b = document.querySelector('.ctx-brand'); return b ? getComputedStyle(b).display !== 'none' : false })(),
   }))
-  check('手机：底栏 5 格空间导航（首页唯一高亮）', m.tabs === 5 && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
+  check('手机：底栏 3 格极简导航（首页唯一高亮 + 搜索格）', m.tabs === 3 && m.tabSearch && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
   check('手机：顶栏含搜索与更多入口、首页显示 LF', m.search && m.more && m.brand === 'LF', JSON.stringify(m))
   check('手机：侧栏隐藏时 LF 徽标作为唯一品牌可见', m.brandShown, JSON.stringify({ brandShown: m.brandShown }))
   check('手机：顶栏不折行（≤52px）', m.ctxH <= 52, `ctxH=${m.ctxH}`)
@@ -196,6 +205,11 @@ try {
   await page.evaluate(() => document.querySelector('[data-testid="mobile-search"]').click())
   await wait(200)
   check('手机：顶栏搜索打开命令面板', await page.evaluate(() => !!document.querySelector('.palette')))
+  await page.keyboard.press('Escape')
+  await wait(150)
+  await page.evaluate(() => document.querySelector('[data-testid="tabbar-search"]').click())
+  await wait(200)
+  check('手机：底栏搜索格打开命令面板', await page.evaluate(() => !!document.querySelector('.palette')))
   const touchPal = await page.evaluate(() => ({
     path: getComputedStyle(document.querySelector('.palette .p-path') || document.body).display,
     foot: getComputedStyle(document.querySelector('.palette .p-foot') || document.body).display,

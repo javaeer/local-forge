@@ -2,8 +2,8 @@
 import { ref, computed, provide, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
-  SPACES, CATEGORIES, spaceOfRoute, categoryOfRoute, categoriesOfSpace, toolsOfSpace,
-  NAV, navByPath, navTitle, navShort, groupLabel, TAB_ITEMS, activeTabOf, spaceTitle, shellText,
+  spaceOfRoute, NAV, navByPath, navTitle,
+  TAB_ITEMS, activeTabOf, spaceTitle, shellText,
 } from './lib/nav.js'
 import { currentTheme, toggleTheme } from './lib/theme.js'
 import { recordUsage, getHistory } from './lib/history.js'
@@ -27,13 +27,16 @@ function loadUiPrefs() {
 }
 const _uiPrefs = loadUiPrefs()
 function saveUiPrefs() {
-  try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ sidebarCollapsed: sidebarCollapsed.value, expandedSpaces: expandedSpaces.value })) } catch { /* ignore */ }
+  try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ sidebarCollapsed: sidebarCollapsed.value })) } catch { /* ignore */ }
 }
+
+// 侧栏常用固定入口：高频工具直达，完整目录交给首页货架与 ⌘K 命令面板。
+// 含 /archive 与 /hash（兼顾修饰键点击与任务中心切页的既有可达路径）。
+const PINNED_ROUTES = ['/batch', '/pdf', '/image-convert', '/archive', '/hash', '/text', '/classics']
 
 const route = useRoute()
 const router = useRouter()
 const sidebarCollapsed = ref(!!_uiPrefs.sidebarCollapsed)          // 默认展开带文字；折叠是专注当前任务的临时态
-const expandedSpaces = ref(Array.isArray(_uiPrefs.expandedSpaces) && _uiPrefs.expandedSpaces.length ? _uiPrefs.expandedSpaces : ['files'])
 const paletteOpen = ref(false)
 const moreOpen = ref(false)
 const langMenu = ref(false)
@@ -51,16 +54,6 @@ function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value; s
 function onToggleTheme() { theme.value = toggleTheme() }
 function pickLocale(l) { setLocale(l); langMenu.value = false; moreOpen.value = false }
 function toggleLangMenu() { langMenu.value = !langMenu.value }
-function onSpaceToggle(id) {
-  if (sidebarCollapsed.value) {
-    router.push('/spaces/' + id)
-    return
-  }
-  expandedSpaces.value = expandedSpaces.value.includes(id)
-    ? expandedSpaces.value.filter((x) => x !== id)
-    : [...expandedSpaces.value, id]
-  saveUiPrefs()
-}
 function onNavClick(e, path) {
   if (e.metaKey || e.ctrlKey) {
     e.preventDefault()
@@ -79,8 +72,7 @@ const activeTab = computed(() => activeTabOf(route.path))
 const currentSpace = computed(() => spaceOfRoute(route.path))
 const isHome = computed(() => route.path === '/')
 const isReader = computed(() => !!route.meta?.reading)
-const isLeafTool = computed(() =>
-  activeTab.value !== 'home' && activeTab.value !== 'me' && !route.path.startsWith('/spaces/'))
+const isLeafTool = computed(() => activeTab.value === 'tool')
 const pageLabel = computed(() => {
   const n = navByPath(route.path)
   return (n && navTitle(n)) || (route.meta && route.meta.titleKey && T(route.meta.titleKey)) || t('app.brand')
@@ -88,7 +80,7 @@ const pageLabel = computed(() => {
 const themeLabel = computed(() => (theme.value === 'light' ? t('app.darkMode') : t('app.lightMode')))
 const themeIcon = computed(() => (theme.value === 'light' ? 'bi-moon-stars' : 'bi-sun'))
 const localeLabel = computed(() => LOCALE_SHORT[locale.value] || 'EN')
-const toolsOfCategory = (id) => (CATEGORIES.find((c) => c.id === id)?.routes || []).map(navByPath).filter(Boolean)
+const pinnedItems = PINNED_ROUTES.map(navByPath).filter(Boolean)
 const recentItems = computed(() => recent.value.slice(0, 5))
 const recentBase = (r) => String((r && (r.path || r.route)) || '').split('?')[0]
 const recentTool = (r) => navTitle(navByPath(recentBase(r))) || recentBase(r)
@@ -108,8 +100,6 @@ function resetContentState() {
 watch(() => route.fullPath, () => {
   closeOverlays()
   resetContentState()
-  const sp = spaceOfRoute(route.path)
-  if (sp && !expandedSpaces.value.includes(sp)) { expandedSpaces.value = [...expandedSpaces.value, sp]; saveUiPrefs() }
   document.body.dataset.skeleton = route.meta?.skeleton || ''
   loadRecent()
 }, { immediate: true })
@@ -186,35 +176,21 @@ onUnmounted(() => {
 
 
       <nav class="sb-nav">
-        <!-- 首页是一级入口：与三个空间同级，不再挂在「工坊 → 常用」下 -->
+        <!-- 极简入口：首页直达完整货架，侧栏只放常用固定与最近使用；分类与空间退居首页 / 面包屑 / ⌘K -->
         <RouterLink to="/" class="sb-home" :class="{ active: isHome }"
           @click="onNavClick($event, '/')" :title="shellText('home')">
           <i class="bi bi-house"></i>
           <span class="sb-text">{{ shellText('home') }}</span>
         </RouterLink>
-        <div v-for="sp in SPACES" :key="sp.id" class="sb-space">
-          <button class="sb-space-btn" type="button" :data-space="sp.id"
-            :class="{ active: activeTab === sp.id, open: expandedSpaces.includes(sp.id) }"
-            @click="onSpaceToggle(sp.id)" :title="spaceTitle(sp.id)"
-            :aria-expanded="expandedSpaces.includes(sp.id)">
-            <i class="bi" :class="sp.icon"></i>
-            <span class="sb-text">{{ spaceTitle(sp.id) }}</span>
-            <i class="bi bi-chevron-down sb-text sb-caret"></i>
-          </button>
-          <div v-if="!sidebarCollapsed && expandedSpaces.includes(sp.id)" class="sb-space-body">
-            <template v-for="c in categoriesOfSpace(sp.id)" :key="c.id">
-              <div v-if="toolsOfCategory(c.id).length" class="sb-group">{{ groupLabel(c.id) }}</div>
-              <RouterLink
-                v-for="n in toolsOfCategory(c.id)" :key="n.path" :to="n.path"
-                class="sb-link" :class="{ active: route.path === n.path }"
-                @click="onNavClick($event, n.path)" :title="navTitle(n)"
-              >
-                <i class="bi" :class="n.icon"></i>
-                <span class="sb-text">{{ navTitle(n) }}</span>
-              </RouterLink>
-            </template>
-          </div>
-        </div>
+        <div v-if="!sidebarCollapsed" class="sb-group">{{ shellText('pinned') }}</div>
+        <RouterLink
+          v-for="n in pinnedItems" :key="n.path" :to="n.path"
+          class="sb-link" :class="{ active: route.path === n.path }"
+          @click="onNavClick($event, n.path)" :title="navTitle(n)"
+        >
+          <i class="bi" :class="n.icon"></i>
+          <span class="sb-text">{{ navTitle(n) }}</span>
+        </RouterLink>
 
         <div v-if="!sidebarCollapsed && recentItems.length" class="sb-recent">
           <div class="sb-group">{{ shellText('recent') }}</div>
@@ -304,13 +280,20 @@ onUnmounted(() => {
       </footer>
     </div>
 
-    <!-- ============ 移动空间底栏（仅一级页，工具内页让位给吸底主操作栏） ============ -->
+    <!-- ============ 移动极简底栏（仅一级页，工具内页让位给吸底主操作栏） ============ -->
     <nav v-if="!isLeafTool" class="tabbar" :aria-label="shellText('spaceNav')">
-      <RouterLink v-for="item in TAB_ITEMS" :key="item.id" :to="item.path" class="tab"
-        :class="{ active: activeTab === item.id }" :aria-current="activeTab === item.id ? 'page' : undefined">
-        <i class="bi" :class="item.icon"></i>
-        <span>{{ T(item.titleKey) }}</span>
-      </RouterLink>
+      <template v-for="item in TAB_ITEMS" :key="item.id">
+        <button v-if="item.id === 'search'" type="button" class="tab" data-testid="tabbar-search"
+          @click="openPalette" :aria-label="T(item.titleKey)">
+          <i class="bi" :class="item.icon"></i>
+          <span>{{ T(item.titleKey) }}</span>
+        </button>
+        <RouterLink v-else :to="item.path" class="tab"
+          :class="{ active: activeTab === item.id }" :aria-current="activeTab === item.id ? 'page' : undefined">
+          <i class="bi" :class="item.icon"></i>
+          <span>{{ T(item.titleKey) }}</span>
+        </RouterLink>
+      </template>
     </nav>
 
     <!-- ============ 更多 / 设置抽屉（移动端主入口，桌面亦可） ============ -->
@@ -393,7 +376,7 @@ onUnmounted(() => {
 .sidebar.collapsed .sb-text { display: none; }
 .sidebar.collapsed .sb-collapse,
 .sidebar.collapsed .sb-search,
-.sidebar.collapsed .sb-space-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+.sidebar.collapsed .sb-link { justify-content: center; padding-left: 0; padding-right: 0; }
 .sidebar.collapsed .lang-wrap { width: 44px; }
 .sidebar.collapsed .sb-foot > .sb-theme { justify-content: center; padding: 0; width: 44px; }
 
@@ -436,23 +419,6 @@ onUnmounted(() => {
 }
 .sb-home i { font-size: 17px; width: 20px; text-align: center; flex: none; color: var(--accent); }
 .sidebar.collapsed .sb-home { justify-content: center; padding-left: 0; padding-right: 0; }
-.sb-space { display: flex; flex-direction: column; }
-.sb-space-btn {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
-  padding: 0 10px; border: none; border-radius: 8px; background: transparent;
-  color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 600;
-  text-align: left; position: relative; transition: .15s; white-space: nowrap;
-}
-.sb-space-btn:hover { background: var(--bg-2); color: var(--txt); }
-.sb-space-btn.active { color: var(--txt); background: var(--bg-2); }
-.sb-space-btn.active::before {
-  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
-  border-radius: 0 3px 3px 0; background: var(--accent);
-}
-.sb-space-btn i:first-child { font-size: 17px; width: 20px; text-align: center; flex: none; color: var(--accent); }
-.sb-space-btn .sb-caret { margin-left: auto; font-size: 12px; color: var(--faint); transition: .15s; }
-.sb-space-btn:not(.open) .sb-caret { transform: rotate(-90deg); }
-.sb-space-body { display: flex; flex-direction: column; padding: 2px 0 6px 8px; border-left: 1px solid var(--line); margin-left: 18px; }
 .sb-group { font-size: 12px; color: var(--faint); letter-spacing: .4px; padding: 10px 8px 4px; white-space: nowrap; }
 .sb-link {
   display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 9px; border-radius: 8px;
@@ -513,7 +479,7 @@ onUnmounted(() => {
   border: 1px solid transparent; background: transparent; color: var(--muted); transition: .15s;
 }
 .icon-btn:hover { border-color: var(--line); color: var(--txt); background: var(--bg-2); }
-.icon-btn:focus-visible, .sb-collapse:focus-visible, .sb-space-btn:focus-visible, .sb-theme:focus-visible {
+.icon-btn:focus-visible, .sb-collapse:focus-visible, .sb-link:focus-visible, .sb-theme:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .ctx-search, .ctx-more { display: none; }
@@ -553,7 +519,7 @@ kbd {
 }
 .sheet-langs button.active { border-color: var(--accent); color: var(--accent); }
 
-/* ---------- 移动空间底栏 ---------- */
+/* ---------- 移动极简底栏 ---------- */
 .tabbar { display: none; }
 
 /* ============ 断点：600 / 900 / 1200 ============ */
@@ -562,7 +528,6 @@ kbd {
   .sidebar.collapsed { width: 64px; }
   .brand { font-size: 16px; gap: 7px; }
   .brand i { font-size: 18px; }
-  .sb-space-btn { font-size: 13px; }
   .sb-group { display: none; }
 }
 @media (max-width: 599px) {
@@ -580,7 +545,7 @@ kbd {
   }
   .tab {
     flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    border: none; background: transparent; color: var(--muted); text-decoration: none; font-size: 11px;
+    border: none; background: transparent; color: var(--muted); text-decoration: none; font-size: 11px; cursor: pointer; font-family: inherit;
   }
   .tab i { font-size: 20px; }
   .tab.active { color: var(--accent); }

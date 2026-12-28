@@ -47,7 +47,7 @@ try {
   check('320px：DropZone 触屏隐藏拖拽文案',
     await page.evaluate(() => getComputedStyle(document.querySelector('.dropzone .dz-main')).display === 'none'))
 
-  // 空间底栏高亮归属：三个空间总览页均 5 格唯一高亮
+  // 极简底栏高亮归属：三个空间总览页均 3 格、首页唯一高亮且搜索格可用
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   for (const path of ['/spaces/files', '/spaces/studio', '/spaces/library']) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
@@ -55,9 +55,10 @@ try {
     const got = await page.evaluate(() => ({
       tabs: document.querySelectorAll('.tabbar .tab').length,
       active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
+      tabSearch: !!document.querySelector('.tabbar [data-testid="tabbar-search"]'),
     }))
-    check(`${path}：底栏 5 格且唯一高亮`,
-      got.tabs === 5 && got.active.length === 1 && got.active[0] === path, JSON.stringify(got))
+    check(`${path}：底栏 3 格且首页唯一高亮`,
+      got.tabs === 3 && got.tabSearch && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
   }
   // 工具内页隐藏底栏，顶栏面包屑显示所属空间
   for (const [path, spaceName] of [
