@@ -92,7 +92,7 @@ try {
       pane.pane === 'preview' && pane.shown === 1 && pane.h > 40, JSON.stringify(pane))
   }
 
-  // ---------- 骨架 C：240px 目录 + 72ch 正文、关极光、行高 1.85、移动目录抽屉 ----------
+  // ---------- 骨架 C：目录 + 36em 正文、行高 1.85、吸顶工具条、移动目录抽屉（不隐藏正文）、偏好持久化 ----------
   await page.setViewport({ width: 1440, height: 900 })
   for (const path of ['/bencao', '/classics', '/tcmbooks']) {
     await goto(path, 'domcontentloaded')
@@ -103,54 +103,86 @@ try {
       const reader = document.querySelector('.content.sk-C .reader')
       const body = document.querySelector('.content.sk-C .piece-body')
       const before = getComputedStyle(document.body, '::before')
+      const bar = document.querySelector('.content.sk-C .reader-toolbar')
       return {
         cols: reader ? getComputedStyle(reader).gridTemplateColumns.split(' ').length : 0,
         lh: body ? parseFloat(getComputedStyle(body).lineHeight) / parseFloat(getComputedStyle(body).fontSize) : 0,
         aurora: before.content,
-        hasBar: !!document.querySelector('.c-bar'),
+        hasBar: !!bar,
+        sticky: bar ? getComputedStyle(bar).position : '',
       }
     })
-    check(`C 骨架桌面 ${path}：目录 + 正文 + 1.85 行高 + 无极光/网格伪元素`,
-      c.cols === 2 && c.lh >= 1.84 && (c.aurora === 'none' || c.aurora === 'normal') && c.hasBar, JSON.stringify(c))
+    check(`C 骨架桌面 ${path}：目录 + 正文 + 1.85 行高 + 吸顶工具条 + 无极光/网格伪元素`,
+      c.cols === 2 && c.lh >= 1.84 && (c.aurora === 'none' || c.aurora === 'normal') && c.hasBar && c.sticky === 'sticky', JSON.stringify(c))
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   await goto('/bencao', 'domcontentloaded')
+  await page.waitForSelector('.content.sk-C .piece-body', { timeout: 15000 }).catch(() => {})
   const c0 = await page.evaluate(() => ({
-    toggle: getComputedStyle(document.querySelector('.c-bar .c-toc-toggle')).display,
+    toggle: getComputedStyle(document.querySelector('.reader-toolbar .c-toc-toggle')).display,
     toc: getComputedStyle(document.querySelector('.reader .toc')).display,
-    size: document.querySelector('.content.sk-C').style.getPropertyValue('--reader-size'),
+    piece: getComputedStyle(document.querySelector('.reader .piece')).display,
+    pieceH: document.querySelector('.reader .piece')?.getBoundingClientRect().height || 0,
   }))
-  check('C 骨架手机：目录默认收起、首屏直读正文', c0.toggle === 'flex' && c0.toc === 'none', JSON.stringify(c0))
-  await page.evaluate(() => document.querySelector('.c-bar .c-toc-toggle').click())
-  await wait(120)
-  const c1 = await page.evaluate(() => ({
-    open: document.querySelector('.content.sk-C').classList.contains('c-toc-open'),
-    toc: getComputedStyle(document.querySelector('.reader .toc')).display,
-  }))
-  check('C 骨架手机：目录抽屉可打开', c1.open && c1.toc === 'block', JSON.stringify(c1))
-  await page.evaluate(() => document.querySelector('.c-bar .c-toc-toggle').click())
-  await page.evaluate(() => document.querySelector('.c-bar button[aria-label="放大字号"]').click())
-  const c2 = await page.evaluate(() => document.querySelector('.content.sk-C').style.getPropertyValue('--reader-size'))
-  check('C 骨架手机：A+ 字号生效', c0.size === '16px' && c2 === '17px', `${c0.size} → ${c2}`)
-  await page.evaluate(() => document.querySelector('.c-bar button[aria-pressed]').click())
-  check('C 骨架：衬线切换生效', await page.evaluate(() => document.querySelector('.content.sk-C').classList.contains('serif-on')))
+  check('C 骨架手机：目录默认收起、首屏直读正文', c0.toggle === 'flex' && c0.toc === 'none' && c0.pieceH > 200, JSON.stringify(c0))
+  await page.evaluate(() => document.querySelector('.reader-toolbar .c-toc-toggle').click())
+  await wait(200)
+  const c1 = await page.evaluate(() => {
+    const sheet = document.querySelector('[data-testid="reader-toc-sheet"]')
+    const piece = document.querySelector('.reader .piece')
+    return {
+      open: !!sheet,
+      tocSheet: !!sheet && sheet.querySelectorAll('.toc-item').length > 0,
+      pieceVisible: !!piece && getComputedStyle(piece).display !== 'none' && piece.getBoundingClientRect().height > 200,
+    }
+  })
+  check('C 骨架手机：目录抽屉可打开（独立 Bottom Sheet），正文留在底层不隐藏', c1.open && c1.tocSheet && c1.pieceVisible, JSON.stringify(c1))
+  await page.keyboard.press('Escape')
+  await wait(200)
+  check('C 骨架手机：目录抽屉 Esc 关闭', await page.evaluate(() => !document.querySelector('[data-testid="reader-toc-sheet"]')))
 
-  // 复现评审 P0：在阅读页打开目录/衬线后跳走，残留 c-toc-open 会把下一页正文隐藏
-  await page.evaluate(() => document.querySelector('.c-bar .c-toc-toggle').click())
+  // Aa 设置面板：字号与字体同样走移动抽屉，改动写入根级并持久化
+  await page.evaluate(() => document.querySelector('.reader-toolbar [data-testid="reader-prefs-btn"]').click())
+  await wait(200)
+  const cPrefs = await page.evaluate(() => ({
+    open: !!document.querySelector('[data-testid="reader-prefs-sheet"]'),
+    size: parseFloat(document.documentElement.style.getPropertyValue('--reader-size')) || 0,
+  }))
+  check('C 骨架手机：Aa 设置抽屉可打开', cPrefs.open && cPrefs.size === 17, JSON.stringify(cPrefs))
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[data-testid="reader-prefs-sheet"] .rp-step')].find((b) => b.textContent.trim() === 'A+')
+    btn?.click()
+  })
   await wait(120)
+  const c2 = await page.evaluate(() => document.documentElement.style.getPropertyValue('--reader-size'))
+  check('C 骨架手机：A+ 字号生效（17 → 18）', cPrefs.size === 17 && c2 === '18px', `${cPrefs.size}px → ${c2}`)
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('[data-testid="reader-prefs-sheet"] .rp-seg button')].find((b) => /宋/.test(b.textContent))
+    btn?.click()
+  })
+  await wait(120)
+  check('C 骨架：衬线切换生效', await page.evaluate(() => document.documentElement.getAttribute('data-reader-font') === 'serif'))
+  await page.evaluate(() => document.querySelector('[data-testid="reader-prefs-sheet"] .sheet-close')?.click())
+  await wait(150)
+
+  // 跨路由：不再清理阅读偏好（应保留），但目录抽屉等瞬时状态不泄漏到下一页
   await goto('/me')
   const leaked = await page.evaluate(() => {
     const el = document.querySelector('.content')
     return {
       toc: el.classList.contains('c-toc-open'),
-      serif: el.classList.contains('serif-on'),
-      size: el.style.getPropertyValue('--reader-size'),
+      sheet: !!document.querySelector('[data-testid="reader-toc-sheet"]'),
+      size: document.documentElement.style.getPropertyValue('--reader-size'),
+      font: document.documentElement.getAttribute('data-reader-font'),
       pane: el.dataset.pane || '',
       bodyH: document.body.scrollHeight,
     }
   })
-  check('跨路由状态复位：目录抽屉/衬线/字号不泄漏到下一页',
-    !leaked.toc && !leaked.serif && !leaked.size && !leaked.pane && leaked.bodyH > 200, JSON.stringify(leaked))
+  check('跨路由：阅读偏好保留、抽屉不泄漏、正文正常',
+    !leaked.toc && !leaked.sheet && leaked.size === '18px' && leaked.font === 'serif' && !leaked.pane && leaked.bodyH > 200, JSON.stringify(leaked))
+  // 还原默认偏好，避免影响后续套件
+  await page.evaluate(() => { try { localStorage.removeItem('lf-reader-prefs-v1'); localStorage.removeItem('lf-reader-memory-v1'); localStorage.removeItem('lf-reader-notes-v1') } catch {} })
+  await page.reload({ waitUntil: 'domcontentloaded' })
 
   // 复现评审 P0：B 骨架切到「预览」后跳到非 B 页，data-pane 不得残留
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })

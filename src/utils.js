@@ -1,3 +1,6 @@
+import { pushToast } from './lib/toast.js'
+import { T } from './lib/i18n.dev.js'
+
 export function formatSize(bytes) {
   if (bytes == null || isNaN(bytes)) return ''
   if (bytes < 1024) return bytes + ' B'
@@ -15,7 +18,7 @@ export function formatSize(bytes) {
 let downloadHook = null
 export function setDownloadHook(fn) { downloadHook = fn }
 
-export function downloadBlob(blob, filename) {
+export function downloadBlob(blob, filename, opts = {}) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -26,6 +29,9 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
   if (downloadHook) {
     try { downloadHook({ filename }) } catch { /* 钩子异常不应阻断下载 */ }
+  }
+  if (opts.toast !== false && typeof document !== 'undefined') {
+    try { pushToast('ok', T('ui.common.downloaded', { name: filename })) } catch { /* ignore */ }
   }
 }
 

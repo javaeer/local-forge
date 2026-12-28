@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { T } from '../lib/i18n.dev.js'
 import {
   loadChants,
@@ -13,9 +13,16 @@ import {
   setRecited,
   clearRecited,
 } from '../lib/tcmchants.js'
+import { copyWithToast } from '../lib/clipboard.js'
+import { pushToast } from '../lib/toast.js'
+import { getLastReading } from '../lib/reader-memory.js'
+import { focusPieceStart, scrollToParagraph } from '../lib/reader-scroll.js'
+import ReaderShell from '../components/reader/ReaderShell.vue'
+import ReaderText from '../components/reader/ReaderText.vue'
 
 /* ---------------- 加载与浏览 ---------------- */
 
+const ROUTE = '/chants'
 const lib = ref(null)
 const loading = ref(true)
 const error = ref('')
@@ -23,9 +30,9 @@ const tab = ref('browse') // browse | recite
 const bookIdx = ref(0)
 const query = ref('')
 const current = ref(null)
-const toast = ref('')
 
 const book = computed(() => (lib.value ? lib.value.books[bookIdx.value] : null))
+const bookKey = computed(() => book.value?.id || 'default')
 const flat = computed(() => !book.value || book.value.groups.length <= 1)
 const results = computed(() => (lib.value && query.value.trim() ? searchChants(lib.value, query.value, { book: bookIdx.value }) : null))
 const list = computed(() => results.value || book.value?.items || [])
@@ -39,7 +46,14 @@ const groups = computed(() => {
 onMounted(async () => {
   try {
     lib.value = await loadChants()
-    current.value = lib.value.books[0]?.items[0] || null
+    let picked = null
+    const last = getLastReading(ROUTE)
+    if (last) {
+      const bi = lib.value.books.findIndex((b) => b.id === last.bookKey)
+      const it = bi >= 0 ? lib.value.books[bi].items.find((x) => String(x.id) === String(last.itemId)) : null
+      if (bi >= 0 && it) { bookIdx.value = bi; picked = it }
+    }
+    current.value = picked || lib.value.books[0]?.items[0] || null
     refreshProgress()
   } catch (e) {
     error.value = e.message || String(e)
@@ -48,14 +62,27 @@ onMounted(async () => {
   }
 })
 
-watch(bookIdx, () => {
+function setBook(i) {
+  if (i === bookIdx.value) return
+  bookIdx.value = i
   query.value = ''
   current.value = book.value?.items[0] || null
-})
+  nextTick(() => focusPieceStart())
+}
 
 function pick(it) {
   current.value = it
+  nextTick(() => focusPieceStart())
 }
+
+const curIdx = computed(() => {
+  if (!current.value) return -1
+  return list.value.findIndex((x) => x.id === current.value.id)
+})
+const canPrev = computed(() => curIdx.value > 0)
+const canNext = computed(() => curIdx.value >= 0 && curIdx.value < list.value.length - 1)
+const prevTitle = computed(() => (canPrev.value ? list.value[curIdx.value - 1]?.title || '' : ''))
+const nextTitle = computed(() => (canNext.value ? list.value[curIdx.value + 1]?.title || '' : ''))
 
 function shift(step) {
   const arr = list.value
@@ -76,13 +103,20 @@ function randomPick() {
 const verseLines = computed(() => (current.value ? splitVerses(current.value.verse) : []))
 const isSuspect = computed(() => current.value?.note?.includes('【存疑') || false)
 
-async function copyVerse() {
-  try {
-    await navigator.clipboard.writeText(`${current.value.title}\n${current.value.verse}`)
-    flash(T('views.tcmChants.copied'))
-  } catch {
-    flash(T('views.tcmChants.copyFail'))
+function onJumpNote({ itemId, para }) {
+  const b = lib.value?.books.find((x) => x.items.some((it) => String(it.id) === String(itemId)))
+  if (b) {
+    const bi = lib.value.books.indexOf(b)
+    if (bi !== bookIdx.value) { bookIdx.value = bi; query.value = '' }
+    const it = b.items.find((x) => String(x.id) === String(itemId))
+    if (it) current.value = it
   }
+  nextTick(() => setTimeout(() => scrollToParagraph(para), 40))
+}
+
+async function copyVerse() {
+  if (!current.value) return
+  await copyWithToast(`${current.value.title}\n${current.value.verse}`, T('views.tcmChants.copied'))
 }
 
 /* ---------------- 背诵 ---------------- */
@@ -174,24 +208,13 @@ function toggleRecited() {
 function resetProgress() {
   clearRecited()
   refreshProgress()
-}
-
-let toastTimer = null
-function flash(msg) {
-  toast.value = msg
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value = ''), 2200)
+  pushToast('info', T('views.tcmChants.unmarkRecited'))
 }
 </script>
 
 <template>
   <h1 class="page-title">{{ T('views.tcmChants.title') }}</h1>
   <p class="page-sub">{{ T('views.tcmChants.sub') }}</p>
-
-  <div class="disclaimer">
-    <i class="bi bi-heart-pulse"></i>
-    <span>{{ T('views.tcmChants.disclaimer') }}</span>
-  </div>
 
   <div v-if="loading" class="msg info">{{ T('views.tcmChants.loading') }}</div>
   <div v-else-if="error" class="msg err">
@@ -209,93 +232,96 @@ function flash(msg) {
     </div>
 
     <!-- 浏览 -->
-    <template v-if="tab === 'browse'">
-      <div class="tabs book-tabs">
-        <button
-          v-for="(b, i) in lib.books"
-          :key="b.id"
-          :class="{ active: bookIdx === i }"
-          @click="bookIdx = i"
-        >
-          <i class="bi bi-book"></i>
-          {{ b.name }}
-          <span class="cnt">{{ b.n }}</span>
+    <ReaderShell v-if="tab === 'browse'"
+      :route-key="ROUTE" :book-key="bookKey" :current-id="current?.id" :current-title="current?.title || ''"
+      :prev-title="prevTitle" :next-title="nextTitle" :pos="curIdx + 1" :total="list.length"
+      :can-prev="canPrev" :can-next="canNext" v-model:query="query" :paragraphs="verseLines" :verse="true"
+      :search-placeholder="T('views.tcmChants.searchPlaceholder')" @prev="shift(-1)" @next="shift(1)" @jump-note="onJumpNote">
+      <template #books>
+        <details class="disclaimer">
+          <summary><i class="bi bi-heart-pulse"></i> {{ T('views.tcmChants.disclaimer') }}</summary>
+        </details>
+        <div class="tabs book-tabs">
+          <button
+            v-for="(b, i) in lib.books"
+            :key="b.id"
+            :class="{ active: bookIdx === i }"
+            @click="setBook(i)"
+          >
+            <i class="bi bi-book"></i>
+            {{ b.name }}
+            <span class="cnt">{{ b.n }}</span>
+          </button>
+        </div>
+      </template>
+
+      <template #toc>
+        <div v-if="query.trim()" class="toc-hit">{{ T('views.tcmChants.hits', { n: list.length }) }}</div>
+        <div v-for="g in groups" :key="g.name" class="toc-group">
+          <div v-if="g.name" class="toc-group-name">{{ g.name }}</div>
+          <button
+            v-for="it in g.items"
+            :key="it.id"
+            class="toc-item"
+            :class="{ active: current && current.id === it.id }"
+            :aria-current="current && current.id === it.id ? 'true' : undefined"
+            @click="pick(it)"
+          >
+            <span class="toc-title" v-safe-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
+            <i v-if="recitedMap[it.id]" class="bi bi-check2-circle ok"></i>
+          </button>
+        </div>
+        <div v-if="!list.length" class="toc-empty">{{ T('views.tcmChants.noHits') }}</div>
+      </template>
+      <template #toc-actions>
+        <button class="btn ghost rnd-btn" :aria-label="T('views.tcmChants.reciteFrom')" :title="T('views.tcmChants.reciteFrom')" :disabled="!current" @click="startFromCurrent">
+          <i class="bi bi-mic"></i><span class="vh-label">{{ T('views.tcmChants.reciteFrom') }}</span>
         </button>
-      </div>
-
-      <div class="row search-row">
-        <input v-model="query" class="input" :placeholder="T('views.tcmChants.searchPlaceholder')" spellcheck="false" />
-        <button class="btn ghost" @click="randomPick">
-          <i class="bi bi-shuffle"></i> {{ T('views.tcmChants.random') }}
+        <button class="btn ghost rnd-btn" :aria-label="T('views.tcmChants.random')" :title="T('views.tcmChants.random')" @click="randomPick">
+          <i class="bi bi-shuffle"></i><span class="vh-label">{{ T('views.tcmChants.random') }}</span>
         </button>
-        <button class="btn ghost" :disabled="!current" @click="startFromCurrent">
-          <i class="bi bi-mic"></i> {{ T('views.tcmChants.reciteFrom') }}
-        </button>
-        <span v-if="book" class="meta-note">{{ book.author }}</span>
-      </div>
+      </template>
+      <template #more>
+        <button type="button" role="menuitem" class="tb-menuitem" :disabled="!current" @click="startFromCurrent"><i class="bi bi-mic"></i> {{ T('views.tcmChants.reciteFrom') }}</button>
+      </template>
 
-      <div class="reader">
-        <aside class="toc">
-          <div v-if="query.trim()" class="toc-hit">{{ T('views.tcmChants.hits', { n: list.length }) }}</div>
-          <div v-for="g in groups" :key="g.name" class="toc-group">
-            <div v-if="g.name" class="toc-group-name">{{ g.name }}</div>
-            <button
-              v-for="it in g.items"
-              :key="it.id"
-              class="toc-item"
-              :class="{ active: current && current.id === it.id }"
-              @click="pick(it)"
-            >
-              <span class="toc-title" v-safe-html="query.trim() ? highlight(it.title, query) : escapeHtml(it.title)"></span>
-              <i v-if="recitedMap[it.id]" class="bi bi-check2-circle ok"></i>
-            </button>
+      <section v-if="current" class="piece" :aria-labelledby="'piece-title'">
+        <div class="piece-head">
+          <h2 id="piece-title" class="piece-title">{{ current.title }}</h2>
+          <div class="piece-meta">
+            <span v-if="current.group">{{ current.group }}</span>
+            <span>· {{ book.author }}</span>
           </div>
-          <div v-if="!list.length" class="toc-empty">{{ T('views.tcmChants.noHits') }}</div>
-        </aside>
+        </div>
 
-        <section v-if="current" class="piece">
-          <div class="piece-head">
-            <h2 class="piece-title">{{ current.title }}</h2>
-            <div class="piece-meta">
-              <span v-if="current.group">{{ current.group }}</span>
-              <span>· {{ book.author }}</span>
-            </div>
+        <div class="piece-body">
+          <ReaderText :paragraphs="verseLines" :route-key="ROUTE" :item-id="current.id" :search="query" />
+        </div>
+
+        <div v-if="current.note" class="piece-note">
+          <div class="note-label">
+            <i class="bi bi-chat-left-quote"></i>
+            {{ isSuspect ? T('views.tcmChants.mark') : T('views.tcmChants.note') }}
           </div>
+          <p v-safe-html="highlight(current.note, query)"></p>
+        </div>
 
-          <div class="piece-body">
-            <p v-for="(l, i) in verseLines" :key="i">{{ l }}</p>
-          </div>
+        <div class="piece-actions">
+          <button class="btn ghost" @click="copyVerse">
+            <i class="bi bi-clipboard"></i> {{ T('views.tcmChants.copy') }}
+          </button>
+          <span class="spacer"></span>
+          <button class="btn ghost icon" :disabled="!canPrev" :title="T('views.tcmChants.prev')" :aria-label="T('views.tcmChants.prev')" @click="shift(-1)">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button class="btn ghost icon" :disabled="!canNext" :title="T('views.tcmChants.next')" :aria-label="T('views.tcmChants.next')" @click="shift(1)">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </section>
 
-          <div v-if="current.note" class="piece-note">
-            <div class="note-label">
-              <i class="bi bi-chat-left-quote"></i>
-              {{ isSuspect ? T('views.tcmChants.mark') : T('views.tcmChants.note') }}
-            </div>
-            <p v-safe-html="highlight(current.note, query)"></p>
-          </div>
-
-          <div class="piece-actions">
-            <button class="btn ghost" @click="copyVerse">
-              <i class="bi bi-clipboard"></i> {{ T('views.tcmChants.copy') }}
-            </button>
-            <span class="spacer"></span>
-            <button class="btn ghost icon" :title="T('views.tcmChants.prev')" @click="shift(-1)">
-              <i class="bi bi-chevron-left"></i>
-            </button>
-            <button class="btn ghost icon" :title="T('views.tcmChants.next')" @click="shift(1)">
-              <i class="bi bi-chevron-right"></i>
-            </button>
-          </div>
-        </section>
-
-        <section v-else class="piece empty">{{ T('views.tcmChants.pickOne') }}</section>
-      </div>
-
-      <details class="src-note">
-        <summary><i class="bi bi-info-circle"></i> {{ T('views.tcmChants.source') }}</summary>
-        <p>{{ T('views.tcmChants.sourceBody') }}</p>
-      </details>
-    </template>
+      <section v-else class="piece empty">{{ T('views.tcmChants.pickOne') }}</section>
+    </ReaderShell>
 
     <!-- 背诵 -->
     <template v-else>
@@ -332,16 +358,16 @@ function flash(msg) {
         <button class="btn ghost" @click="pickRandom">
           <i class="bi bi-shuffle"></i> {{ T('views.tcmChants.reciteAgain') }}
         </button>
-        <button class="btn ghost icon" :title="T('views.tcmChants.unmarkRecited') + ' / ' + T('views.tcmChants.progress')" @click="resetProgress">
+        <button class="btn ghost icon" :title="T('views.tcmChants.unmarkRecited') + ' / ' + T('views.tcmChants.progress')" :aria-label="T('views.tcmChants.unmarkRecited')" @click="resetProgress">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
 
       <p class="hint">{{ T('views.tcmChants.hintRecite') }}</p>
 
-      <section v-if="rCurrent" class="piece recite">
+      <section v-if="rCurrent" class="piece recite" :aria-labelledby="'recite-title'">
         <div class="piece-head">
-          <h2 class="piece-title">{{ rCurrent.title }}</h2>
+          <h2 id="recite-title" class="piece-title">{{ rCurrent.title }}</h2>
           <div class="piece-meta">
             <span v-if="rCurrent.group">{{ rCurrent.group }}</span>
             <span>· {{ rBooks[rBook]?.author }}</span>
@@ -399,33 +425,34 @@ function flash(msg) {
 
       <section v-else class="piece empty">{{ T('views.tcmChants.reciteStart') }}</section>
     </template>
-
-    <div v-if="toast" class="toast">{{ toast }}</div>
   </template>
 </template>
 
 <style scoped>
 .disclaimer {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
   font-size: 13px;
   line-height: 1.6;
   color: var(--warn);
   background: rgba(217, 161, 60, 0.1);
   border: 1px solid rgba(217, 161, 60, 0.3);
   border-radius: 10px;
-  padding: 9px 12px;
-  margin-bottom: 14px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
 }
-.disclaimer i {
-  margin-top: 2px;
+.disclaimer summary {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+  list-style: none;
 }
+.disclaimer summary::-webkit-details-marker { display: none; }
+.disclaimer summary i { margin-top: 2px; flex: none; }
 
 .tabs {
   display: flex;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 .tabs button {
@@ -452,53 +479,38 @@ function flash(msg) {
   background: var(--line);
   color: var(--faint);
 }
-.book-tabs button.active {
-  color: var(--accent);
+.book-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 10px;
+  padding-bottom: 2px;
 }
+.book-tabs::-webkit-scrollbar { display: none; }
+.book-tabs button { flex: none; white-space: nowrap; font-size: 13px; padding: 6px 12px; }
+.book-tabs button.active { color: var(--accent); }
 
-.search-row {
-  margin-bottom: 14px;
+.rnd-btn {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 4px 8px;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
+  justify-content: center;
 }
-.search-row .input {
-  flex: 1 1 260px;
-  min-width: 200px;
-}
-.meta-note {
-  font-size: 13px;
-  color: var(--faint);
-}
-
-.reader {
-  display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-@media (max-width: 860px) {
-  .reader {
-    grid-template-columns: 1fr;
-  }
-  .toc {
-    max-height: 240px;
-  }
+.vh-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.toc {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px;
-  max-height: 72vh;
-  overflow: auto;
-  background: var(--line);
-}
-.toc-hit {
-  font-size: 12px;
-  color: var(--faint);
-  padding: 4px 8px 8px;
-}
+.toc-hit { font-size: 12px; color: var(--faint); padding: 4px 8px 8px; }
 .toc-group-name {
   font-size: 12px;
   font-weight: 600;
@@ -522,69 +534,19 @@ function flash(msg) {
   cursor: pointer;
   line-height: 1.5;
 }
-@media (max-width: 600px) {
-  .toc-item { min-height: 40px; padding: 8px 10px; }
-  .tabs button { min-height: 40px; }
-}
-.toc-item:hover {
-  background: var(--line);
-}
-.toc-item.active {
-  background: rgba(232, 149, 74, 0.16);
-  color: var(--accent);
-}
-.toc-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.toc-item .ok {
-  color: var(--accent-2);
-  flex: none;
-}
-.toc-empty {
-  padding: 20px 10px;
-  font-size: 13px;
-  color: var(--faint);
-}
+.toc-item:hover { background: var(--line); }
+.toc-item.active { background: rgba(232, 149, 74, 0.16); color: var(--accent); }
+.toc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-item .ok { color: var(--accent-2); flex: none; }
+.toc-empty { padding: 20px 10px; font-size: 13px; color: var(--faint); }
 
-.piece {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 18px 20px;
-  background: var(--line);
-}
 .piece.empty {
   color: var(--faint);
   display: grid;
   place-items: center;
   min-height: 180px;
 }
-.piece-head {
-  margin-bottom: 12px;
-}
-.piece-title {
-  margin: 0;
-  font-size: 20px;
-  color: var(--txt);
-}
-.piece-meta {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--faint);
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.piece-body {
-  font-size: 16px;
-  line-height: 2.1;
-  letter-spacing: 0.06em;
-  color: var(--txt);
-}
-.piece-body p {
-  margin: 0;
-}
+.piece-head { margin-bottom: 12px; }
 .piece-note {
   margin-top: 14px;
   padding-top: 12px;
@@ -593,42 +555,10 @@ function flash(msg) {
   line-height: 1.8;
   color: var(--muted);
 }
-.note-label {
-  font-size: 12px;
-  color: var(--faint);
-  margin-bottom: 4px;
-}
-.piece-note p {
-  margin: 0;
-  word-break: break-all;
-}
-.piece-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 16px;
-  flex-wrap: wrap;
-}
-.spacer {
-  flex: 1;
-}
-.btn.ok {
-  color: var(--accent-2);
-  border-color: rgba(74, 222, 128, 0.4);
-}
-
-.src-note {
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--faint);
-}
-.src-note summary {
-  cursor: pointer;
-}
-.src-note p {
-  margin: 8px 0 0;
-  line-height: 1.8;
-}
+.note-label { font-size: 12px; color: var(--faint); margin-bottom: 4px; }
+.piece-note p { margin: 0; word-break: break-all; }
+.spacer { flex: 1; }
+.btn.ok { color: var(--accent-2); border-color: rgba(74, 222, 128, 0.4); }
 
 /* 背诵 */
 .recite-bar {
@@ -645,11 +575,7 @@ function flash(msg) {
   font-size: 13px;
   color: var(--muted);
 }
-.recite-bar .sel {
-  width: auto;
-  padding: 6px 10px;
-  font-size: 13px;
-}
+.recite-bar .sel { width: auto; padding: 6px 10px; font-size: 13px; }
 .seg {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -664,10 +590,7 @@ function flash(msg) {
   padding: 6px 12px;
   cursor: pointer;
 }
-.seg button.on {
-  background: rgba(232, 149, 74, 0.16);
-  color: var(--accent);
-}
+.seg button.on { background: rgba(232, 149, 74, 0.16); color: var(--accent); }
 .prog {
   font-size: 13px;
   color: var(--muted);
@@ -682,29 +605,16 @@ function flash(msg) {
   background: var(--line);
   overflow: hidden;
 }
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.3s;
-}
-.hint {
-  font-size: 12px;
-  color: var(--faint);
-  margin: 0 0 12px;
-}
-.recite {
-  max-width: 760px;
-}
+.fill { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+.hint { font-size: 12px; color: var(--faint); margin: 0 0 12px; }
+.recite { max-width: 760px; }
 .mask-body {
   font-size: 17px;
   line-height: 2.3;
   letter-spacing: 0.08em;
   color: var(--txt);
 }
-.mask-line {
-  margin: 0;
-}
+.mask-line { margin: 0; }
 .masked {
   display: inline-block;
   min-width: 1.1em;
@@ -715,9 +625,7 @@ function flash(msg) {
   cursor: pointer;
   user-select: none;
 }
-.revealed {
-  color: var(--accent);
-}
+.revealed { color: var(--accent); }
 .dict {
   width: 100%;
   font-size: 15px;
@@ -725,17 +633,9 @@ function flash(msg) {
   letter-spacing: 0.05em;
   resize: vertical;
 }
-.dict-result {
-  margin-top: 12px;
-}
-.dict-score {
-  margin: 0 0 6px;
-  font-size: 13px;
-  color: var(--accent);
-}
-.dict-score.perfect {
-  color: var(--accent-2);
-}
+.dict-result { margin-top: 12px; }
+.dict-score { margin: 0 0 6px; font-size: 13px; color: var(--accent); }
+.dict-score.perfect { color: var(--accent-2); }
 .dict-marks {
   margin: 0;
   font-size: 15px;
@@ -748,17 +648,9 @@ function flash(msg) {
   background: rgba(248, 113, 113, 0.12);
   border-radius: 6px;
 }
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  background: rgba(20, 28, 44, 0.95);
-  border: 1px solid var(--line);
-  color: var(--txt);
-  font-size: 13px;
-  padding: 9px 18px;
-  border-radius: 10px;
-  z-index: 60;
+@media (max-width: 599px) {
+  .toc-item { min-height: 44px; padding: 8px 10px; }
+  .tabs button { min-height: 40px; padding: 7px 13px; font-size: 13px; }
+  .hi-label { display: none; }
 }
 </style>

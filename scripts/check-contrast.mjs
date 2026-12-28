@@ -26,11 +26,24 @@ function token(src, name) {
   return m ? m[1].trim() : ''
 }
 const hexOf = (s) => (s.match(/#[0-9a-fA-F]{3,8}/g) || []).map((x) => x.toLowerCase())
-const lum = (h) => {
-  const c = h.replace('#', '').match(/../g).map((x) => parseInt(x, 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
+// 支持 #hex 与 rgb(r g b) 两种写法（阅读主题色板用 rgb() 以守住硬编码色护栏）
+function parseColor(s) {
+  const v = String(s || '').trim()
+  let m = v.match(/^#([0-9a-fA-F]{3,8})$/)
+  if (m) {
+    let h = m[1]
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('')
+    if (h.length >= 6) return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
+  }
+  m = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/)
+  if (m) return [1, 2, 3].map((i) => Math.round(Number(m[i])))
+  return null
+}
+const lumOfRgb = (rgb) => {
+  const c = rgb.map((v) => (v / 255)).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 }
+const lum = (h) => lumOfRgb(parseColor(h) || [0, 0, 0])
 const ratio = (a, b) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
@@ -64,6 +77,27 @@ for (const [name, src] of [['dark', darkBlock], ['light', lightBlock]]) {
   report.push(`${name}: txt ${ratio(t.txt, t.bg).toFixed(1)} · muted ${ratio(t.muted, t.bg).toFixed(1)} · faint ${ratio(t.faint, t.bg).toFixed(1)} · accent ${ratio(t.accent, t.bg).toFixed(1)} · grad 最低 ${Math.min(...grad.map((g) => ratio(t['on-accent'], g))).toFixed(1)}`)
 }
 
+// —— 阅读主题（5 套，作用域 .reader-stage）对比度：正文 ≥7:1，辅助/强调 ≥4.5:1 ——
+const READER_THEMES = ['paper', 'sepia', 'green', 'night']
+const readerReport = []
+for (const th of READER_THEMES) {
+  const src = block(`[data-reader-theme="${th}"] .reader-stage {`)
+  const t = {}
+  for (const k of ['bg', 'txt', 'muted', 'faint', 'accent']) t[k] = token(src, k)
+  for (const k of ['txt', 'muted', 'faint', 'accent']) {
+    const fg = parseColor(t[k]), bg = parseColor(t[k === 'txt' ? 'bg' : 'bg'])
+    if (!fg || !bg) { problems.push(`reader.${th}.${k}: 色值解析失败 (${t[k]} / ${t.bg})`); continue }
+    const r = lum(t[k]) === undefined ? 0 : (() => {
+      const a = lumOfRgb(fg), b = lumOfRgb(bg)
+      const [hi, lo] = a >= b ? [a, b] : [b, a]
+      return (hi + 0.05) / (lo + 0.05)
+    })()
+    const min = k === 'txt' ? 7 : 4.5
+    if (r < min) problems.push(`reader.${th}.${k}: ${t[k]} on ${t.bg} = ${r.toFixed(2)} < ${min}`)
+  }
+  readerReport.push(`${th}: txt ${(() => { const a = lum(t.txt), b = lum(t.bg); const [hi, lo] = a >= b ? [a, b] : [b, a]; return ((hi + 0.05) / (lo + 0.05)).toFixed(1) })()}`)
+}
+
 if (problems.length) {
   console.error('=== 对比度护栏：失败 ===')
   for (const p of problems) console.error('✗ ' + p)
@@ -71,3 +105,4 @@ if (problems.length) {
 }
 console.log('=== 对比度护栏：通过 ===')
 for (const r of report) console.log('✓ ' + r)
+console.log('✓ reader themes: ' + readerReport.join(' · '))

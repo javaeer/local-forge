@@ -14,14 +14,26 @@ import { T } from './lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from './lib/app-commands.js'
 import CommandPalette from './components/CommandPalette.vue'
 import ToastHost from './components/ToastHost.vue'
+import ConfirmHost from './components/ConfirmHost.vue'
+import { initPrefs } from './lib/reader-prefs.js'
 import TaskCenter from './components/TaskCenter.vue'
 
 initLocale()
+initPrefs()
+
+const UI_PREFS_KEY = 'lf-ui-prefs-v1'
+function loadUiPrefs() {
+  try { return JSON.parse(localStorage.getItem(UI_PREFS_KEY) || '{}') || {} } catch { return {} }
+}
+const _uiPrefs = loadUiPrefs()
+function saveUiPrefs() {
+  try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ sidebarCollapsed: sidebarCollapsed.value, expandedSpaces: expandedSpaces.value })) } catch { /* ignore */ }
+}
 
 const route = useRoute()
 const router = useRouter()
-const sidebarCollapsed = ref(false)          // 默认展开带文字；折叠是专注当前任务的临时态
-const expandedSpaces = ref(['files'])
+const sidebarCollapsed = ref(!!_uiPrefs.sidebarCollapsed)          // 默认展开带文字；折叠是专注当前任务的临时态
+const expandedSpaces = ref(Array.isArray(_uiPrefs.expandedSpaces) && _uiPrefs.expandedSpaces.length ? _uiPrefs.expandedSpaces : ['files'])
 const paletteOpen = ref(false)
 const moreOpen = ref(false)
 const langMenu = ref(false)
@@ -35,7 +47,7 @@ function closeOverlays() {
   moreOpen.value = false
   langMenu.value = false
 }
-function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value }
+function toggleCollapsed() { sidebarCollapsed.value = !sidebarCollapsed.value; saveUiPrefs() }
 function onToggleTheme() { theme.value = toggleTheme() }
 function pickLocale(l) { setLocale(l); langMenu.value = false; moreOpen.value = false }
 function toggleLangMenu() { langMenu.value = !langMenu.value }
@@ -47,6 +59,7 @@ function onSpaceToggle(id) {
   expandedSpaces.value = expandedSpaces.value.includes(id)
     ? expandedSpaces.value.filter((x) => x !== id)
     : [...expandedSpaces.value, id]
+  saveUiPrefs()
 }
 function onNavClick(e, path) {
   if (e.metaKey || e.ctrlKey) {
@@ -65,6 +78,7 @@ setDownloadHook(({ filename }) => { recordUsage(route.path, filename, typeOfName
 const activeTab = computed(() => activeTabOf(route.path))
 const currentSpace = computed(() => spaceOfRoute(route.path))
 const isHome = computed(() => route.path === '/')
+const isReader = computed(() => !!route.meta?.reading)
 const isLeafTool = computed(() =>
   activeTab.value !== 'home' && activeTab.value !== 'me' && !route.path.startsWith('/spaces/'))
 const pageLabel = computed(() => {
@@ -84,20 +98,18 @@ async function loadRecent() {
   try { recent.value = (await getHistory()).slice(0, 5) } catch { recent.value = [] }
 }
 
-// 路由切换必须清掉上一页写在 <main> 上的临时态（阅读字号/衬线/目录抽屉/分栏 Tab），
-// 否则 c-toc-open 会把下一组阅读页正文隐藏、data-pane 会把 B 骨架页停在空白分栏。
+// 路由切换清掉上一页写在 <main> 上的临时态（如 B 骨架的分栏 Tab），否则 data-pane 会把下一页停在空白分栏。
+// 阅读偏好（字号/行高/主题/字体）现在存根级与 localStorage，跨路由保留，不再在此清理。
 function resetContentState() {
   const el = document.querySelector('.content')
   if (!el) return
-  el.classList.remove('c-toc-open', 'serif-on')
-  el.style.removeProperty('--reader-size')
   if (el.dataset.pane) delete el.dataset.pane
 }
 watch(() => route.fullPath, () => {
   closeOverlays()
   resetContentState()
   const sp = spaceOfRoute(route.path)
-  if (sp && !expandedSpaces.value.includes(sp)) expandedSpaces.value = [...expandedSpaces.value, sp]
+  if (sp && !expandedSpaces.value.includes(sp)) { expandedSpaces.value = [...expandedSpaces.value, sp]; saveUiPrefs() }
   document.body.dataset.skeleton = route.meta?.skeleton || ''
   loadRecent()
 }, { immediate: true })
@@ -109,6 +121,7 @@ function onGlobalKey(e) {
   } else if (e.key === '[' && !e.ctrlKey && !e.metaKey && !e.altKey &&
     !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
     sidebarCollapsed.value = !sidebarCollapsed.value
+    saveUiPrefs()
   } else if (e.key === 'Escape') {
     if (moreOpen.value || langMenu.value) {
       closeOverlays()
@@ -125,19 +138,30 @@ function openMore() {
   moreOpen.value = true
   nextTick(() => document.querySelector('.more-sheet [data-close]')?.focus())
 }
+let ctxRO = null
 onMounted(() => {
   window.addEventListener('keydown', onGlobalKey)
   document.addEventListener('click', onDocClick)
   loadRecent()
+  const bar = document.querySelector('.ctxbar')
+  const measure = () => {
+    if (!bar) return
+    document.documentElement.style.setProperty('--ctxbar-h', `${Math.round(bar.getBoundingClientRect().height)}px`)
+  }
+  measure()
+  if (bar && typeof ResizeObserver !== 'undefined') { ctxRO = new ResizeObserver(measure); ctxRO.observe(bar) }
+  window.addEventListener('resize', measure)
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onGlobalKey)
   document.removeEventListener('click', onDocClick)
+  ctxRO?.disconnect?.()
 })
 </script>
 
 <template>
-  <div class="app" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-leaf': isLeafTool, 'is-flush': route.meta?.flush }">
+  <div class="app" :class="{ 'sidebar-collapsed': sidebarCollapsed, 'is-leaf': isLeafTool, 'is-flush': route.meta?.flush, 'is-reader': isReader }">
+    <a class="skip-link" href="#main">{{ T('ui.common.skipMain') }}</a>
     <!-- ============ 唯一桌面外壳：可折叠侧栏 ============ -->
     <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }" :aria-label="shellText('spaceNav')">
       <div class="sb-head">
@@ -264,11 +288,11 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <main class="content" :class="['sk-' + (route.meta?.skeleton || 'A'), { 'content--flush': route.meta?.flush }]">
+      <main id="main" tabindex="-1" class="content" :class="['sk-' + (route.meta?.skeleton || 'A'), { 'content--flush': route.meta?.flush }]">
         <RouterView />
       </main>
 
-      <footer class="footer">
+      <footer v-if="!isReader" class="footer">
         <nav class="foot-nav">
           <RouterLink to="/about">{{ t('nav.about') }}</RouterLink>
           <RouterLink to="/privacy">{{ t('nav.privacy') }}</RouterLink>
@@ -326,10 +350,17 @@ onUnmounted(() => {
 
     <CommandPalette v-model:open="paletteOpen" />
     <ToastHost />
+    <ConfirmHost />
   </div>
 </template>
 
 <style scoped>
+.skip-link {
+  position: absolute; left: 8px; top: -60px; z-index: 120; padding: 8px 14px;
+  border-radius: 8px; background: var(--panel-solid); color: var(--accent);
+  border: 1px solid var(--line-strong); text-decoration: none; font-size: 13px;
+}
+.skip-link:focus { top: 8px; }
 .app { display: flex; flex-direction: row; min-height: 100%; }
 /* 骨架 B 铺满页：锁一屏高、隐藏页脚，内部面板各自滚动，不再出现页面级双滚动条 */
 .app.is-flush { height: 100vh; height: 100dvh; overflow: hidden; }

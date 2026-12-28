@@ -114,6 +114,7 @@ const SKELETON_C = new Set([
   '/dictionary', '/meter', '/grammar', '/classics', '/chants', '/bencao', '/tcmbooks',
   '/about', '/privacy', '/terms', '/me',
 ])
+const READER_ROUTES = new Set(['/classics', '/chants', '/bencao', '/tcmbooks'])
 const skeletonOf = (path) => (SKELETON_B.has(path) ? 'B' : SKELETON_C.has(path) ? 'C' : 'A')
 
 const routes = Object.entries(fileToPath).map(([file, path]) => ({
@@ -121,7 +122,7 @@ const routes = Object.entries(fileToPath).map(([file, path]) => ({
   name: path === '/' ? 'home' : path.slice(1),
   component: views[file.replace('.vue', '')],
   // 只存 key，真正的文案在渲染时按当前语言取（见 pageTitle）
-  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/text']).has(path) },
+  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/text']).has(path), reading: READER_ROUTES.has(path) },
 }))
 
 // 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）

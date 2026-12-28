@@ -72,8 +72,8 @@ try {
   const excerpt = await page.$eval('.excerpt-only p', (el) => el.textContent)
   ok(/补五脏/.test(excerpt), '人参主治摘要显示', excerpt.slice(0, 20))
 
-  // 6. 下载全量库
-  await page.click('.lib-bar button')
+  // 6. 下载全量库（DOM click：此时页面已滚到正文，元素在吸顶工具条下方，坐标点击会落空）
+  await page.$eval('.lib-bar button', (el) => el.click())
   await page.waitForFunction(() => document.querySelector('.lib-bar')?.classList.contains('on'), { timeout: 60000 })
   ok(true, '全量库下载完成（状态条转绿）')
   await new Promise((r) => setTimeout(r, 600))
@@ -133,7 +133,7 @@ try {
   }
   await copyBtn[cbIdx].click()
   await new Promise((r) => setTimeout(r, 300))
-  const toast = await page.$eval('.toast', (el) => el.textContent).catch(() => '')
+  const toast = await page.$$eval('.toast', (els) => els.map((e) => e.textContent).join(' | ')).catch(() => '')
   ok(/已复制/.test(toast), '复制全文 toast', toast)
 
   // 12. 序例组（含百病主治药）
@@ -154,6 +154,8 @@ try {
   // 用 DOM click 直接触发：此时页面停在中部滚动位置，上一步「复制全文」的 fixed toast 尚未消失，
   // 坐标点击偶尔会滚错/落空导致 handler 根本没执行（CI 表现为 60s 超时红灯）。
   await page.$eval('.lib-bar button', (el) => el.click())
+  await page.waitForSelector('.cf-ok', { timeout: 5000 })
+  await page.click('.cf-ok')
   // 删除涉及 IndexedDB st.clear()：CI 批量跑时机器负载高，30s 曾偶发不足（历史红灯）。
   // 放宽到 60s，并用 .on class 移除作为 Vue 状态更新的可靠信号（不依赖 i18n 文案），轮询 200ms 避免忙等。
   await page.waitForFunction(() => !document.querySelector('.lib-bar')?.classList.contains('on'), { timeout: 60000, polling: 200 })

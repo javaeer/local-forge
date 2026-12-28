@@ -196,3 +196,31 @@ test('配方页 recipe-pro 可整页滚动（Pro 门控：不在 flush 白名单
   assert.ok(!/overflow\s*:\s*(hidden|clip)/.test(root), '.recipe-pro 根容器不得裁切溢出')
   assert.match(root, /max-width:\s*1060px/)
 })
+
+test('阅读器 v2 护栏：四页共用 ReaderShell、无内嵌滚动、无局部 toast、主题有对比度基线', () => {
+  const css = read('src/styles/main.css')
+  // 双滚动容器是「界面在飘」的根因：正文不得再有内嵌滚动框，也不得再用整页替换隐藏正文
+  assert.ok(!/max-height\s*:\s*62vh/.test(css), 'main.css 仍存在 62vh 内嵌滚动')
+  assert.ok(!/c-toc-open/.test(css), 'main.css 仍存在 c-toc-open 隐藏正文的旧机制')
+  assert.ok(!/c-toc-open/.test(read('src/App.vue')), 'App.vue 仍在清理 c-toc-open')
+  for (const f of ['Classics', 'TcmBooks', 'TcmChants', 'Bencao']) {
+    const src = read(`src/views/${f}.vue`)
+    assert.match(src, /components\/reader\/ReaderShell\.vue/, `${f} 未接入 ReaderShell`)
+    assert.match(src, /components\/reader\/ReaderText\.vue/, `${f} 未使用 ReaderText 渲染正文（划线/搜索高亮）`)
+    assert.ok(!/class="toast"/.test(src), `${f} 仍有局部 toast（应走全局 pushToast）`)
+    assert.ok(!/ReaderBar/.test(src), `${f} 仍引用旧 ReaderBar`)
+  }
+  // 工具条吸顶（组内样式）
+  const toolbar = read('src/components/reader/ReaderToolbar.vue')
+  assert.match(toolbar, /\.reader-toolbar\s*\{[\s\S]*?position:\s*sticky[\s\S]*?top:\s*var\(--ctxbar-h/, '工具条未吸顶到 --ctxbar-h')
+  assert.match(toolbar, /data-testid="reader-bar"/, '工具条缺少兼容 testid')
+  // 5 套主题令牌（auto 用全局）+ 对比度脚本覆盖
+  for (const th of ['paper', 'sepia', 'green', 'night']) {
+    assert.ok(css.includes(`[data-reader-theme="${th}"] .reader-stage`), `缺少主题 ${th}`)
+  }
+  assert.match(read('scripts/check-contrast.mjs'), /READER_THEMES/, '对比度脚本未覆盖阅读主题')
+  // 正文渲染组件只用 v-safe-html，不得裸 v-html（XSS 护栏）
+  const text = read('src/components/reader/ReaderText.vue')
+  assert.match(text, /v-safe-html/)
+  assert.ok(!/v-html/.test(text), 'ReaderText 出现裸 v-html')
+})

@@ -88,8 +88,8 @@ try {
   await page.waitForFunction(() => !document.querySelector('.full-off'), { timeout: 240000 })
   ok(true, '全量库下载完成（46 分片落 IndexedDB）')
 
-  await page.type('.search-row input.input', '明月')
-  await page.click('.search-row button.btn')
+  await page.type('.full-wrap .search-row input.input', '明月')
+  await page.click('.full-wrap .search-row button.btn')
   await page.waitForFunction(
     () => !!document.querySelector('.full-hit') || !!document.querySelector('.full-empty'),
     { timeout: 60000 },
@@ -105,7 +105,15 @@ try {
     ok(!!title, '命中篇目可读正文', title)
   }
 
+  // 全量库阅读视图 → 更多菜单 → 返回结果（两态切换），再删除
+  if (await page.$('.reader-stage--full [data-testid="reader-more"]')) {
+    await page.click('.reader-stage--full [data-testid="reader-more"]')
+    await page.click('.reader-stage--full [data-testid="full-back"]')
+    await page.waitForSelector('.full-hit', { timeout: 10000 }).catch(() => {})
+  }
   await page.click('.btn.ghost.danger')
+  await page.waitForSelector('.cf-ok', { timeout: 5000 })
+  await page.click('.cf-ok')
   await page.waitForSelector('.full-off', { timeout: 20000 })
   ok(true, '全量库可删除并回到未装状态')
 } catch (e) {

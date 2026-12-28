@@ -890,7 +890,7 @@ textarea:focus {
 
 /* 触屏 DropZone：不讲「拖拽」，改明确按钮行 */
 @media (pointer: coarse) {
-    .dropzone .dz-main, .dropzone .dz-sub { display: none; }
+    .dropzone:not(.picked) .dz-main, .dropzone:not(.picked) .dz-sub { display: none; }
     .dropzone .dz-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
     .dropzone .dz-actions .btn { min-height: 44px; }
     .dropzone .dz-formats { margin-top: 8px; }
@@ -1039,39 +1039,141 @@ textarea:focus {
     .content.sk-B[data-pane="props"] .io > .field:nth-child(3) { display: block; }
 }
 
-/* ---------- 骨架 C：240px 目录 + 72ch 正文，柔和纸感、衬线切换 ---------- */
-.content.sk-C { max-width: 1120px; }
-.content.sk-C .reader {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 72ch);
-    gap: 28px;
-    max-width: 1120px;
-    margin: 0 auto;
-    align-items: start;
+/* ---------- 骨架 C：统一 Reader 系统（工具条 / 目录 / 纸面主题 / 排版令牌） ---------- */
+:root {
+    --ctxbar-h: 52px;
+    --reader-size: 17px;
+    --reader-leading: 1.85;
+    --reader-measure: 36em;
+    --reader-para-gap: 0.55em;
+    --reader-indent: 2em;
+    --reader-sticky-top: var(--ctxbar-h);
+    --kai: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+    /* 阅读主题色板（同时供设置面板色块使用） */
+    --rp-paper-bg: rgb(250 246 236); --rp-paper-txt: rgb(43 34 24);
+    --rp-sepia-bg: rgb(241 227 200); --rp-sepia-txt: rgb(67 51 31);
+    --rp-green-bg: rgb(230 239 224); --rp-green-txt: rgb(35 50 31);
+    --rp-night-bg: rgb(18 17 15); --rp-night-txt: rgb(216 207 194);
 }
-.content.sk-C .reader .toc { width: auto; max-height: 72vh; }
-.content.sk-C .reader .piece { max-width: 72ch; }
-.content.sk-C .reader .piece-body { line-height: 1.85; font-size: var(--reader-size, 16px); }
-.content.sk-C.serif-on .reader .piece-body { font-family: var(--serif); }
-:root[data-theme="light"] .content.sk-C .reader .piece,
-:root[data-theme="light"] .content.sk-C .reader .toc {
-    background: var(--panel-solid);
+.content.sk-C { max-width: 1200px; }
+.reader-stage {
+    background: var(--bg); color: var(--txt);
+    padding: 10px 14px 24px; border-radius: 14px; min-width: 0;
 }
-.c-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-.c-bar .btn { min-height: 36px; }
-.c-bar .c-toc-toggle { display: none; }
-.content.sk-C .c-prev-next { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.reader-stage .page-title { font-size: 19px; margin: 4px 0 2px; background: none; -webkit-text-fill-color: currentColor; color: var(--txt); }
+.reader-stage .page-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-stage .reader .piece {
+    border: 0; border-radius: 0; padding: 0; background: transparent; min-height: 240px; max-width: none;
+}
+.reader-stage .reader .piece.empty { min-height: 240px; color: var(--faint); font-size: 13px; display: grid; place-items: center; }
+.reader-stage .piece-title {
+    font-family: var(--reader-title-font, var(--serif)); font-size: clamp(22px, calc(var(--reader-size) * 1.55), 30px);
+    line-height: 1.3; margin: 0 0 6px; color: var(--txt); letter-spacing: .02em; outline: none;
+}
+.reader-stage .piece-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.reader-stage .piece-meta { font-size: 13px; color: var(--muted); margin: 0 0 16px; display: flex; gap: 7px; flex-wrap: wrap; align-items: baseline; }
+.reader-stage .piece-body {
+    font-family: var(--reader-font, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    font-size: var(--reader-size, 17px); line-height: var(--reader-leading, 1.85);
+    color: var(--txt); max-height: none; overflow: visible; padding-bottom: 14px;
+    text-wrap: pretty; overflow-wrap: anywhere; text-align: var(--reader-align, justify);
+}
+.reader-stage .piece-body p { margin: 0 0 var(--reader-para-gap, .55em); text-indent: var(--reader-indent, 0); }
+.reader-stage.reader-verse .piece-body { text-align: start; letter-spacing: .05em; }
+.reader-stage.reader-verse .piece-body p { text-indent: 0; margin-bottom: 2px; }
+.reader-stage .piece-note { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); margin-top: 16px; padding-top: 12px; }
+.reader-stage .piece-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.reader-stage .piece-actions .spacer { flex: 1; }
+.reader-stage .toc-item { color: var(--txt); }
+.reader-stage .toc-item:hover { background: var(--bg-2); }
+.reader-stage .toc-item.active { background: var(--grad-soft); color: var(--accent); }
+.reader-stage .toc-group-name { color: var(--accent); font-size: 12px; font-weight: 600; padding: 10px 8px 6px; }
+.reader-stage .toc-group-head, .reader-stage .toc-bu-head { color: var(--txt); }
+.reader-stage .toc-meta, .reader-stage .toc-ex, .reader-stage .toc-author, .reader-stage .dim, .reader-stage .meta-note { color: var(--faint); }
+.reader-stage .toc-empty, .reader-stage .toc-hit { color: var(--faint); }
+.reader-stage .piece-body mark.r-find { background: var(--mark-find-bg); color: inherit; border-radius: 4px; padding: 0 1px; }
+.reader-stage .piece-body mark.r-hl { background: var(--mark-hl-bg); color: inherit; border-radius: 4px; padding: 0 1px; border-bottom: 2px solid var(--accent); }
+.reader-stage .piece-body p.r-para-hit { animation: r-para-flash 1.1s ease; }
+@keyframes r-para-flash { 0% { background: var(--mark-hl-bg); } 100% { background: transparent; } }
+.reader-stage .sidebar, .reader-stage .ctxbar { color: var(--txt); }
+
+/* 文字字体 / 对齐 / 主题（根级属性由 reader-prefs.js 写入） */
+:root[data-reader-font="serif"] { --reader-font: var(--serif); --reader-title-font: var(--serif); }
+:root[data-reader-font="kai"] { --reader-font: var(--kai); --reader-title-font: var(--kai); }
+:root[data-reader-font="system"] { --reader-title-font: var(--serif); }
+:root[data-reader-align="start"] { --reader-align: start; }
+:root[data-reader-align="justify"] { --reader-align: justify; }
+
+/* 阅读主题：仅作用于 .reader-stage，侧栏/顶栏保持全局主题 */
+[data-reader-theme="paper"] .reader-stage {
+    --bg: rgb(250 246 236); --panel-solid: rgb(250 246 236); --bg-2: rgb(241 233 216); --panel-2: rgb(241 233 216);
+    --txt: rgb(43 34 24); --muted: rgb(111 98 82); --faint: rgb(116 102 79); --accent: rgb(154 79 23); --accent-2: rgb(47 107 70);
+    --line: rgba(90, 70, 40, .16); --line-strong: rgba(90, 70, 40, .32);
+}
+[data-reader-theme="sepia"] .reader-stage {
+    --bg: rgb(241 227 200); --panel-solid: rgb(241 227 200); --bg-2: rgb(233 216 184); --panel-2: rgb(233 216 184);
+    --txt: rgb(67 51 31); --muted: rgb(111 90 62); --faint: rgb(117 96 63); --accent: rgb(150 74 18); --accent-2: rgb(47 107 70);
+    --line: rgba(90, 60, 30, .18); --line-strong: rgba(90, 60, 30, .34);
+}
+[data-reader-theme="green"] .reader-stage {
+    --bg: rgb(230 239 224); --panel-solid: rgb(230 239 224); --bg-2: rgb(219 232 211); --panel-2: rgb(219 232 211);
+    --txt: rgb(35 50 31); --muted: rgb(82 99 73); --faint: rgb(85 104 77); --accent: rgb(47 107 70); --accent-2: rgb(47 107 70);
+    --line: rgba(40, 70, 40, .16); --line-strong: rgba(40, 70, 40, .32);
+}
+[data-reader-theme="night"] .reader-stage {
+    --bg: rgb(18 17 15); --panel-solid: rgb(27 23 20); --bg-2: rgb(36 30 25); --panel-2: rgb(36 30 25);
+    --txt: rgb(216 207 194); --muted: rgb(155 144 130); --faint: rgb(143 133 119); --accent: rgb(232 149 74); --accent-2: rgb(111 207 158);
+    --line: rgba(210, 170, 110, .16); --line-strong: rgba(210, 170, 110, .3);
+}
+/* 各主题下的标记底色（使用 rgba 以免额外色板） */
+:root { --mark-hl-bg: rgba(250, 204, 21, .35); --mark-find-bg: rgba(245, 158, 11, .28); }
+[data-reader-theme="paper"] .reader-stage { --mark-hl-bg: rgba(234, 179, 8, .32); --mark-find-bg: rgba(217, 119, 6, .2); }
+[data-reader-theme="sepia"] .reader-stage { --mark-hl-bg: rgba(180, 130, 30, .32); --mark-find-bg: rgba(180, 100, 20, .2); }
+[data-reader-theme="green"] .reader-stage { --mark-hl-bg: rgba(47, 107, 70, .22); --mark-find-bg: rgba(47, 107, 70, .14); }
+[data-reader-theme="night"] .reader-stage { --mark-hl-bg: rgba(232, 149, 74, .32); --mark-find-bg: rgba(232, 149, 74, .18); }
+mark { background: var(--mark-find-bg); color: inherit; border-radius: 6px; }
+
+/* 阅读页顶部去噪：免责声明收成紧凑折叠条、合集条单行滚动、全量库状态单行 */
+.reader-stage .disclaimer {
+    display: block; font-size: 12px; line-height: 1.6; color: var(--warn);
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 0; margin: 0 0 8px;
+}
+.reader-stage .disclaimer summary { cursor: pointer; padding: 6px 10px; list-style: none; display: flex; align-items: center; gap: 6px; }
+.reader-stage .disclaimer summary::-webkit-details-marker { display: none; }
+.reader-stage .disclaimer > :not(summary) { padding: 0 10px 8px; display: block; }
+.reader-stage .book-tabs, .reader-stage .tabs {
+    display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    margin-bottom: 8px; padding-bottom: 2px;
+}
+.reader-stage .book-tabs::-webkit-scrollbar, .reader-stage .tabs::-webkit-scrollbar { display: none; }
+.reader-stage .book-tabs button, .reader-stage .tabs button { flex: none; white-space: nowrap; }
+.reader-stage .lib-bar {
+    display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; font-size: 12.5px;
+    color: var(--muted); background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 10px; margin-bottom: 8px;
+}
+.reader-stage .lib-bar.on { color: var(--accent-2); }
+.reader-stage .lib-bar .lib-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-stage .lib-bar .btn { min-height: 30px; padding: 3px 9px; font-size: 12px; flex: none; }
+.reader-stage .src-note { font-size: 12.5px; color: var(--faint); margin-top: 18px; }
+.reader-stage .src-note summary { cursor: pointer; }
+.reader-stage .src-note p { margin: 6px 0 0; line-height: 1.7; }
+.reader-verse .piece-body { font-family: var(--reader-font, var(--serif)); }
 
 @media (max-width: 899px) {
-    .content.sk-C .reader { grid-template-columns: 190px minmax(0, 72ch); gap: 16px; }
+    .reader-stage { padding: 8px 10px 20px; }
 }
 @media (max-width: 599px) {
-    .content.sk-C .reader { grid-template-columns: 1fr; gap: 10px; }
-    .content.sk-C .reader .toc { display: none; width: 100%; max-height: 46vh; }
-    .content.sk-C.c-toc-open .reader .toc { display: block; }
-    .content.sk-C.c-toc-open .reader .piece { display: none; }
-    .c-bar .c-toc-toggle { display: inline-flex; }
-    .c-bar .btn { min-height: 44px; }
+    .reader-stage { padding: 4px 0 16px; border-radius: 0; margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+    .reader-stage .page-sub { display: none; }
+    .reader-stage .page-title { font-size: 16px; margin: 2px 0 4px; }
+    .reader-stage .piece-body { text-align: start; }
+    .reader-stage .disclaimer summary { padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .reader-stage .piece-body p.r-para-hit { animation: none; }
+    .reader-stage * { scroll-behavior: auto !important; }
 }
 
 /* ============================================================

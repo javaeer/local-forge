@@ -106,12 +106,14 @@ try {
   const cbtns = await page.$$('.piece-actions button')
   await cbtns[0].click()
   await new Promise((r) => setTimeout(r, 300))
-  const toast = await page.$eval('.toast', (el) => el.textContent).catch(() => '')
+  const toast = await page.$$eval('.toast', (els) => els.map((e) => e.textContent).join(' | ')).catch(() => '')
   ok(/已复制/.test(toast), '复制全文 toast', toast)
 
-  // 8. 删除全量库
+  // 8. 删除全量库（需二次确认）
   await page.click('.lib-bar button')
-  await new Promise((r) => setTimeout(r, 600))
+  await page.waitForSelector('.cf-ok', { timeout: 5000 })
+  await page.click('.cf-ok')
+  await page.waitForFunction(() => !document.querySelector('.lib-bar')?.classList.contains('on'), { timeout: 60000, polling: 200 })
   const libAfter = await page.$eval('.lib-bar', (el) => el.textContent)
   ok(!/已就绪/.test(libAfter), '删除后回到未装状态')
 
