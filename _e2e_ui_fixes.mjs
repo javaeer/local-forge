@@ -141,7 +141,18 @@ try {
   const alignDisabled = await page.$eval('.align-select', (el) => el.disabled)
   await page.select('.fit-select', 'cover')
   await page.select('.align-select', 'top-right')
-  await page.click('[data-testid="icon-transparent"]')
+  // 用脚本切换复选框：真实鼠标点击在 CI 视口/布局偏移下可能落空（曾致 warnings=0 偶发失败）
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="icon-transparent"]')
+    if (el && !el.checked) el.click()
+  })
+  const transparentOn = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="icon-transparent"]')
+    return !!(el && el.checked)
+  })
+  const warnShown = await page.waitForFunction(
+    () => document.querySelectorAll('.issue-list li.warning').length >= 1, { timeout: 15000 },
+  ).then(() => true).catch(() => false)
   await page.waitForFunction(() => {
     const b = [...document.querySelectorAll('button.btn')].find((x) => x.querySelector('.bi-grid-1x2'))
     return !!(b && !b.disabled)
@@ -150,11 +161,13 @@ try {
     const b = [...document.querySelectorAll('button.btn')].find((x) => x.querySelector('.bi-grid-1x2'))
     b.click()
   })
+  await page.waitForFunction(() => !!document.querySelector('.msg.ok'), { timeout: 20000 }).catch(() => {})
   const gotIcon = await page.waitForFunction(() => {
     const c = document.querySelector('.icon-card[data-name="Icon-512.png"]')
-    return !!(c && c.getAttribute('data-colortype') === '6')
+    const a = document.querySelector('.icon-card[data-name="Icon-1024.png"]')
+    return !!(c && c.getAttribute('data-colortype') === '6' && a && a.getAttribute('data-colortype') === '2')
   }, { timeout: 20000 }).then(() => true).catch(() => false)
-  if (!gotIcon) console.log('  ! 等待 512 透明色卡超时')
+  if (!gotIcon) console.log('  ! 等待 512 透明 / 1024 不透明色卡超时')
   const icon = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.icon-card')].map((e) => ({
       name: e.getAttribute('data-name'), ct: Number(e.getAttribute('data-colortype')), size: Number(e.getAttribute('data-size')),
@@ -170,8 +183,8 @@ try {
     controls.fits.includes('cover') && controls.fits.includes('contain') && controls.fits.includes('stretch') && controls.aligns === 9 && alignDisabled === true,
     JSON.stringify({ ...controls, alignDisabled }))
   check('透明背景可用：App Store 1024 仍不透明(colorType=2)，Google Play 512 保留透明(colorType=6)并给出兜底告警',
-    controls.transparent && !!appStore && appStore.ct === 2 && !!play && play.ct === 6 && icon.warnings >= 1,
-    JSON.stringify({ appStore, play, warnings: icon.warnings }))
+    controls.transparent && transparentOn && warnShown && !!appStore && appStore.ct === 2 && !!play && play.ct === 6 && icon.warnings >= 1,
+    JSON.stringify({ appStore, play, warnings: icon.warnings, transparentOn, warnShown }))
 
   check('控制台零错误', errors.length === 0, errors.slice(0, 2).join(' | '))
 } finally {

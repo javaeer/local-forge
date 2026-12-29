@@ -253,7 +253,7 @@ public/ffmpeg-st/    ffmpeg 单线程内核（跨源隔离不可用时的回退�
 - [x] ~~公众号排版扩展：三层解耦 + 5 端输出 + 模板/自定义主题 + 图片策略 + 元数据/报告 + 离线发布包/批量/草稿 + 5 语言诊断~~
 - [x] ~~App 图标多尺寸生成（19 尺寸 / 无 alpha 通道 / 裁剪与背景 / ZIP / 5 语言 / 离线可用）~~
 - [ ] 7Z / ISO 创建（待可行的开源 WASM 编码方案）
-- [ ] 目录拖拽保留结构（webkitRelativePath）
+- [x] ~~目录拖拽保留结构（webkitRelativePath）~~（压缩页与归档创建页均支持拖入 / 选择文件夹，打包保留目录树）
 - [ ] 更多媒体预设（GIF、HEVC、无损提取）
 - [ ] 多端封装：Web-first + Capacitor（App）/ Tauri（桌面），复用同一套 WASM 引擎
 

@@ -192,3 +192,33 @@ export function packOfficeMedia(files) {
   for (const f of files) map[f.name] = f.bytes
   return zipSync(map, { level: 6, mtime: new Date() })
 }
+
+// ---------- M2/A2：内嵌图片瘦身（纯 zip 级替换，Node 可测） ----------
+// replacements: { [zipPath]: Uint8Array }，只允许替换 word|xl|ppt/media/* 下已存在的条目；
+// 新字节不得更大（更大则忽略）；其余条目字节原样保留。图片编码在 office-slim.js（浏览器层）。
+export function slimOfficeZip(input, replacements = {}) {
+  const { entries, skipped } = readOfficeZip(input)
+  const changed = []
+  const skippedMedia = []
+  for (const name of Object.keys(replacements)) {
+    const next = replacements[name]
+    if (!/^(word|xl|ppt)\/media\//.test(name)) throw fail('officeBadTarget', '只允许替换 media 目录下的条目')
+    if (!Object.prototype.hasOwnProperty.call(entries, name)) {
+      skippedMedia.push({ name, reason: 'missing' })
+      continue
+    }
+    const before = entries[name].length
+    if (!next || next.length === 0 || next.length >= before) {
+      skippedMedia.push({ name, reason: 'not-smaller' })
+      continue
+    }
+    entries[name] = next
+    changed.push({ name, before, after: next.length })
+  }
+  const bytes = zipSync(entries, { level: 6, mtime: new Date() })
+  return {
+    bytes,
+    changed,
+    skipped: [...skippedMedia, ...skipped.map((name) => ({ name, reason: 'invalid-path' }))],
+  }
+}

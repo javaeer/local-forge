@@ -176,7 +176,7 @@ _onMountedStaged(() => {
 
   <!-- 创建 -->
   <div v-if="tab === 'create'" class="panel">
-    <DropZone multiple :single="T('ui.archive.singleFile')" :hint="T('ui.archive.createHint')" :formats="T('ui.archive.anyFileFmt')"  :picked="files" @clear="onClearFiles" @files="onFiles" />
+    <DropZone multiple expandDirs :single="T('ui.archive.singleFile')" :hint="T('ui.archive.createHint')" :formats="T('ui.archive.anyFileFmt')"  :picked="files" @clear="onClearFiles" @files="onFiles" />
     <div v-if="files.length" class="row wrap">
       <div class="field">
         <label>{{ T('ui.archive.outFmt') }}</label>

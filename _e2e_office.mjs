@@ -92,6 +92,128 @@ try {
   const bodyTxt = await page.$eval('.panel', (el) => el.textContent)
   check('UI：列出 1 张图片并提示跳过 EMF', items === 1 && /跳过/.test(bodyTxt), `items=${items}`)
 
+  // 5) M2/A2：Office 内嵌图片瘦身（模块级：只换 media、非 media 拒绝、更大忽略；UI：真实 JPEG 压缩闭环）
+  const jpegB64 = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 480
+    const ctx = c.getContext('2d')
+    const g = ctx.createLinearGradient(0, 0, 640, 480)
+    g.addColorStop(0, '#2050a0'); g.addColorStop(0.5, '#d08040'); g.addColorStop(1, '#20a060')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 480)
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = `rgba(${i % 255},${(i * 7) % 255},${(i * 13) % 255},0.18)`
+      ctx.fillRect((i * 37) % 640, (i * 53) % 480, 28, 28)
+    }
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.98))
+    const buf = new Uint8Array(await blob.arrayBuffer())
+    let bin = ''
+    for (const b of buf) bin += String.fromCharCode(b)
+    return btoa(bin)
+  })
+  const jpegBytes = new Uint8Array(Buffer.from(jpegB64, 'base64'))
+  const slimDocx = zipSync({
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types/>'),
+    '_rels/.rels': strToU8('<?xml version="1.0"?><Relationships/>'),
+    'word/document.xml': strToU8('<?xml version="1.0"?><w:document><w:body><w:p/></w:body></w:document>'),
+    'word/media/photo1.jpg': jpegBytes,
+    'word/media/logo.png': PNG,
+  }, { level: 0 })
+  const slimPath = '/tmp/lf-office-slim.docx'
+  writeFileSync(slimPath, slimDocx)
+  const slimB64 = Buffer.from(slimDocx).toString('base64')
+
+  const slimMod = await page.evaluate(async (b64) => {
+    const { readOfficeZip, slimOfficeZip } = await import('/src/lib/office.js')
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+    const entries = readOfficeZip(bytes).entries
+    const docLen = entries['word/document.xml'].length
+    let bad = null
+    try { slimOfficeZip(bytes, { 'word/document.xml': new Uint8Array([1, 2]) }) } catch (e) { bad = e.code }
+    const same = slimOfficeZip(bytes, { 'word/media/photo1.jpg': entries['word/media/photo1.jpg'] })
+    const orig = entries['word/media/photo1.jpg']
+    const small = orig.slice(0, orig.length - 16)
+    const res = slimOfficeZip(bytes, { 'word/media/photo1.jpg': small })
+    const after = readOfficeZip(res.bytes).entries
+    return {
+      bad, ignored: same.changed.length,
+      changed: res.changed.length,
+      sameLen: after['word/media/photo1.jpg'].length === small.length,
+      docSame: after['word/document.xml'].length === docLen,
+      before: res.changed[0] ? res.changed[0].before : 0,
+      afterLen: res.changed[0] ? res.changed[0].after : 0,
+    }
+  }, slimB64)
+  check('slimOfficeZip：只允许 media、相等/更大忽略、其余条目字节不变',
+    slimMod.bad === 'officeBadTarget' && slimMod.ignored === 0 && slimMod.changed === 1 && slimMod.sameLen && slimMod.docSame,
+    JSON.stringify(slimMod))
+
+  await page.setViewport({ width: 1280, height: 900 })
+  await page.goto(BASE + '/office?ws=slim', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  const slimInput = await page.$('.dropzone input[type=file]')
+  await slimInput.uploadFile(slimPath)
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid=office-slim-run]')
+    return !!(b && !b.disabled)
+  }, { timeout: 15000 })
+  await page.click('[data-testid=office-slim-run]')
+  const slimOut = await page.waitForFunction(() => {
+    const list = document.querySelector('[data-testid=office-slim-list]')
+    const msg = document.querySelector('.msg')
+    return (list || (msg && /没有可压缩/.test(msg.textContent))) ? {
+      items: list ? list.querySelectorAll('li').length : 0,
+      panel: document.querySelector('.panel') ? document.querySelector('.panel').textContent : '',
+      msg: msg ? msg.textContent : '',
+    } : null
+  }, { timeout: 30000 }).then((h) => h.jsonValue())
+  check('UI 瘦身：JPEG 被压小并列出前后体积，PNG 计入跳过',
+    slimOut.items === 1 && /→/.test(slimOut.panel || '') && /跳过/.test(slimOut.panel || ''),
+    JSON.stringify({ items: slimOut.items, msg: (slimOut.msg || '').trim() }))
+  check('UI 瘦身：出现下载按钮与保存文件', /-slim\.docx/.test(slimOut.panel || '') && !!(await page.$('[data-testid=office-slim-download]')))
+
+  // 6) M2/A3：表格互转（CSV UI + xlsx 多 sheet 预览 + 目标切换下载）
+  const csvPath = '/tmp/lf-office-table.csv'
+  writeFileSync(csvPath, '\uFEFF姓名,城市\r\n张三,北京\r\n"李,四",上海\r\n')
+  await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  const csvInput = await page.$('.dropzone input[type=file]')
+  await csvInput.uploadFile(csvPath)
+  await page.waitForSelector('[data-testid=office-table-meta]', { timeout: 15000 })
+  const tbl = await page.evaluate(() => ({
+    preview: document.querySelector('[data-testid=office-table-preview]') ? document.querySelector('[data-testid=office-table-preview]').textContent : '',
+    target: document.querySelector('[data-testid=office-table-target]') ? document.querySelector('[data-testid=office-table-target]').value : '',
+  }))
+  check('UI 表格：CSV 解析出预览（含引号内逗号的一行）且默认目标为 JSON',
+    /张三/.test(tbl.preview) && /李,四/.test(tbl.preview) && tbl.target === 'json', JSON.stringify(tbl).slice(0, 160))
+  await page.select('[data-testid=office-table-target]', 'csv')
+  await page.click('[data-testid=office-table-download]')
+  await page.waitForSelector('.toast-text', { timeout: 8000 })
+  const toastTxt = await page.$eval('.toast-text', (el) => el.textContent)
+  check('UI 表格：下载结果触发 token 与文件名为 .csv', /\.csv/.test(toastTxt), toastTxt)
+
+  // xlsx：多 sheet 选择 + 共享串/日期预览
+  const xlsxPath = '/tmp/lf-office-table.xlsx'
+  writeFileSync(xlsxPath, zipSync({
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types/>'),
+    'xl/workbook.xml': strToU8('<workbook xmlns:r="r"><sheets><sheet name="数据 &amp; 汇总" sheetId="1" r:id="rId1"/><sheet name="Second" sheetId="2" r:id="rId2"/></sheets></workbook>'),
+    'xl/_rels/workbook.xml.rels': strToU8('<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="/xl/worksheets/sheet2.xml"/></Relationships>'),
+    'xl/sharedStrings.xml': strToU8('<sst><si><t>姓名</t></si><si><t>日期</t></si></sst>'),
+    'xl/styles.xml': strToU8('<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>'),
+    'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>张三 &amp; 李四</t></is></c><c r="B2" s="1"><v>45292</v></c></row></sheetData></worksheet>'),
+    'xl/worksheets/sheet2.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="str"><v>formula</v></c></row></sheetData></worksheet>'),
+  }))
+  await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  const xlsxInput = await page.$('.dropzone input[type=file]')
+  await xlsxInput.uploadFile(xlsxPath)
+  await page.waitForSelector('[data-testid=office-table-meta]', { timeout: 15000 })
+  const xl = await page.evaluate(() => ({
+    preview: document.querySelector('[data-testid=office-table-preview]').textContent,
+    sheets: [...document.querySelectorAll('[data-testid=office-table-meta] select option')].map((o) => o.textContent),
+  }))
+  check('UI 表格：xlsx 多 sheet 可切换，预览含内联串与日期',
+    xl.sheets.length === 2 && /数据 & 汇总/.test(xl.sheets[0]) && /张三 & 李四/.test(xl.preview) && /2024-01-01/.test(xl.preview),
+    JSON.stringify(xl).slice(0, 200))
+
   // 4) 手机 390：无横向溢出
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })

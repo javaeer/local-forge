@@ -3,9 +3,13 @@
 import WorkspaceShell from '../components/WorkspaceShell.vue'
 import OfficeClean from './parts/OfficeClean.vue'
 import OfficeMedia from './parts/OfficeMedia.vue'
+import OfficeSlim from './parts/OfficeSlim.vue'
+import OfficeTable from './parts/OfficeTable.vue'
 const tabs = [
   { id: 'clean', key: 'nav.officeClean', icon: 'bi-shield-slash', comp: OfficeClean },
+  { id: 'slim', key: 'nav.officeSlim', icon: 'bi-image', comp: OfficeSlim },
   { id: 'media', key: 'nav.officeMedia', icon: 'bi-images', comp: OfficeMedia },
+  { id: 'table', key: 'nav.officeTable', icon: 'bi-table', comp: OfficeTable },
 ]
 </script>
 

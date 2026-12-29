@@ -122,6 +122,19 @@ try {
   })
   check('压缩：自定义名进入产物链（页面无异常）', !greenText.includes('NaN'), `steps=${fileName.slice(0,40)}`)
 
+  // 6) 归档创建页：拖入/选择文件夹入口已接入（expandDirs，保留目录树）
+  await page.goto(BASE + 'archive?ws=convert', { waitUntil: 'networkidle0' })
+  await wait(400)
+  await page.evaluate(() => { const b = document.querySelector('.tabs button'); if (b) b.click() })
+  await wait(300)
+  const arcUi = await page.evaluate(() => ({
+    btns: [...document.querySelectorAll('.dropzone .dz-actions .btn')].map(b => b.textContent.trim()),
+    inputs: document.querySelectorAll('.dropzone input[type=file]').length,
+    dirInput: !!document.querySelector('.dropzone input[webkitdirectory]'),
+  }))
+  check('归档创建页：文件/文件夹双入口与目录 input 就位',
+    arcUi.btns.length === 2 && arcUi.inputs === 2 && arcUi.dirInput, JSON.stringify(arcUi))
+
   const cross = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => !n.startsWith(location.origin)).length)
   check('零跨域请求', cross === 0, `cross=${cross}`)
 } finally {
