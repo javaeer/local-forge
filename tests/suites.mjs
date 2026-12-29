@@ -54,6 +54,7 @@ export const SUITES = [
   { id: 'skeletons', file: '_e2e_skeletons.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '三套骨架（A 两栏与参数抽屉 · B 铺满与分段切换 · C 目录/正文/行高/阅读工具条）' },
   { id: 'platformUpgrades', file: '_e2e_platform_upgrades.mjs', server: 'preview', group: 'core', timeout: 180000, desc: '平台升级（图片工坊七模式 · 批处理输出格式/投递任务中心/NextSteps · 零跨域）' },
   { id: 'pdfPrivacy', file: '_e2e_pdf_privacy.mjs', server: 'dev', group: 'core', timeout: 240000, desc: 'PDF 清元数据 + AES-256 加密（字节级清理断言 · qpdf 加密往返/错密码/权限锁 · UI 冒烟）' },
+  { id: 'pdfm4', file: '_e2e_pdf_m4.mjs', server: 'dev', group: 'core', timeout: 240000, desc: 'M4 二批（PDF 签名拖放 · A4/4×6 拼版 · 证件照预设导出 · 永久涂黑文字层与像素断言）' },
   { id: 'office', file: '_e2e_office.mjs', server: 'dev', group: 'core', timeout: 180000, desc: 'Office 清元数据 + 提取内嵌图片（置空不删条目 · 媒体清单/跳过 · 手机无溢出）' },
   { id: 'uiFixes', file: '_e2e_ui_fixes.mjs', server: 'preview', group: 'core', timeout: 180000, desc: 'UI 修复回归（CSS 弹层居中 · 公众号整页滚动/预览 · 媒体转换预览 · 图标裁剪/透明底）' },
   { id: 'followup', file: '_e2e_followup.mjs', server: 'preview', group: 'core', timeout: 240000, desc: '三项收尾（H-05 工作台 KeepAlive 与不回顶 · 22 页 DropZone 受控接入 · 歌诀清空进度确认）' },

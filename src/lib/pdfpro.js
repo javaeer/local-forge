@@ -14,7 +14,7 @@ async function loadPdf(file) {
 }
 
 // 非 JPG/PNG（WEBP/AVIF/GIF…）先由浏览器转 JPG，因为 pdf-lib 只认 JPG/PNG 字节
-async function toEmbeddableBytes(file) {
+export async function toEmbeddableBytes(file) {
   const isPng = /\.png$/i.test(file.name) || file.type === 'image/png'
   const isJpg = /\.jpe?g$/i.test(file.name) || file.type === 'image/jpeg'
   const bytes = new Uint8Array(await file.arrayBuffer())

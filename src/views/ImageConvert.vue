@@ -16,6 +16,8 @@ import NextSteps from '../components/NextSteps.vue'
 import CropBox from '../components/CropBox.vue'
 import { compressImage, compressToTarget, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from '../lib/image.js'
 import { planCrop, cropImageData, ratioSlug } from '../lib/crop.js'
+import { IDPHOTO_PRESETS, idPhotoRatio, getIdPhotoPreset } from '../lib/idphoto.js'
+import { encodeIdPhoto } from '../lib/idphoto-render.js'
 import { stripMetadata } from '../lib/exif.js'
 import { formatSize, downloadBlob, basename } from '../utils.js'
 import { consumePending } from '../lib/workflow.js'
@@ -24,7 +26,7 @@ import { enqueue } from '../lib/task-store.js'
 
 const route = useRoute()
 const sheetOpen = ref(false)
-const mode = ref(route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif
+const mode = ref(route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif | idphoto
 const OUTS = [
   { id: 'image/png', label: 'PNG', ext: 'png' },
   { id: 'image/jpeg', label: 'JPG', ext: 'jpg' },
@@ -58,6 +60,10 @@ const cropSrc = ref(null)
 const cropRect = ref(null)
 const cropDirty = ref(false)
 const cropIssues = ref([])
+// 证件照（C2）：尺寸预设 + 手动框选（复用 CropBox / crop.js），不做人脸检测与自动居中
+const idPhotoId = ref('one')
+const idPhotoPreset = computed(() => getIdPhotoPreset(idPhotoId.value))
+const idPhotoRatioStr = computed(() => idPhotoRatio(idPhotoPreset.value))
 
 const savingPct = computed(() => {
   if (!result.value || !file.value) return null
@@ -94,6 +100,7 @@ watch([outMime, quality, losslessPng], () => {
 watch(mode, (m) => {
   if (m === 'resize' && outMime.value === 'image/png') outMime.value = 'image/jpeg'
   if (m === 'crop' && file.value && !cropSrc.value) prepareCrop()
+  if (m === 'idphoto' && file.value) prepareIdPhoto()
 })
 
 function onFiles(list) {
@@ -108,6 +115,7 @@ function onFiles(list) {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = file.value ? URL.createObjectURL(file.value) : null
   if (mode.value === 'crop' && file.value) prepareCrop()
+  if (mode.value === 'idphoto' && file.value) prepareIdPhoto()
 }
 
 // 裁剪：按当前比例/定位生成默认框（智能显著性 / 九宫格锚点），归一化后交给 CropBox
@@ -132,6 +140,24 @@ function onCropRect(r) {
   cropDirty.value = true
 }
 
+// 证件照：按预设比例生成默认框（智能显著性 / 居中），交给同一 CropBox 手动微调
+async function prepareIdPhoto() {
+  if (!file.value) return
+  try {
+    const imageData = cropSrc.value || await decodeToImageData(file.value)
+    cropSrc.value = imageData
+    const plan = planCrop(imageData, { ratio: idPhotoRatioStr.value, location: cropLoc.value, anchor: 'center', safeArea: 0.08 })
+    cropRect.value = {
+      x: plan.rect.x / imageData.width, y: plan.rect.y / imageData.height,
+      w: plan.rect.w / imageData.width, h: plan.rect.h / imageData.height,
+    }
+    cropIssues.value = plan.issues || []
+    cropDirty.value = false
+  } catch (e) {
+    message.value = { type: 'err', text: T('ui.imageconvert.failed', { msg: e.message || e }) }
+  }
+}
+
 async function run() {
   if (!file.value) return
   busy.value = true
@@ -141,6 +167,7 @@ async function run() {
     let blob
     let ext = EXT_OF[outMime.value] || 'png'
     let baseOut = base
+    let idPhotoOut = null
     if (mode.value === 'compress' && Number(targetKB.value) > 0) {
       // C1 目标 KB：二分逼近（JPG/WEBP/AVIF）或色数阶梯（PNG）；未达标如实报告最小可达
       await new Promise((r) => requestAnimationFrame(() => r()))
@@ -179,6 +206,22 @@ async function run() {
         quality: quality.value,
       })
       baseOut += '-wm'
+    } else if (mode.value === 'idphoto') {
+      const src = cropSrc.value || await decodeToImageData(file.value)
+      let rect = null
+      if (cropDirty.value && cropRect.value) {
+        const r = cropRect.value
+        rect = {
+          x: Math.round(r.x * src.width), y: Math.round(r.y * src.height),
+          w: Math.round(r.w * src.width), h: Math.round(r.h * src.height),
+        }
+      }
+      const plan = planCrop(src, { ratio: idPhotoRatioStr.value, location: cropDirty.value ? 'manual' : cropLoc.value, anchor: 'center', rect, safeArea: 0.08 })
+      cropIssues.value = plan.issues || []
+      idPhotoOut = await encodeIdPhoto(src, plan.rect, idPhotoPreset.value, { outMime: 'image/jpeg', quality: 0.92 })
+      blob = idPhotoOut.blob
+      ext = 'jpg'
+      baseOut = base.replace(/\.[^.]+$/, '') + '-idphoto-' + idPhotoId.value
     } else if (mode.value === 'crop') {
       const src = cropSrc.value || await decodeToImageData(file.value)
       let rect = null
@@ -210,10 +253,9 @@ async function run() {
     resultUrl.value = URL.createObjectURL(blob)
     result.value = { blob, name: baseOut + '.' + ext }
     const pct = Math.round((1 - blob.size / file.value.size) * 100)
-    message.value = {
-      type: 'ok',
-      text: T('ui.imageconvert.doneMsg', { size: formatSize(blob.size), orig: formatSize(file.value.size), pct }),
-    }
+    message.value = idPhotoOut
+      ? { type: 'ok', text: T('ui.imageconvert.idPhotoDone', { w: idPhotoOut.width, h: idPhotoOut.height, size: formatSize(blob.size) }) }
+      : { type: 'ok', text: T('ui.imageconvert.doneMsg', { size: formatSize(blob.size), orig: formatSize(file.value.size), pct }) }
   } catch (e) {
     message.value = { type: 'err', text: T('ui.imageconvert.failed', { msg: e.message || e }) }
   } finally {
@@ -281,9 +323,9 @@ _onMountedStaged(() => {
       <div v-if="!file" class="empty-state"><i class="bi bi-image"></i>{{ T('shell.emptyPick') }}</div>
       <div v-if="file && mode === 'view'" class="img-preview"><img :src="previewUrl" :alt="file.name" /></div>
       <template v-if="file">
-        <div v-if="mode === 'crop' && cropSrc && cropRect" class="crop-single">
-          <CropBox :imageData="cropSrc" :rect="cropRect" :ratio="cropRatio" :displayW="320" @update:rect="onCropRect" />
-          <p class="hint">{{ T('ui.imageconvert.cropHint') }}</p>
+        <div v-if="(mode === 'crop' || mode === 'idphoto') && cropSrc && cropRect" class="crop-single">
+          <CropBox :imageData="cropSrc" :rect="cropRect" :ratio="mode === 'idphoto' ? idPhotoRatioStr : cropRatio" :displayW="320" @update:rect="onCropRect" />
+          <p class="hint">{{ mode === 'idphoto' ? T('ui.imageconvert.idPhotoCropHint') : T('ui.imageconvert.cropHint') }}</p>
           <p v-if="cropIssues.length" class="msg warn">{{ T('ui.batch.cropOutOfBounds') }}</p>
         </div>
         <p v-if="mode === 'exif'" class="hint">{{ T('ui.imageconvert.exifHint') }}</p>
@@ -314,7 +356,15 @@ _onMountedStaged(() => {
           <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
           <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
           <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
+          <option value="idphoto">{{ T('ui.imageconvert.modeIdphoto') }}</option>
         </select>
+      </div>
+      <div class="field" v-if="mode === 'idphoto'">
+        <label>{{ T('ui.imageconvert.idPhotoPreset') }}</label>
+        <select v-model="idPhotoId" data-testid="idphoto-preset" @change="prepareIdPhoto">
+          <option v-for="p in IDPHOTO_PRESETS" :key="p.id" :value="p.id">{{ T('ui.imageconvert.' + p.key) }} · {{ p.px[0] }}×{{ p.px[1] }}px</option>
+        </select>
+        <p class="hint">{{ T('ui.imageconvert.idPhotoHint') }}</p>
       </div>
       <div class="field" v-if="showOutFormat">
         <label>{{ T('ui.imageconvert.outFormat') }}</label>
@@ -381,7 +431,7 @@ _onMountedStaged(() => {
       </div>
       <p v-if="!file" class="hint">{{ T('shell.emptyPick') }}</p>
       <button class="btn a-submit" :disabled="busy || !file" @click="run"><i class="bi bi-image"></i> {{ T('ui.imageconvert.start') }}</button>
-      <button v-if="mode !== 'view'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy || !file" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
+      <button v-if="mode !== 'view' && mode !== 'idphoto'" class="btn btn-queue" data-testid="image-add-queue" :disabled="busy || !file" @click="enqueueTask"><i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}</button>
     </div>
   </div>
 
@@ -404,6 +454,13 @@ _onMountedStaged(() => {
         <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
         <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
         <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
+        <option value="idphoto">{{ T('ui.imageconvert.modeIdphoto') }}</option>
+      </select>
+    </div>
+    <div class="field" v-if="mode === 'idphoto'">
+      <label>{{ T('ui.imageconvert.idPhotoPreset') }}</label>
+      <select v-model="idPhotoId" @change="prepareIdPhoto">
+        <option v-for="p in IDPHOTO_PRESETS" :key="p.id" :value="p.id">{{ T('ui.imageconvert.' + p.key) }} · {{ p.px[0] }}×{{ p.px[1] }}px</option>
       </select>
     </div>
     <div class="field" v-if="showOutFormat">
@@ -429,7 +486,7 @@ _onMountedStaged(() => {
         <option value="9:16">9:16</option><option value="3:2">3:2</option><option value="2:3">2:3</option>
       </select>
     </div>
-    <button class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
+    <button v-if="mode !== 'idphoto'" class="btn" :disabled="busy || !file" @click="sheetOpen = false; enqueueTask()">{{ T('taskCenter.addToQueue') }}</button>
   </MobileSheet>
 </template>
 
