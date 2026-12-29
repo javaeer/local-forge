@@ -14,7 +14,7 @@ export const SITE_ORIGIN = 'https://lf.yunlou.net.cn'
 export const SITE_NAME = 'LocalForge · 本地工坊'
 export const SITE_DESC = `LocalForge · 纯浏览器端的本地工坊：文件、数据与知识皆是原料，${PROCESS_COUNT} 道工序在本地锤炼成可用成果，全程不出设备。压缩、解压、转码、PDF、OCR、离线词典、诗词格律、中医经典一应俱全。`
 export const SITE_KEYWORDS = 'LocalForge,本地工坊,在线工具,本地处理,离线工具,文件压缩,解压,格式转换,PDF,图片压缩,OCR,二维码,哈希校验,离线词典,诗词格律,中医经典,隐私安全,零上传'
-export const SITE_IMAGE = SITE_ORIGIN + '/icons/icon-512.png'
+export const SITE_IMAGE = SITE_ORIGIN + '/og/og-1200x630.png'
 
 // 少数路由在 Tool Registry 里没有 descKey（首页/批处理/文档转换/公众号检索/关于/隐私/条款），
 // 这里给它们补上独立描述，避免所有页面共用同一段 description。
@@ -268,7 +268,9 @@ export function renderSeoHead(meta) {
     `<meta property="og:description" content="${d}" />`,
     `<meta property="og:url" content="${u}" />`,
     `<meta property="og:image" content="${img}" />`,
-    '<meta name="twitter:card" content="summary" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${t}" />`,
     `<meta name="twitter:description" content="${d}" />`,
     `<meta name="twitter:image" content="${img}" />`,

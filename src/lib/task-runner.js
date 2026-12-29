@@ -17,6 +17,9 @@ export const ENGINE_OF = {
   'exif-clean': 'exif',
   'pdf-compress': 'pdf',
   'pdf-to-images': 'pdf',
+  'pdf-clean': 'pdf',
+  'pdf-encrypt': 'pdf',
+  'image-compress-target': 'image',
   'zip-pack': 'zip',
 }
 

@@ -55,8 +55,9 @@ try {
 
   // 1) CSS 速查表弹层水平+垂直居中
   await page.goto(BASE + 'css-reference', { waitUntil: 'networkidle0' })
+  await page.waitForSelector('.prop-chip', { timeout: 20000 })
   const chip = await page.$('.prop-chip')
-  if (chip) await chip.click()
+  await chip.click()
   await page.waitForSelector('.css-modal', { timeout: 10000 })
   const modal = await page.evaluate(() => {
     const m = document.querySelector('.css-modal').getBoundingClientRect()
@@ -71,7 +72,12 @@ try {
 
   // 2) 公众号排版：可整页滚动，编辑/预览分栏真实可见，iframe 有内容
   await page.goto(BASE + 'wechat-article', { waitUntil: 'networkidle0' })
-  await wait(300)
+  await page.waitForSelector('.split iframe.preview', { timeout: 20000 })
+  await page.waitForFunction(() => {
+    const f = document.querySelector('.split iframe.preview')
+    const doc = f && f.contentDocument
+    return !!(doc && doc.body && doc.body.innerText && doc.body.innerText.length > 100)
+  }, { timeout: 20000 }).catch(() => {})
   const wx = await page.evaluate(() => {
     const app = document.querySelector('.app')
     const c = document.querySelector('.content')
@@ -101,8 +107,9 @@ try {
 
   // 3) 媒体转换：上传后出现输入音视频预览；未转换时显示结果占位
   await page.goto(BASE + 'media?ws=convert', { waitUntil: 'networkidle0' })
+  await page.waitForSelector('input[type=file]', { timeout: 20000 })
   const mediaInput = await page.$('input[type=file]')
-  if (mediaInput) await mediaInput.uploadFile(WAV)
+  await mediaInput.uploadFile(WAV)
   await page.waitForSelector('[data-testid="mc-input-preview"] audio, [data-testid="mc-input-preview"] video', { timeout: 15000 })
   const mc = await page.evaluate(() => {
     const card = document.querySelector('[data-testid="mc-input-preview"]')
@@ -120,8 +127,9 @@ try {
 
   // 4) App 图标：裁剪方式扩展（拉伸 + 9 向对齐）与透明背景
   await page.goto(BASE + 'app-icon', { waitUntil: 'networkidle0' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 20000 })
   const iconInput = await page.$('.dropzone input[type=file]')
-  if (iconInput) await iconInput.uploadFile(PNG)
+  await iconInput.uploadFile(PNG)
   await page.waitForSelector('.icon-card', { timeout: 15000 })
   const controls = await page.evaluate(() => ({
     fits: [...document.querySelectorAll('.fit-select option')].map((o) => o.value),
@@ -134,15 +142,19 @@ try {
   await page.select('.fit-select', 'cover')
   await page.select('.align-select', 'top-right')
   await page.click('[data-testid="icon-transparent"]')
-  await wait(150)
+  await page.waitForFunction(() => {
+    const b = [...document.querySelectorAll('button.btn')].find((x) => x.querySelector('.bi-grid-1x2'))
+    return !!(b && !b.disabled)
+  }, { timeout: 20000 })
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('button.btn')].find((x) => x.querySelector('.bi-grid-1x2'))
-    if (b) b.click()
+    b.click()
   })
-  await page.waitForFunction(() => {
+  const gotIcon = await page.waitForFunction(() => {
     const c = document.querySelector('.icon-card[data-name="Icon-512.png"]')
-    return c && c.getAttribute('data-colortype') === '6'
-  }, { timeout: 15000 }).catch(() => {})
+    return !!(c && c.getAttribute('data-colortype') === '6')
+  }, { timeout: 20000 }).then(() => true).catch(() => false)
+  if (!gotIcon) console.log('  ! 等待 512 透明色卡超时')
   const icon = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.icon-card')].map((e) => ({
       name: e.getAttribute('data-name'), ct: Number(e.getAttribute('data-colortype')), size: Number(e.getAttribute('data-size')),

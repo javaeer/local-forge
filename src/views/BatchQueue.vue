@@ -28,8 +28,19 @@ const ENGINE_MAP = {
   'image-compress': 'image', 'image-convert': 'image', 'image-resize': 'image',
   'image-watermark': 'image', 'image-crop': 'image', 'exif-clean': 'exif',
   'pdf-compress': 'pdf', 'pdf-to-images': 'pdf', 'zip-pack': 'zip',
+  'pdf-clean': 'pdf', 'pdf-encrypt': 'pdf', 'image-compress-target': 'image',
 }
 const OUT_OPS = new Set(['image-compress', 'image-convert', 'image-resize', 'image-watermark', 'image-crop'])
+// 目标 KB 压图：需要输出格式选择，但不走 OUT_OPS 的 quality 通道（core 用 targetKB 二分）
+const TARGET_OP = 'image-compress-target'
+const targetKB = ref(200)
+const allowResize = ref(false)
+// PDF 加密参数（至少填一个密码才允许开始）
+const encUser = ref('')
+const encOwner = ref('')
+const encPrint = ref(true)
+const encModify = ref(false)
+const encExtract = ref(true)
 const maxEdge = ref(1600)
 const wmText = ref('LocalForge')
 const wmPos = ref('bottom-right')
@@ -49,6 +60,15 @@ const items = ref([])        // [{ name, status, progress, out, error }]
 const results = ref([])      // 成功结果（供打包）
 const op = computed(() => OPS[opId.value])
 const isOutOp = computed(() => OUT_OPS.has(opId.value))
+const showOutFmt = computed(() => isOutOp.value || opId.value === TARGET_OP)
+const paramOk = computed(() => {
+  if (opId.value === 'pdf-encrypt') return !!(encUser.value.trim() || encOwner.value.trim())
+  if (opId.value === TARGET_OP) {
+    const n = Number(targetKB.value)
+    return Number.isFinite(n) && n >= 20 && n <= 5000
+  }
+  return true
+})
 
 const eligible = computed(() => filterAcceptable(files.value, opId.value))
 const skipped = computed(() => files.value.length - eligible.value.length)
@@ -125,6 +145,8 @@ async function applyPreset() {
   if (p.params.ratio != null) cropRatio.value = p.params.ratio
   if (p.params.location != null) cropLocation.value = p.params.location
   if (p.params.outMime) outMime.value = p.params.outMime
+  if (p.params.targetKB != null) targetKB.value = p.params.targetKB
+  if (p.params.allowResize != null) allowResize.value = p.params.allowResize
   if (opId.value === 'image-crop' && files.value.length) prepareThumbs()
   pushToast('ok', T('ui.batch.toastPreset', { name: p.label }))
 }
@@ -142,6 +164,18 @@ function buildParams() {
     p.quality = Number(quality.value)
   }
   if (opId.value === 'image-resize') p.maxEdge = Number(maxEdge.value)
+  if (opId.value === TARGET_OP) {
+    p.outMime = outMime.value
+    p.targetKB = Number(targetKB.value)
+    p.allowResize = !!allowResize.value
+  }
+  if (opId.value === 'pdf-encrypt') {
+    p.user = encUser.value
+    p.owner = encOwner.value
+    p.allowPrint = !!encPrint.value
+    p.allowModify = !!encModify.value
+    p.allowExtract = !!encExtract.value
+  }
   if (opId.value === 'image-watermark') { p.text = wmText.value; p.position = wmPos.value }
   if (opId.value === 'image-crop') {
     p.ratio = cropRatio.value
@@ -198,6 +232,7 @@ async function start() {
       const it = items.value[index]
       if (it && issue.code === 'subject-out-of-bounds') it.warn = T('ui.batch.cropOutOfBounds')
       else if (it && issue.code === 'upscale-suppressed') it.warn = T('ui.batch.cropNoUpscale')
+      else if (it && issue.code === 'size-not-met') it.warn = T('ui.batch.sizeNotMet', { n: issue.sizeKB })
     },
     onDone: ({ results: rs, cancelled: c }) => {
       results.value = rs.filter((r) => r.ok)
@@ -230,7 +265,7 @@ const statusText = (s) => ({ idle: T('ui.batch.stIdle'), queued: T('ui.batch.stQ
 // 切到裁剪操作时，若已拖入文件则生成预览墙；切到图片类操作时给出对应默认输出格式
 const DEFAULT_OUT = {
   'image-compress': 'image/jpeg', 'image-convert': 'image/webp', 'image-resize': 'image/jpeg',
-  'image-watermark': 'image/png', 'image-crop': 'image/jpeg',
+  'image-watermark': 'image/png', 'image-crop': 'image/jpeg', 'image-compress-target': 'image/jpeg',
 }
 watch(opId, (v) => {
   if (v === 'image-crop' && files.value.length && !thumbs.value.length) prepareThumbs()
@@ -273,7 +308,7 @@ _onMountedStaged(() => {
           <option v-for="p in PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
       </div>
-      <div class="field" v-if="isOutOp">
+      <div class="field" v-if="showOutFmt">
         <label>{{ T('ui.batch.outFormat') }}</label>
         <select v-model="outMime" :disabled="busy">
           <option v-for="o in OUT_MIMES" :key="o.id" :value="o.id">{{ o.label }}</option>
@@ -286,6 +321,30 @@ _onMountedStaged(() => {
       <div class="field" v-if="opId === 'image-resize'">
         <label>{{ T('ui.batch.maxEdge') }}</label>
         <input type="number" min="64" max="8000" step="16" v-model.number="maxEdge" :disabled="busy" style="width:110px" />
+      </div>
+      <div class="field" v-if="opId === 'image-compress-target'">
+        <label>{{ T('ui.batch.targetKB') }}</label>
+        <input type="number" min="20" max="5000" step="10" v-model.number="targetKB" :disabled="busy" style="width:110px" />
+      </div>
+      <div class="field" v-if="opId === 'image-compress-target'">
+        <label class="chk"><input type="checkbox" v-model="allowResize" :disabled="busy" /> {{ T('ui.batch.allowResize') }}</label>
+      </div>
+      <div class="field" v-if="opId === 'pdf-clean'">
+        <span class="hint-inline">{{ T('ui.batch.pdfCleanNote') }}</span>
+      </div>
+      <div class="field" v-if="opId === 'pdf-encrypt'">
+        <label>{{ T('ui.batch.pdfEncryptUser') }}</label>
+        <input type="text" v-model="encUser" :disabled="busy" style="width:150px" autocomplete="off" />
+      </div>
+      <div class="field" v-if="opId === 'pdf-encrypt'">
+        <label>{{ T('ui.batch.pdfEncryptOwner') }}</label>
+        <input type="text" v-model="encOwner" :disabled="busy" style="width:150px" autocomplete="off" />
+      </div>
+      <div class="field" v-if="opId === 'pdf-encrypt'">
+        <label class="chk"><input type="checkbox" v-model="encPrint" :disabled="busy" /> {{ T('ui.batch.pdfPrint') }}</label>
+        <label class="chk"><input type="checkbox" v-model="encModify" :disabled="busy" /> {{ T('ui.batch.pdfModify') }}</label>
+        <label class="chk"><input type="checkbox" v-model="encExtract" :disabled="busy" /> {{ T('ui.batch.pdfExtract') }}</label>
+        <span v-if="!paramOk" class="hint-inline warn">{{ T('ui.batch.pdfEncryptNeedPwd') }}</span>
       </div>
       <div class="field" v-if="opId === 'image-watermark'">
         <label>{{ T('ui.batch.watermark') }}</label>
@@ -342,10 +401,10 @@ _onMountedStaged(() => {
           <input type="number" min="0" max="8000" step="16" v-model.number="cropTargetH" :disabled="busy" style="width:78px" placeholder="H" />
         </span>
       </div>
-      <button class="btn" :disabled="busy || !eligible.length" @click="start">
+      <button class="btn" :disabled="busy || !eligible.length || !paramOk" @click="start">
         <i class="bi bi-play-fill"></i> {{ T('ui.batch.btnStart') }}
       </button>
-      <button class="btn ghost" data-testid="batch-add-queue" :disabled="!eligible.length" @click="enqueueBatch">
+      <button class="btn ghost" data-testid="batch-add-queue" :disabled="!eligible.length || !paramOk" @click="enqueueBatch">
         <i class="bi bi-clock-history"></i> {{ T('taskCenter.addToQueue') }}
       </button>
       <button v-if="busy" class="btn ghost" @click="cancel"><i class="bi bi-stop-fill"></i> {{ T('ui.batch.btnCancel') }}</button>
@@ -433,6 +492,9 @@ _onMountedStaged(() => {
 .actions { margin-top: 14px; }
 
 /* 裁剪参数 */
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.hint-inline { font-size: 12px; color: var(--muted); }
+.hint-inline.warn { color: var(--warn); }
 .anchor-grid { display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; }
 .anchor-cell {
   width: 20px; height: 20px; padding: 0; border-radius: 4px; cursor: pointer;

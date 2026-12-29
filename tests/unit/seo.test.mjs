@@ -76,6 +76,9 @@ test('renderSeoHead 输出完整标签并转义特殊字符', () => {
   for (const frag of ['<title>', 'name="description"', 'name="keywords"', 'rel="canonical"', 'og:title', 'twitter:card', 'application/ld+json']) {
     assert.ok(head.includes(frag), `缺少 ${frag}`)
   }
+  assert.ok(head.includes('og:image:width'), '缺少 og:image:width')
+  assert.ok(head.includes('og:image:height'), '缺少 og:image:height')
+  assert.ok(head.includes('summary_large_image'), 'twitter:card 应为 summary_large_image')
   assert.equal(escapeHtml('<script>"&\''), '&lt;script&gt;&quot;&amp;&#39;')
   const xss = buildSeoMeta('/archive', 'zh-CN')
   xss.title = '</script><script>alert(1)</script>'
@@ -110,4 +113,20 @@ test('首帧主题脚本与关键样式先于样式表/入口脚本（防冷启�
   assert.ok(html.includes('html[data-theme="light"] { background: #faf6ef'), '缺少浅色首帧背景')
   const manifest = JSON.parse(readFileSync(new URL('../../public/manifest.webmanifest', import.meta.url), 'utf8'))
   assert.equal(manifest.background_color.toLowerCase(), '#faf6ef', 'manifest 启动背景应与浅色主题一致，避免 PWA 窗口闪黑')
+})
+
+test('OG 分享图：指向 1200×630 专用图且文件真实存在', async () => {
+  const { SITE_IMAGE } = await import('../../src/lib/seo.js')
+  assert.ok(SITE_IMAGE.endsWith('/og/og-1200x630.png'), `SITE_IMAGE 应指向 OG 图：${SITE_IMAGE}`)
+  const { readFileSync, existsSync } = await import('node:fs')
+  const { join, dirname } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+  const file = join(root, 'public/og/og-1200x630.png')
+  assert.ok(existsSync(file), '缺 public/og/og-1200x630.png')
+  const buf = readFileSync(file)
+  assert.equal(buf.subarray(1, 4).toString('ascii'), 'PNG', '应为 PNG 文件')
+  // PNG IHDR：8 字节签名 + 4 长度 + 4 'IHDR'，随后宽高各 4 字节大端
+  assert.equal(buf.readUInt32BE(16), 1200, 'OG 图宽应为 1200')
+  assert.equal(buf.readUInt32BE(20), 630, 'OG 图高应为 630')
 })

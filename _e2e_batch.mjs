@@ -120,6 +120,84 @@ try {
   })
   check('B1：自动筛出不支持的文件', filtered.skipped, filtered.text)
 
+
+  /* M1：三个新 op 的 UI 接线（目标 KB 压图真实跑批；PDF 加密/清元数据只验控件与禁用逻辑） */
+  async function pickOp(v) {
+    await page.evaluate((val) => {
+      const sel = document.querySelector('.panel select')
+      if (sel) { sel.value = val; sel.dispatchEvent(new Event('change', { bubbles: true })) }
+    }, v)
+    await wait(200)
+  }
+  await pickOp('image-compress-target')
+  const tgt = await page.evaluate(() => {
+    const nums = [...document.querySelectorAll('.panel input[type=number]')]
+    const cb = [...document.querySelectorAll('.panel input[type=checkbox]')]
+    const outFmt = [...document.querySelectorAll('.panel select')].some((s) =>
+      [...s.options].some((o) => /JPG/.test(o.textContent)))
+    return { num: nums.length, cb: cb.length, outFmt, numVal: nums[0] ? nums[0].value : '' }
+  })
+  check('M1：目标 KB 操作显示目标输入 / 缩小开关 / 输出格式', tgt.num >= 1 && tgt.cb >= 1 && tgt.outFmt && tgt.numVal === '200', JSON.stringify(tgt))
+  await page.evaluate(() => {
+    const n = document.querySelector('.panel input[type=number]')
+    if (n) { n.value = '20'; n.dispatchEvent(new Event('input', { bubbles: true })) }
+  })
+  await wait(150)
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.btn')].find((b) => /开始批处理/.test(b.textContent))
+    if (btn) btn.click()
+  })
+  await page.waitForFunction(() => {
+    const items = [...document.querySelectorAll('.qitem')]
+    return items.length > 0 && items.every((i) => /done|error/.test(i.className))
+  }, { timeout: 30000 })
+  await wait(300)
+  const tgtDone = await page.evaluate(() => {
+    const item = document.querySelector('.qitem')
+    return {
+      done: document.querySelectorAll('.qitem.done').length,
+      err: document.querySelectorAll('.qitem.error').length,
+      hasDownload: !!(item && item.querySelector('.btn')),
+    }
+  })
+  check('M1：目标 KB 压图跑通并出现下载按钮', tgtDone.done === 1 && tgtDone.err === 0 && tgtDone.hasDownload, JSON.stringify(tgtDone))
+
+  // 换成 PDF 样本（加密操作只接受 .pdf，否则 eligible=0 会干扰按钮状态断言）
+  await pickOp('pdf-encrypt')
+  await page.evaluate(() => {
+    const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
+    const file = new File([pdf], 'mini.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('.dropzone input[type=file]')
+    const dt = new DataTransfer(); dt.items.add(file)
+    input.files = dt.files
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await wait(500)
+  const enc0 = await page.evaluate(() => {
+    const texts = [...document.querySelectorAll('.panel input[type=text]')].length
+    const btn = [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('开始批处理'))
+    const hint = document.querySelector('.hint-inline.warn')
+    return { texts, disabled: !!btn && btn.disabled, hint: hint ? hint.textContent.trim() : '' }
+  })
+  check('M1：PDF 加密显示双密码输入，未填密码时开始按钮禁用并提示', enc0.texts >= 2 && enc0.disabled && !!enc0.hint, JSON.stringify(enc0))
+  await page.evaluate(() => {
+    const t = document.querySelector('.panel input[type=text]')
+    if (t) { t.value = 'user-pw'; t.dispatchEvent(new Event('input', { bubbles: true })) }
+  })
+  await wait(150)
+  const enc1 = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('开始批处理'))
+    return { disabled: !!btn && btn.disabled, hint: !!document.querySelector('.hint-inline.warn') }
+  })
+  check('M1：填写打开密码后开始按钮启用', enc1.disabled === false && enc1.hint === false, JSON.stringify(enc1))
+
+  await pickOp('pdf-clean')
+  const cleanUi = await page.evaluate(() => ({
+    note: !!document.querySelector('.hint-inline'),
+    text: (document.querySelector('.hint-inline') || {}).textContent || '',
+  }))
+  check('M1：PDF 清元数据给出说明且无需参数', cleanUi.note && /元数据/.test(cleanUi.text), JSON.stringify(cleanUi))
+
 } finally {
   await browser.close()
 }

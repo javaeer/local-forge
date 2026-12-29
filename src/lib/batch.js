@@ -12,8 +12,11 @@
 import { compressImage, resizeImage, watermarkImage, decodeToImageData, encodeBlob } from './image.js'
 import { planCrop, cropImageData, ratioSlug } from './crop.js'
 import { compressPdf } from './pdf.js'
+import { cleanPdfMeta } from './pdfprivacy.js'
+import { qpdfEncrypt } from './recover/qpdf.js'
 import { createZip } from './archive.js'
 import { stripMetadata } from './exif.js'
+import { compressToTarget } from './image.js'
 
 const IMG_RE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i
 const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/avif': 'avif' }
@@ -153,6 +156,56 @@ export const OPS = {
       return { name: base + '-pages.zip', blob }
     },
   },
+  'pdf-clean': {
+    id: 'pdf-clean',
+    label: 'PDF 清元数据',
+    accept: 'application/pdf',
+    match: (f) => /\.pdf$/i.test(f.name),
+    defaults: {},
+    async run(file) {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const out = await cleanPdfMeta(bytes)
+      return { name: file.name.replace(/\.pdf$/i, '') + '-clean.pdf', blob: new Blob([out], { type: 'application/pdf' }) }
+    },
+  },
+  'pdf-encrypt': {
+    id: 'pdf-encrypt',
+    label: 'PDF 加密',
+    accept: 'application/pdf',
+    match: (f) => /\.pdf$/i.test(f.name),
+    defaults: { user: '', owner: '', allowPrint: true, allowModify: false, allowExtract: true },
+    async run(file, p) {
+      if (!(p.user || '').trim() && !(p.owner || '').trim()) {
+        const e = new Error('需要打开密码或所有者密码')
+        e.code = 'pdfEncryptNeedPwd'
+        throw e
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const out = await qpdfEncrypt(bytes, {
+        user: p.user, owner: p.owner, bits: 256,
+        allowPrint: p.allowPrint, allowModify: p.allowModify, allowExtract: p.allowExtract,
+      })
+      return { name: file.name.replace(/\.pdf$/i, '') + '-locked.pdf', blob: new Blob([out], { type: 'application/pdf' }) }
+    },
+  },
+  'image-compress-target': {
+    id: 'image-compress-target',
+    label: '图片压到目标大小',
+    accept: 'image/*',
+    match: (f) => IMG_RE.test(f.name),
+    defaults: { targetKB: 200, allowResize: false, outMime: 'image/jpeg' },
+    async run(file, p, ctx) {
+      const kb = Number(p.targetKB)
+      if (!Number.isFinite(kb) || kb < 20 || kb > 5000) throw new Error('目标大小无效')
+      const out = await compressToTarget(file, {
+        targetKB: kb, allowResize: p.allowResize, outMime: p.outMime,
+      })
+      if (!out.met) {
+        ctx && ctx.onIssue && ctx.onIssue({ code: 'size-not-met', sizeKB: Math.round(out.outSize / 1024) })
+      }
+      return { name: out.name, blob: out.blob }
+    },
+  },
   'zip-pack': {
     id: 'zip-pack',
     label: '打包为 ZIP',
@@ -182,6 +235,7 @@ export const PRESETS = [
   { id: 'crop-16x9', label: '裁剪 16:9（横屏）', op: 'image-crop', params: { ratio: '16:9', location: 'smart' } },
   { id: 'crop-9x16', label: '裁剪 9:16（竖屏短视频）', op: 'image-crop', params: { ratio: '9:16', location: 'smart' } },
   { id: 'pdf-shrink', label: 'PDF 瘦身（70%）', op: 'pdf-compress', params: { quality: 0.7 } },
+  { id: 'image-200kb', label: '图片压到 200KB', op: 'image-compress-target', params: { targetKB: 200, allowResize: false, outMime: 'image/jpeg' } },
   { id: 'pack', label: '逐个打包 ZIP', op: 'zip-pack', params: { level: 6 } },
 ]
 
