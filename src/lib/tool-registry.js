@@ -81,8 +81,7 @@ function decorate(r) {
 
 export const TOOLS_REGISTRY = RAW_TOOLS.map(decorate)
 
-// 一级导航（首页）不属于任何空间 / 二级分类：它在侧栏是最上方的一级入口，
-// 不参与空间工具列表、空间总览页与面包屑前缀（否则首页会掉到「工坊 → 常用」二级）。
+// 一级导航（首页）不属于任何分类：它不参与分类工具列表与分类总览页。
 // 仍留在 Registry 内（一致性校验 J 用真实路由反查卡片，SEO 也需要首页条目）。
 export const PRIMARY_ROUTES = ['/']
 export function isPrimaryRoute(route) {
@@ -169,19 +168,8 @@ export function validateRegistry(validResourceIds = null) {
   return errors
 }
 
-// ---------- 统一分类表（三大空间 + 二级分类，唯一事实来源） ----------
-// 由 WORKSPACE_ORDER / GROUP_ZH 派生，不另起第二套分类命名。
-// 空间：工坊（文件与媒体）/ 创作（文本、视觉与开发）/ 书斋（离线知识与学习）。
-export const SPACES = [
-  ['files', 'bi-tools', 'space.files', 1],
-  ['studio', 'bi-pencil-square', 'space.studio', 2],
-  ['library', 'bi-journal-bookmark', 'space.library', 3],
-].map(([id, icon, titleKey, order]) => ({ id, icon, titleKey, order }))
-export const WORKSPACE_SPACE = {
-  common: 'files', archive: 'files', media: 'files', image: 'files', pdf: 'files', office: 'files',
-  verify: 'files', share: 'files', qr: 'studio', dev: 'studio', wechat: 'studio', lookup: 'library', about: '',
-}
-export const SPACE_ICONS = { files: 'bi-tools', studio: 'bi-pencil-square', library: 'bi-journal-bookmark' }
+// ---------- 统一分类表（平行分类，唯一事实来源） ----------
+// 由 WORKSPACE_ORDER / GROUP_ZH 派生，不另起第二套分类命名；首页 13 类直接铺平，不再设一级空间。
 export const CATEGORY_ICONS = {
   common: 'bi-grid-1x2', archive: 'bi-file-earmark-zip', media: 'bi-camera-video',
   image: 'bi-image', pdf: 'bi-file-earmark-pdf', qr: 'bi-qr-code',
@@ -192,27 +180,14 @@ export const CATEGORIES = WORKSPACE_ORDER
   .filter((w) => TOOLS_REGISTRY.some((t) => t.workspace === w))
   .map((w, order) => ({
     id: w,
-    space: WORKSPACE_SPACE[w] || '',
     icon: CATEGORY_ICONS[w] || 'bi-collection',
     order,
     titleKey: 'group.' + w,
     routes: TOOLS_REGISTRY.filter((t) => t.workspace === w && !isPrimaryRoute(t.route)).map((t) => t.route),
   }))
 
-export function spaceOfWorkspace(w) { return WORKSPACE_SPACE[w] || '' }
-export function spaceOfRoute(route) {
-  if (isPrimaryRoute(route)) return ''
-  const r = getByRoute((route || '').split('?')[0])
-  return r ? spaceOfWorkspace(r.workspace) : ''
-}
 export function categoryOfRoute(route) {
   if (isPrimaryRoute(route)) return ''
   const r = getByRoute((route || '').split('?')[0])
   return r ? r.workspace : ''
-}
-export function categoriesOfSpace(spaceId) {
-  return CATEGORIES.filter((c) => c.space === spaceId)
-}
-export function toolsOfSpace(spaceId) {
-  return TOOLS_REGISTRY.filter((t) => WORKSPACE_SPACE[t.workspace] === spaceId && !isPrimaryRoute(t.route))
 }

@@ -1,6 +1,6 @@
 // 布局 / 导航 e2e（F1 形态）：
-// 无侧栏、顶栏品牌 + 居中搜索 + 右上「语言→主题→任务中心→PRO」、
-// 首页最近使用 + 常用工具 + 13 类铺平、移动 4 格底栏与「我的」偏好设置。
+// 无侧栏、无一级空间（面包屑仅工具名）、顶栏品牌 + 居中搜索 + 右上「语言→主题→任务中心→PRO」、
+// 首页最近使用 + 常用工具 + 13 类铺平、移动 3 格底栏 + 右上任务中心（PRO 收入「我的」）。
 import puppeteer from 'puppeteer-core'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173/'
@@ -77,9 +77,12 @@ try {
   await wait(150)
   const step1 = await idxOf()
   check('命令面板：一次 ArrowDown 只前进 1 项', step1 - step0 === 1, `${step0} → ${step1}`)
-  await page.type('.p-input input', '工坊'); await wait(200)
+  await page.type('.p-input input', '媒体'); await wait(200)
   const spHit = await page.evaluate(() => document.querySelectorAll('.p-item').length)
-  check('命令面板：空间名「工坊」可检索命中', spHit > 0, `hits=${spHit}`)
+  check('命令面板：分类/工具名「媒体」可检索命中', spHit > 0, `hits=${spHit}`)
+  await page.type('.p-input input', '工坊'); await wait(200)
+  const legacyHit = await page.evaluate(() => [...document.querySelectorAll('.p-item .p-title')].map((e) => e.textContent.trim()))
+  check('命令面板：已取消的一级空间名「工坊」不再作为匹配源', !legacyHit.some((t) => /工坊/.test(t)), `hits=${legacyHit.length}`)
   await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control')
   await page.keyboard.press('Backspace')
   await page.type('.p-input input', 'ocr'); await wait(200)
@@ -104,16 +107,28 @@ try {
   const t1 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   check('主题：切换生效', t0 !== t1, `${t0} → ${t1}`)
 
-  // 三个空间总览页
+  // 一级空间已取消：旧 /spaces/:id 链接回落首页
   for (const sp of ['files', 'studio', 'library']) {
     await page.goto(new URL('/spaces/' + sp, BASE).href, { waitUntil: 'networkidle0' })
-    await wait(220)
+    await wait(260)
     const info = await page.evaluate(() => ({
-      h1: (document.querySelector('h1.page-title') || {}).textContent.trim(),
-      cards: document.querySelectorAll('.tool-card').length,
+      path: location.pathname,
+      home: !!document.querySelector('.home-f1'),
+      cards: document.querySelectorAll('.t-card').length,
     }))
-    check(`空间总览 /spaces/${sp}：有标题与工具卡片`, !!info.h1 && info.cards > 0, JSON.stringify(info))
+    check(`旧空间总览 /spaces/${sp}：重定向首页并铺平分类`, info.path === '/' && info.home && info.cards >= 60, JSON.stringify(info))
   }
+
+  // 工具页面包屑只显示工具名，不再出现一级空间前缀
+  await page.goto(new URL('/media', BASE).href, { waitUntil: 'networkidle0' })
+  await wait(240)
+  const crumb = await page.evaluate(() => ({
+    title: (document.querySelector('.ctxbar .crumb-title') || {}).textContent.trim() || '',
+    old: !!document.querySelector('.ctxbar .crumb, .ctxbar .crumb-sep'),
+    ctx: (document.querySelector('.ctxbar') || {}).textContent || '',
+  }))
+  check('桌面工具页：面包屑仅工具名（无「工坊 /」前缀）',
+    !!crumb.title && !crumb.old && !/工坊|创作|书斋/.test(crumb.ctx), JSON.stringify(crumb))
 
   // ---------- 平板 768×1024：无侧栏、无底栏 ----------
   await page.setViewport({ width: 768, height: 1024 })
@@ -129,32 +144,36 @@ try {
   check('平板 768：品牌字标完整 + 顶栏搜索存在', tbl.brand === 'LocalForge' && tbl.search, JSON.stringify(tbl))
   check('平板：零横向溢出', !(await noOverflow()), await noOverflow())
 
-  // ---------- 手机 360×780：4 格底栏 + 顶栏仅品牌/PRO ----------
+  // ---------- 手机 360×780：3 格底栏 + 顶栏右上任务中心（PRO 收入我的） ----------
   await page.setViewport({ width: 360, height: 780, isMobile: true, hasTouch: true })
   await page.goto(BASE, { waitUntil: 'networkidle0' })
   await wait(300)
   const m = await page.evaluate(() => ({
     tabs: document.querySelectorAll('.tabbar .tab').length,
     active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
-    tabTc: !!document.querySelector('.tabbar [data-testid="tabbar-taskcenter"]'),
     tabSearch: !!document.querySelector('.tabbar [data-testid="tabbar-search"]'),
     ctxH: Math.round(document.querySelector('.ctxbar').getBoundingClientRect().height),
     mark: (document.querySelector('.ctx-mark') || {}).textContent.trim(),
     themeShown: !!document.querySelector('[data-testid="theme-toggle"]')?.offsetParent,
     langShown: !!document.querySelector('[data-testid="locale-toggle"]')?.offsetParent,
     tcShown: !!document.querySelector('[data-testid="task-center-toggle"]')?.offsetParent,
+    tcH: Math.round((document.querySelector('[data-testid="task-center-toggle"]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height),
+    tcRight: document.querySelector('[data-testid="task-center-toggle"]')?.closest('.ctx-right') !== null,
+    proShown: !!document.querySelector('[data-testid="pro-entry"]')?.offsetParent,
   }))
-  check('手机：底栏 4 格（首页 / 任务中心 / 搜索 / 我的）且首页高亮',
-    m.tabs === 4 && m.tabTc && m.tabSearch && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
-  check('手机：顶栏语言/主题/任务中心隐藏（任务中心入底栏）', !m.themeShown && !m.langShown && !m.tcShown, JSON.stringify(m))
+  check('手机：底栏 3 格（首页 / 搜索 / 我的）且首页高亮',
+    m.tabs === 3 && m.tabSearch && m.active.length === 1 && m.active[0] === '/', JSON.stringify(m))
+  check('手机：顶栏右上为任务中心（语言/主题隐藏，热区 ≥44px）',
+    !m.themeShown && !m.langShown && m.tcShown && m.tcRight && m.tcH >= 44, JSON.stringify(m))
+  check('手机：右上角不再常驻 PRO（已移入「我的」）', !m.proShown)
   check('手机：首页显示 LF 徽标', m.mark === 'LF', m.mark)
   check('手机：顶栏不折行（≤52px）', m.ctxH <= 52, `ctxH=${m.ctxH}`)
   check('手机：零横向溢出', !(await noOverflow()), await noOverflow())
 
-  // 底栏任务中心与搜索格
-  await page.evaluate(() => document.querySelector('[data-testid="tabbar-taskcenter"]').click())
+  // 顶栏任务中心与底栏搜索格
+  await page.evaluate(() => document.querySelector('[data-testid="task-center-toggle"]').click())
   await wait(250)
-  check('手机：底栏任务中心打开抽屉', await page.evaluate(() => !!document.querySelector('.tc-panel')))
+  check('手机：右上任务中心打开抽屉', await page.evaluate(() => !!document.querySelector('.tc-panel')))
   await page.keyboard.press('Escape')
   await wait(150)
   await page.evaluate(() => document.querySelector('[data-testid="tabbar-search"]').click())
@@ -181,7 +200,12 @@ try {
     offline: !!document.querySelector('.offline'),
   }))
   check('手机我的页：偏好设置含主题与五语切换 + 离线内核',
-    me.tabs === 4 && me.active.length === 1 && me.active[0] === '/me' && me.prefTheme && me.chips === 5 && me.offline, JSON.stringify(me))
+    me.tabs === 3 && me.active.length === 1 && me.active[0] === '/me' && me.prefTheme && me.chips === 5 && me.offline, JSON.stringify(me))
+  const mePro = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="me-pro-entry"]')
+    return el ? { shown: !!el.offsetParent, href: el.getAttribute('href') } : null
+  })
+  if (mePro) check('手机我的页：Pro 入口已移入「我的」（可见且指向流水线）', mePro.shown && mePro.href === '/recipe-pro', JSON.stringify(mePro))
 
   const samples = ['/zip-compress', '/image-convert', '/pdf-tools', '/text', '/dictionary', '/qr-code', '/hash', '/wechat-article']
   for (const path of samples) {

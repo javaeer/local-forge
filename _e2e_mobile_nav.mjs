@@ -49,32 +49,35 @@ try {
   check('320px：DropZone 触屏隐藏拖拽文案',
     await page.evaluate(() => getComputedStyle(document.querySelector('.dropzone .dz-main')).display === 'none'))
 
-  // 极简底栏高亮归属：三个空间总览页均 4 格（首页/任务中心/搜索/我的）、首页唯一高亮
+  // 极简底栏高亮归属：3 格（首页 / 搜索 / 我的）、首页唯一高亮；旧 /spaces 链接回落首页
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-  for (const path of ['/spaces/files', '/spaces/studio', '/spaces/library']) {
+  for (const path of ['/', '/spaces/files', '/spaces/studio', '/spaces/library']) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
-    await wait(160)
+    await wait(200)
     const got = await page.evaluate(() => ({
+      path: location.pathname,
       tabs: document.querySelectorAll('.tabbar .tab').length,
       active: [...document.querySelectorAll('.tabbar .tab.active')].map((e) => e.getAttribute('href')),
       tabSearch: !!document.querySelector('.tabbar [data-testid="tabbar-search"]'),
       tabTc: !!document.querySelector('.tabbar [data-testid="tabbar-taskcenter"]'),
+      tcTop: !!document.querySelector('.ctx-right [data-testid="task-center-toggle"]')?.offsetParent,
     }))
-    check(`${path}：底栏 4 格且首页唯一高亮`,
-      got.tabs === 4 && got.tabSearch && got.tabTc && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
+    check(`${path}：底栏 3 格、首页唯一高亮、任务中心在右上`,
+      got.path === '/' && got.tabs === 3 && got.tabSearch && !got.tabTc && got.tcTop && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
   }
-  // 工具内页隐藏底栏，顶栏面包屑显示所属空间
-  for (const [path, spaceName] of [
-    ['/pdf-tools', '工坊'], ['/hash', '工坊'], ['/qr-code', '创作'],
-    ['/text', '创作'], ['/dictionary', '书斋'], ['/classics', '书斋'],
+  // 工具内页隐藏底栏，顶栏仅显示工具名（无一级空间前缀）
+  for (const [path, title] of [
+    ['/media', '媒体转换'], ['/hash', '文件哈希校验'], ['/qr-code', '二维码工具箱'],
+    ['/text', '文本 / 编码工具箱'], ['/dictionary', '离线词典'], ['/classics', '诗文精选'],
   ]) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
-    await wait(160)
+    await wait(180)
     const got = await page.evaluate(() => ({
       tabbar: document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none',
-      crumb: (document.querySelector('.ctxbar .crumb') || {}).textContent.trim(),
+      title: (document.querySelector('.ctxbar .crumb-title') || {}).textContent.trim() || '',
+      legacy: !!document.querySelector('.ctxbar .crumb, .ctxbar .crumb-sep'),
     }))
-    check(`${path}：隐藏底栏且面包屑归属 ${spaceName}`, got.tabbar === 'none' && got.crumb === spaceName, JSON.stringify(got))
+    check(`${path}：隐藏底栏且面包屑仅工具名「${title}」`, got.tabbar === 'none' && !got.legacy && got.title === title, JSON.stringify(got))
   }
 
   // 404 视图有 h1
@@ -105,8 +108,10 @@ try {
     prefTheme: !!document.querySelector('[data-testid="me-theme-toggle"]'),
     chips: document.querySelectorAll('.lang-chip').length,
     offline: !!document.querySelector('.offline'),
+    crumb: (document.querySelector('.ctxbar .crumb-title') || {}).textContent.trim() || '',
   }))
-  check('我的页：偏好设置含主题与五语 + 离线内核', me.prefTheme && me.chips === 5 && me.offline, JSON.stringify(me))
+  check('我的页：偏好设置含主题与五语 + 离线内核 + 顶栏标题为「我的」',
+    me.prefTheme && me.chips === 5 && me.offline && me.crumb === '我的', JSON.stringify(me))
 } finally {
   await browser.close()
 }

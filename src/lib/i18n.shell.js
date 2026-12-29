@@ -1,15 +1,8 @@
-// 新外壳词条（三大空间 / 底栏 / 更多抽屉 / 帮助抽屉 / 面包屑），五语齐全。
+// 新外壳词条（底栏 / 顶栏 / 抽屉 / 面包屑），五语齐全。
 export const SHELL_MESSAGES = {
   'zh-CN': {
-    space: {
-      files: '工坊', studio: '创作', library: '书斋',
-      filesDesc: '本地文件与媒体处理：压缩、PDF、图片、音视频、校验与互传',
-      studioDesc: '文本、视觉与开发工序：二维码、OCR、文档转换、公众号与速查',
-      libraryDesc: '离线知识与学习：词典、语法工作台、诗文格律与中医典籍',
-      title: '选择空间',
-    },
     shell: {
-      home: '首页', me: '我的', more: '更多', settings: '设置', tabSearch: '搜索', tabTaskCenter: '任务中心',
+      home: '首页', me: '我的', more: '更多', settings: '设置', tabSearch: '搜索',
       search: '搜索工具或操作', searchPlaceholder: '搜索工具或操作…',
       hintTitle: '为你的文件推荐', hintGo: '用此工具打开', hintClear: '收起推荐', hintBatch: '多类型文件，建议先进入批量队列',
       hintArchive: '按扩展名解析归档内容', hintRepair: '归档损坏或中央目录丢失时尝试雕刻恢复',
@@ -41,19 +34,12 @@ export const SHELL_MESSAGES = {
       readerSerif: '衬线', readerPrev: '上一篇', readerNext: '下一篇',
       paneEdit: '编辑', panePreview: '预览', paneProps: '属性',
       emptyPick: '先添加文件后即可开始', resultDone: '处理完成', nextSteps: '推荐下一步',
-      spaceNav: '空间导航',
+      tabNav: '底栏导航',
     },
   },
   en: {
-    space: {
-      files: 'Files', studio: 'Studio', library: 'Library',
-      filesDesc: 'Local file & media processing: archives, PDF, images, audio/video, verification and sharing',
-      studioDesc: 'Text, visual & developer tools: QR, OCR, document conversion, WeChat and references',
-      libraryDesc: 'Offline knowledge & learning: dictionaries, grammar benches, poetry meter and TCM classics',
-      title: 'Choose a workspace',
-    },
     shell: {
-      home: 'Home', me: 'Me', more: 'More', settings: 'Settings', tabSearch: 'Search', tabTaskCenter: 'Tasks',
+      home: 'Home', me: 'Me', more: 'More', settings: 'Settings', tabSearch: 'Search',
       search: 'Search tools or actions', searchPlaceholder: 'Search tools or actions…',
       hintTitle: 'Suggested for your files', hintGo: 'Open in tool', hintClear: 'Dismiss', hintBatch: 'Mixed types — start with the batch queue',
       hintArchive: 'Inspect and extract the archive', hintRepair: 'Carve/recover damaged archives',
@@ -85,19 +71,12 @@ export const SHELL_MESSAGES = {
       readerSerif: 'Serif', readerPrev: 'Previous', readerNext: 'Next',
       paneEdit: 'Edit', panePreview: 'Preview', paneProps: 'Options',
       emptyPick: 'Add files to get started', resultDone: 'Done', nextSteps: 'Next steps',
-      spaceNav: 'Workspace navigation',
+      tabNav: 'Main navigation',
     },
   },
   'ja-JP': {
-    space: {
-      files: '工房', studio: '創作', library: '書斎',
-      filesDesc: 'ローカルファイルとメディア処理：圧縮・PDF・画像・音声動画・検証・共有',
-      studioDesc: 'テキスト・視覚・開発：QR・OCR・文書変換・公衆号・リファレンス',
-      libraryDesc: 'オフライン知識と学習：辞書・文法ワークベンチ・詩文格律・中医古典',
-      title: 'ワークスペースを選択',
-    },
     shell: {
-      home: 'ホーム', me: 'マイページ', more: 'その他', settings: '設定', tabSearch: '検索', tabTaskCenter: 'タスク',
+      home: 'ホーム', me: 'マイページ', more: 'その他', settings: '設定', tabSearch: '検索',
       search: 'ツールや操作を検索', searchPlaceholder: 'ツールや操作を検索…',
       hintTitle: 'ファイルに合わせた提案', hintGo: 'このツールで開く', hintClear: '閉じる', hintBatch: '複数種類のファイルはバッチキューへ',
       hintArchive: '拡張子からアーカイブを解析', hintRepair: '破損アーカイブの復元を試みる',
@@ -129,19 +108,12 @@ export const SHELL_MESSAGES = {
       readerSerif: '明朝体', readerPrev: '前へ', readerNext: '次へ',
       paneEdit: '編集', panePreview: 'プレビュー', paneProps: '設定',
       emptyPick: 'ファイルを追加すると開始できます', resultDone: '処理完了', nextSteps: '次のステップ',
-      spaceNav: 'ワークスペース移動',
+      tabNav: 'メインナビゲーション',
     },
   },
   'ko-KR': {
-    space: {
-      files: '공방', studio: '창작', library: '서재',
-      filesDesc: '로컬 파일·미디어 처리: 압축, PDF, 이미지, 오디오·비디오, 검증 및 공유',
-      studioDesc: '텍스트·시각·개발: QR, OCR, 문서 변환, 위챗 및 참조',
-      libraryDesc: '오프라인 지식과 학습: 사전, 문법 워크벤치, 시문 격률, 중의학 고전',
-      title: '작업 공간 선택',
-    },
     shell: {
-      home: '홈', me: '내 항목', more: '더보기', settings: '설정', tabSearch: '검색', tabTaskCenter: '작업',
+      home: '홈', me: '내 항목', more: '더보기', settings: '설정', tabSearch: '검색',
       search: '도구 또는 작업 검색', searchPlaceholder: '도구 또는 작업 검색…',
       hintTitle: '파일에 맞춘 추천', hintGo: '이 도구로 열기', hintClear: '닫기', hintBatch: '여러 형식은 일괄 큐에서 처리',
       hintArchive: '확장자로 압축 파일 분석', hintRepair: '손상된 압축 파일 복구 시도',
@@ -173,19 +145,12 @@ export const SHELL_MESSAGES = {
       readerSerif: '명조', readerPrev: '이전', readerNext: '다음',
       paneEdit: '편집', panePreview: '미리보기', paneProps: '속성',
       emptyPick: '파일을 추가하면 시작할 수 있습니다', resultDone: '처리 완료', nextSteps: '다음 단계',
-      spaceNav: '작업 공간 이동',
+      tabNav: '기본 탐색',
     },
   },
   'es-ES': {
-    space: {
-      files: 'Taller', studio: 'Estudio', library: 'Biblioteca',
-      filesDesc: 'Procesamiento local de archivos y multimedia: archivos, PDF, imágenes, audio/vídeo, verificación y envío',
-      studioDesc: 'Texto, visual y desarrollo: QR, OCR, conversión de documentos, WeChat y referencias',
-      libraryDesc: 'Conocimiento sin conexión: diccionarios, gramática, métrica poética y clásicos TCM',
-      title: 'Elige un espacio',
-    },
     shell: {
-      home: 'Inicio', me: 'Mi espacio', more: 'Más', settings: 'Ajustes', tabSearch: 'Buscar', tabTaskCenter: 'Tareas',
+      home: 'Inicio', me: 'Mi espacio', more: 'Más', settings: 'Ajustes', tabSearch: 'Buscar',
       search: 'Buscar herramientas o acciones', searchPlaceholder: 'Buscar herramientas o acciones…',
       hintTitle: 'Sugerencias para tus archivos', hintGo: 'Abrir en la herramienta', hintClear: 'Cerrar', hintBatch: 'Varios tipos: empieza por la cola por lotes',
       hintArchive: 'Analizar el archivo por extensión', hintRepair: 'Intentar recuperar archivos dañados',
@@ -217,7 +182,7 @@ export const SHELL_MESSAGES = {
       readerSerif: 'Serif', readerPrev: 'Anterior', readerNext: 'Siguiente',
       paneEdit: 'Editar', panePreview: 'Vista previa', paneProps: 'Opciones',
       emptyPick: 'Añade archivos para empezar', resultDone: 'Completado', nextSteps: 'Siguientes pasos',
-      spaceNav: 'Navegación de espacios',
+      tabNav: 'Navegación principal',
     },
   },
 }

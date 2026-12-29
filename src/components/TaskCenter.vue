@@ -124,7 +124,6 @@ function downloadMulti(t) {
 
 <style scoped>
 .tc-wrap { display: inline-flex; }
-@media (max-width: 599px) { .tc-wrap { display: none; } }
 .tc-badge {
   position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 17px;
@@ -132,6 +131,7 @@ function downloadMulti(t) {
   background: var(--panel-2); color: var(--txt); transition: .15s;
 }
 .tc-badge:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 599px) { .tc-badge { width: 44px; height: 44px; } }
 .tc-count {
   position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center;

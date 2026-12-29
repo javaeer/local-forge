@@ -1,4 +1,4 @@
-// 导航体系护栏：守住「F1 无侧栏直达 / 唯一搜索 / 右上固定顺序 / 4 格底栏 / 双版 PRO 分策」。
+// 导航体系护栏：守住「F1 无侧栏直达 / 无一级空间 / 唯一搜索 / 右上固定顺序 / 3 格底栏 / 双版 PRO 分策」。
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -28,12 +28,15 @@ ok('App.vue 不得残留旧外壳（layout-toggle / layout-topbar / TOP_QUICK / 
 ok('App.vue 无侧栏目录树（F1 无侧栏直达）',
   !app.includes('<aside class="sidebar"') && !app.includes('sb-space-btn') && !app.includes('PINNED_ROUTES'))
 
-// 2) 分类唯一性：三大空间 + 二级分类由 Registry 派生
-const spaces = ['files', 'studio', 'library']
-ok('tool-registry 定义三大空间', spaces.every((s) => registry.includes(`['${s}',`)))
-ok('nav.js 底栏为 4 格（首页 / 任务中心 / 搜索 / 我的）',
-  /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'taskcenter'/.test(nav) &&
-  /id: 'search'/.test(nav) && /id: 'me'/.test(nav) && !/\.\.\.SPACES\.map/.test(nav))
+// 2) 分类唯一性：13 个平行分类由 Registry 派生，不设一级空间
+ok('tool-registry 不再保留一级空间（SPACES / spaceOfRoute）',
+  !/\bSPACES\b/.test(registry) && !/spaceOf(?:Route|Workspace)/.test(registry))
+ok('一级空间总览页与路由已移除（/spaces/:id 回落首页）',
+  !fs.existsSync(join(root, 'src/views/SpaceView.vue')) &&
+  !/SpaceView/.test(read('src/router/index.js')) && /path: '\/spaces\/:id', redirect: '\/'/.test(read('src/router/index.js')))
+ok('nav.js 底栏为 3 格（首页 / 搜索 / 我的，任务中心固定在顶栏右上）',
+  /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'search'/.test(nav) &&
+  /id: 'me'/.test(nav) && !/id: 'taskcenter'/.test(nav) && !/\.\.\.SPACES\.map/.test(nav))
 ok('main.css 断点为 600 / 900 / 1200',
   /max-width: 599px/.test(css) && /max-width: 899px/.test(css) && /min-width: 1200px/.test(css))
 
@@ -46,9 +49,9 @@ ok('移动端热区 ≥44px', /min-height: 44px/.test(css) && /min-height: 48px/
 ok('五语外壳词条齐全',
   ['zh-CN', 'en', 'ja-JP', 'ko-KR', 'es-ES'].every((l) => new RegExp(`['"]?${l}['"]?\\s*:`).test(shell)) &&
   ['dropSmartTitle', 'workshopMark', 'workshopSlogan', 'recentTools', 'pinned', 'pinnedTag',
-    'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'spaceNav', 'taskCenter'].every((k) => shell.includes(`${k}:`)))
+    'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'tabNav', 'taskCenter'].every((k) => shell.includes(`${k}:`)))
 
-// 4) F1 外壳契约：右上固定顺序 / 移动右上仅 PRO / 我的页偏好设置
+// 4) F1 外壳契约：右上固定顺序 / 移动右上任务中心 / 面包屑仅工具名 / 我的页偏好设置
 const rightOrder = ['data-testid="locale-toggle"', 'data-testid="theme-toggle"', '<TaskCenter', isPro ? 'data-testid="pro-entry"' : '<!-- PRO 入口 -->']
 let lastIdx = -1
 for (const token of rightOrder) {
@@ -58,12 +61,15 @@ for (const token of rightOrder) {
 }
 ok('桌面顶栏中部唯一搜索入口（⌘K）',
   app.includes('class="shell-search"') && app.includes('openPalette') && /@media \(max-width: 599px\) \{[\s\S]*?\.shell-search \{ display: none; \}/.test(app))
-ok('移动端右上仅保留 PRO（语言/主题/任务中心隐藏）',
-  /\.ctx-right > \.lang-wrap, \.ctx-right > \[data-testid="theme-toggle"\], \.ctx-right > \.tc-wrap \{ display: none; \}/.test(app) &&
-  /@media \(max-width: 599px\) \{ \.tc-wrap \{ display: none; \} \}/.test(read('src/components/TaskCenter.vue')))
-ok('移动底栏 4 格（搜索 / 任务中心为动作格）',
-  app.includes('data-testid="tabbar-search"') && app.includes('data-testid="tabbar-taskcenter"') &&
+ok('移动端右上为任务中心（语言/主题隐藏，任务中心常显且 44px 热区）',
+  /\.ctx-right > \.lang-wrap, \.ctx-right > \[data-testid="theme-toggle"\] \{ display: none; \}/.test(app) &&
+  !/\.tc-wrap \{ display: none; \}/.test(read('src/components/TaskCenter.vue')) &&
+  /@media \(max-width: 599px\) \{ \.tc-badge \{ width: 44px; height: 44px; \} \}/.test(read('src/components/TaskCenter.vue')))
+ok('移动底栏 3 格（首页 / 搜索 / 我的，任务中心不再占格）',
+  app.includes('data-testid="tabbar-search"') && !app.includes('tabbar-taskcenter') &&
   app.includes('v-model:open="taskCenterOpen"'))
+ok('面包屑只保留工具名，不再拼接一级空间（工坊 / 创作 / 书斋）',
+  app.includes('class="crumb-title"') && !app.includes('crumb-sep') && !/spaceTitle|spaceOfRoute/.test(app))
 ok('「我的」页含偏好设置（主题切换 + 五语芯片）',
   me.includes('data-testid="me-theme-toggle"') && me.includes('class="lang-chip"') && me.includes("shellText('preferences')"))
 ok('页脚提供离线内核与意见反馈入口', app.includes('/me#offline') && app.includes("shellText('feedback')"))
@@ -84,8 +90,10 @@ ok('首页移除三大空间卡与任务列表',
 
 // 6) 双版 PRO 分策
 if (isPro) {
-  ok('Pro 右上角保留简化 PRO 徽章（已激活绿点）',
-    app.includes('data-testid="pro-entry"') && app.includes('quiet-pro') && app.includes('proActive'))
+  ok('Pro 右上角保留简化 PRO 徽章（已激活绿点），移动端隐藏并收入「我的」',
+    app.includes('data-testid="pro-entry"') && app.includes('quiet-pro') && app.includes('proActive') &&
+    app.includes('.tb-pro.quiet-pro { display: none; }') &&
+    me.includes('data-testid="me-pro-entry"'))
   ok('Pro 常用工具在激活态展示配方流水线', home.includes('data-testid="pro-pinned-pipeline"'))
   ok('Pro 入口无发光渐变', !/tb-pro\s*\{[^}]*var\(--grad\)/.test(app))
 } else {
@@ -111,8 +119,9 @@ ok('智能拖放推荐目标全部消费暂存文件',
 ok('tool-registry 声明一级路由并排除在空间与分类之外',
   registry.includes('PRIMARY_ROUTES') && /isPrimaryRoute\(t\.route\)/.test(registry) &&
   /isPrimaryRoute\(route\)\) return ''/.test(registry))
-ok('命令面板支持按空间名检索（分类仍留在首页与面板副标签）',
-  read('src/components/CommandPalette.vue').includes('spaceTitle(sp)'))
+ok('命令面板不再注入一级空间名（按标题/短名/分类检索）',
+  !read('src/components/CommandPalette.vue').includes('spaceTitle') &&
+  read('src/components/CommandPalette.vue').includes('groupLabel(r.group)'))
 
 // 9) flush 白名单
 const routerSrc = read('src/router/index.js')
@@ -132,4 +141,4 @@ if (problems.length) {
   for (const p of problems) console.error('✗ ' + p)
   process.exit(1)
 }
-console.log(`=== 导航体系护栏：通过 === F1 无侧栏 · 右上固定顺序 · 4 格底栏 · 首页最近/常用/铺平 · 16px/44px · ${isPro ? 'Pro 简化徽章' : 'FOSS 无常驻 Pro 入口'}`)
+console.log(`=== 导航体系护栏：通过 === F1 无侧栏 · 无一级空间 · 右上固定顺序 · 3 格底栏 · 首页最近/常用/铺平 · 16px/44px · ${isPro ? 'Pro 移动端收入我的' : 'FOSS 无常驻 Pro 入口'}`)

@@ -92,7 +92,6 @@ const VIEW_ROUTES = [
   { path: '/about', file: 'About.vue' },
   { path: '/privacy', file: 'Privacy.vue' },
   { path: '/terms', file: 'Terms.vue' },
-  { path: '/spaces/files', file: 'SpaceView.vue' },
   { path: '/me', file: 'MeView.vue' },
   { path: '/404', file: 'NotFound.vue' },
 ]

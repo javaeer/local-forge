@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, provide, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { navByPath, navTitle, spaceOfRoute, spaceTitle, TAB_ITEMS, activeTabOf, shellText } from './lib/nav.js'
+import { navByPath, navTitle, TAB_ITEMS, activeTabOf, shellText } from './lib/nav.js'
 import { currentTheme, toggleTheme } from './lib/theme.js'
 import { recordUsage, getHistory } from './lib/history.js'
 import { setDownloadHook } from './utils.js'
@@ -9,7 +9,6 @@ import { typeOfName } from './lib/filetype.js'
 import { locale, t, setLocale, initLocale, availableLocales, LOCALE_NAMES } from './lib/i18n.js'
 import { T } from './lib/i18n.dev.js'
 import { APP_COMMANDS_KEY } from './lib/app-commands.js'
-import { activeCount } from './lib/task-store.js'
 import CommandPalette from './components/CommandPalette.vue'
 import ToastHost from './components/ToastHost.vue'
 import ConfirmHost from './components/ConfirmHost.vue'
@@ -34,7 +33,6 @@ function closeOverlays() {
   langMenu.value = false
 }
 function openPalette() { closeOverlays(); paletteOpen.value = true }
-function openTaskCenter() { paletteOpen.value = false; langMenu.value = false; taskCenterOpen.value = !taskCenterOpen.value }
 function onToggleTheme() { theme.value = toggleTheme() }
 function pickLocale(l) { setLocale(l); langMenu.value = false }
 function toggleLangMenu() { langMenu.value = !langMenu.value }
@@ -47,11 +45,12 @@ provide(APP_COMMANDS_KEY, { openPalette })
 setDownloadHook(({ filename }) => { recordUsage(route.path, filename, typeOfName(filename)) })
 
 const activeTab = computed(() => activeTabOf(route.path))
-const currentSpace = computed(() => spaceOfRoute(route.path))
 const isHome = computed(() => route.path === '/')
 const isReader = computed(() => !!route.meta?.reading)
 const isLeafTool = computed(() => activeTab.value === 'tool')
 const pageLabel = computed(() => {
+  if (route.path === '/me') return shellText('me')
+  if (route.path === '/terms') return t('nav.terms')
   const n = navByPath(route.path)
   return (n && navTitle(n)) || (route.meta && route.meta.titleKey && T(route.meta.titleKey)) || t('app.brand')
 })
@@ -133,8 +132,6 @@ onUnmounted(() => {
               <i class="bi bi-arrow-left"></i>
             </button>
             <div class="crumbs">
-              <span v-if="currentSpace" class="crumb">{{ spaceTitle(currentSpace) }}</span>
-              <span v-if="currentSpace" class="crumb-sep">/</span>
               <span class="crumb-title" :title="pageLabel">{{ pageLabel }}</span>
             </div>
           </template>
@@ -188,18 +185,12 @@ onUnmounted(() => {
       </footer>
     </div>
 
-    <nav v-if="!isLeafTool" class="tabbar" :aria-label="shellText('spaceNav')">
+    <nav v-if="!isLeafTool" class="tabbar" :aria-label="shellText('tabNav')">
       <template v-for="item in TAB_ITEMS" :key="item.id">
         <button v-if="item.id === 'search'" type="button" class="tab" data-testid="tabbar-search"
           @click="openPalette" :aria-label="T(item.titleKey)">
           <i class="bi" :class="item.icon"></i>
           <span>{{ T(item.titleKey) }}</span>
-        </button>
-        <button v-else-if="item.id === 'taskcenter'" type="button" class="tab" data-testid="tabbar-taskcenter"
-          :class="{ active: taskCenterOpen }" @click="openTaskCenter" :aria-label="T(item.titleKey)">
-          <i class="bi" :class="item.icon"></i>
-          <span>{{ T(item.titleKey) }}</span>
-          <span v-if="activeCount" class="tab-count" data-testid="tabbar-taskcenter-count">{{ activeCount }}</span>
         </button>
         <RouterLink v-else :to="item.path" class="tab"
           :class="{ active: activeTab === item.id }" :aria-current="activeTab === item.id ? 'page' : undefined">
@@ -255,8 +246,6 @@ onUnmounted(() => {
 .icon-btn:hover { border-color: var(--line-strong); color: var(--txt); }
 .icon-btn:focus-visible, .lang-item:focus-visible, .shell-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
-.crumb { color: var(--muted); white-space: nowrap; }
-.crumb-sep { color: var(--faint); }
 .crumb-title { color: var(--txt); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .shell-search {
@@ -298,8 +287,7 @@ kbd {
   .ctx-left { flex: 0 1 auto; }
   .ctx-word { display: none; }
   .shell-search { display: none; }
-  .ctx-right > .lang-wrap, .ctx-right > [data-testid="theme-toggle"], .ctx-right > .tc-wrap { display: none; }
-  .crumb, .crumb-sep { display: none; }
+  .ctx-right > .lang-wrap, .ctx-right > [data-testid="theme-toggle"] { display: none; }
   .icon-btn { width: 44px; height: 44px; }
   .tabbar {
     display: flex; justify-content: space-around; align-items: stretch;
@@ -314,11 +302,6 @@ kbd {
   }
   .tab i { font-size: 20px; }
   .tab.active { color: var(--accent); }
-  .tab-count {
-    position: absolute; top: 6px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 3px;
-    display: grid; place-items: center; border-radius: 999px; font-size: 10px; font-weight: 800;
-    color: rgb(255 255 255); background: var(--accent); border: 1px solid var(--panel-solid);
-  }
   .content { padding-bottom: 84px; }
   .footer { padding-bottom: 84px; }
   .app.is-leaf .content, .app.is-leaf .footer { padding-bottom: 24px; }

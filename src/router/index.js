@@ -10,7 +10,7 @@ if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
 }
 
 import { createRouter, createWebHistory } from 'vue-router'
-import { getByRoute, spaceOfRoute } from '../lib/tool-registry.js'
+import { getByRoute } from '../lib/tool-registry.js'
 import { LEGACY_REDIRECTS } from '../lib/legacy-routes.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
@@ -55,7 +55,6 @@ const views = {
   OfficeWorkspace: () => import('../views/OfficeWorkspace.vue'),
   ArchiveWorkspace: () => import('../views/ArchiveWorkspace.vue'),
   MeterWorkspace: () => import('../views/MeterWorkspace.vue'),
-  SpaceView: () => import('../views/SpaceView.vue'),
   MeView: () => import('../views/MeView.vue'),
   NotFound: () => import('../views/NotFound.vue'),
 }
@@ -104,7 +103,7 @@ const fileToPath = {
   'NotFound.vue': '/404',
 }
 
-// 路由 meta 的标题/图标/空间/骨架由 Tool Registry 注入（单一事实来源）。
+// 路由 meta 的标题/图标/骨架由 Tool Registry 注入（单一事实来源）。
 // 三套骨架：A 文件处理型（1120px）/ B 工作台型（铺满）/ C 沉浸阅读型（目录 + 72ch 正文）。
 const navOf = (path) => getByRoute(path) || {}
 const SKELETON_B = new Set([
@@ -122,7 +121,7 @@ const routes = Object.entries(fileToPath).map(([file, path]) => ({
   name: path === '/' ? 'home' : path.slice(1),
   component: views[file.replace('.vue', '')],
   // 只存 key，真正的文案在渲染时按当前语言取（见 pageTitle）
-  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', space: spaceOfRoute(path), skeleton: skeletonOf(path), flush: new Set(['/text']).has(path), reading: READER_ROUTES.has(path) },
+  meta: { titleKey: navOf(path).titleKey || '', icon: navOf(path).icon || '', skeleton: skeletonOf(path), flush: new Set(['/text']).has(path), reading: READER_ROUTES.has(path) },
 }))
 
 // 页面标题按「当前语言」实时生成（保持旧导出兼容，实际以 seo.js 的完整元数据为准）
@@ -130,10 +129,10 @@ export function pageTitle(routeLike) {
   return buildSeoMeta((routeLike && routeLike.path) || '/', locale.value).title
 }
 
-// 动态空间总览页与 404 视图（旧 URL 重定向层见切片三）
+// 旧「空间总览」URL 统一回落首页（一级空间已取消，分类在首页直接铺平），并保留 404 视图。
 routes.push(
-  { path: '/spaces/:id', name: 'space', component: views.SpaceView, meta: { titleKey: 'space.title', space: '', skeleton: 'A' } },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: views.NotFound, meta: { titleKey: 'shell.noResults', space: '', skeleton: 'A' } },
+  { path: '/spaces/:id', redirect: '/' },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: views.NotFound, meta: { titleKey: 'shell.noResults', skeleton: 'A' } },
 )
 
 // 旧 URL 轻量跳转映射见 ../lib/legacy-routes.js（单一事实来源）

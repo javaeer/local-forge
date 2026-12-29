@@ -5,59 +5,45 @@ import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  SPACES, CATEGORIES, TOOLS_REGISTRY, spaceOfRoute, categoryOfRoute,
-  categoriesOfSpace, toolsOfSpace, PRIMARY_ROUTES, isPrimaryRoute,
+  CATEGORIES, TOOLS_REGISTRY, categoryOfRoute, PRIMARY_ROUTES, isPrimaryRoute,
 } from '../../src/lib/tool-registry.js'
-import { TAB_ITEMS, activeTabOf, spaceTitle, shellText } from '../../src/lib/nav.js'
+import { TAB_ITEMS, activeTabOf, shellText } from '../../src/lib/nav.js'
 import { tFor } from '../../src/lib/i18n.dev.js'
 import { LOCALE_ORDER } from '../../src/lib/i18n.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (p) => readFileSync(join(ROOT, p), 'utf8')
 
-test('统一分类：三大空间覆盖全部工具路由且二级分类唯一', () => {
-  assert.equal(SPACES.length, 3)
-  assert.deepEqual(SPACES.map((s) => s.id), ['files', 'studio', 'library'])
+test('统一分类：13 个平行分类覆盖全部工具路由且不设一级空间', () => {
   const ids = CATEGORIES.map((c) => c.id)
   assert.equal(new Set(ids).size, ids.length)
+  assert.equal(CATEGORIES.length, 13)
   for (const c of CATEGORIES) {
-    assert.ok(c.space === '' ? c.id === 'about' : SPACES.some((s) => s.id === c.space), `分类 ${c.id} 未归属空间`)
+    assert.ok(!('space' in c), `分类 ${c.id} 仍残留一级空间字段`)
     assert.ok(c.routes.length > 0, `空分类 ${c.id}`)
   }
   const covered = new Set()
   for (const t of TOOLS_REGISTRY) {
-    if (t.workspace !== 'about' && !isPrimaryRoute(t.route)) {
-      const sp = spaceOfRoute(t.route)
-      assert.ok(SPACES.some((s) => s.id === sp), `工具 ${t.id} 无空间归属`)
-    }
     if (!isPrimaryRoute(t.route)) assert.equal(categoryOfRoute(t.route), t.workspace)
     covered.add(t.route)
   }
   for (const c of CATEGORIES) for (const r of c.routes) assert.ok(covered.has(r))
-  for (const sp of SPACES) {
-    assert.ok(categoriesOfSpace(sp.id).length >= 1)
-    assert.ok(toolsOfSpace(sp.id).length >= 5)
-  }
 })
 
-test('空间词条与底栏文案五语齐全', () => {
+test('底栏与外壳文案五语齐全', () => {
   for (const loc of LOCALE_ORDER) {
-    for (const sp of SPACES) {
-      assert.notEqual(tFor(sp.titleKey, loc), sp.titleKey, `${loc} 缺 ${sp.titleKey}`)
-      assert.notEqual(tFor('space.' + sp.id + 'Desc', loc), 'space.' + sp.id + 'Desc')
-    }
     for (const k of ['home', 'me', 'more', 'settings', 'theme', 'language', 'search', 'noResults',
       'dropSmartTitle', 'workshopMark', 'workshopSlogan', 'recentTools', 'pinned', 'pinnedTag',
-      'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'taskCenter']) {
+      'allCats', 'browseAll', 'feedback', 'preferences', 'services', 'tabNav', 'tabSearch', 'taskCenter']) {
       const got = tFor('shell.' + k, loc)
       assert.notEqual(got, 'shell.' + k, `${loc} 缺 shell.${k}`)
     }
   }
-  assert.equal(TAB_ITEMS.length, 4)
-  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'taskcenter', 'search', 'me'])
+  assert.equal(TAB_ITEMS.length, 3)
+  assert.deepEqual(TAB_ITEMS.map((x) => x.id), ['home', 'search', 'me'])
 })
 
-test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/空间总览高亮首页）', () => {
+test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/信息页高亮对应格）', () => {
   const tabIds = new Set(['home', 'tool', 'me'])
   for (const t of TOOLS_REGISTRY) {
     const tab = activeTabOf(t.route)
@@ -65,7 +51,8 @@ test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/空�
     if (t.workspace !== 'about' && t.route !== '/') assert.equal(tab, 'tool', `${t.route} 应隐藏底栏`)
   }
   assert.equal(activeTabOf('/'), 'home')
-  assert.equal(activeTabOf('/spaces/studio'), 'home')
+  assert.equal(activeTabOf('/qr-code'), 'tool')
+  assert.equal(activeTabOf('/classics'), 'tool')
   assert.equal(activeTabOf('/recipe-pro'), 'tool')
   assert.equal(activeTabOf('/me'), 'me')
   assert.equal(activeTabOf('/about'), 'me')
@@ -151,24 +138,20 @@ test('骨架 C 路由标记：阅读类页在 C 集合、工作台类页在 B �
   for (const p of ["'/bencao'", "'/classics'", "'/tcmbooks'"]) assert.ok(c.includes(p), `SKELETON_C 缺 ${p}`)
 })
 
-test('首页是一级导航：不属任何空间 / 二级分类，F1 无侧栏直达', () => {
+test('首页是一级导航：不属任何分类，一级空间（工坊 / 创作 / 书斋）已取消', () => {
   assert.deepEqual(PRIMARY_ROUTES, ['/'])
-  assert.equal(spaceOfRoute('/'), '', '首页不应归属任何空间（否则面包屑出现「工坊 / 首页」）')
   assert.equal(categoryOfRoute('/'), '')
-  assert.equal(spaceOfRoute('/?from=drop'), '')
   for (const c of CATEGORIES) assert.ok(!c.routes.includes('/'), `分类 ${c.id} 混入首页`)
-  for (const sp of SPACES) {
-    assert.ok(!toolsOfSpace(sp.id).some((t) => t.route === '/'), `空间 ${sp.id} 工具列表混入首页`)
-  }
-  assert.equal(spaceOfRoute('/archive'), 'files')
-  assert.equal(spaceOfRoute('/ocr'), 'studio')
-  assert.equal(spaceOfRoute('/dictionary'), 'library')
-  assert.ok(toolsOfSpace('files').some((t) => t.route === '/archive'))
   const app = read('src/App.vue')
   const home = read('src/views/Home.vue')
   assert.ok(app.includes('class="ctx-brand"'), '顶栏缺少唯一品牌')
   assert.ok(!app.includes('<aside class="sidebar"'), 'F1 不应渲染侧栏')
   assert.ok(home.includes('class="recent-hero"') && home.includes('class="pin-grid"'), '首页缺少最近使用与常用工具')
+  // 一级空间不再出现在任何界面出口
+  assert.ok(!/spaceTitle|spaceOfRoute|crumb-sep/.test(app), '顶栏仍拼接一级空间面包屑')
+  assert.ok(!read('src/lib/nav.js').includes('spaceTitle'), 'nav.js 仍导出空间标题')
+  assert.ok(!read('src/components/CommandPalette.vue').includes('spaceTitle'), '命令面板仍注入空间名')
+  assert.ok(!/SpaceView/.test(read('src/router/index.js')), '路由仍挂载空间总览页')
 })
 
 test('单一品牌标识与排版（顶栏唯一 LocalForge 字标，移动端收为 LF 徽标）', () => {
@@ -241,7 +224,7 @@ test('三项收尾护栏：工作台 KeepAlive + 受控 DropZone + 歌诀清空�
   assert.match(chants, /askConfirm\(\{[\s\S]*clearRecited/, '歌诀清空背诵进度未接二次确认')
 })
 
-test('F1 导航契约：无侧栏 + 右上固定顺序 + 4 格底栏 + 首页常用与最近 + ⌘K 覆盖空间名', () => {
+test('F1 导航契约：无侧栏 + 右上固定顺序 + 3 格底栏 + 移动任务中心在右上 + 首页常用与最近', () => {
   const app = read('src/App.vue')
   const home = read('src/views/Home.vue')
   const lit = (home.match(/const PINNED_TO = \[([^\]]*)\]/) || [])[1] || ''
@@ -250,11 +233,13 @@ test('F1 导航契约：无侧栏 + 右上固定顺序 + 4 格底栏 + 首页常
   for (const r of routes) assert.ok(TOOLS_REGISTRY.some((t) => t.route === r.split('?')[0]), `常用工具 ${r} 不在 Registry`)
   assert.ok(routes.includes('/batch') && routes.includes('/wechat-article'), '常用工具应含批处理工作台与公众号排版')
   assert.ok(!app.includes('expandedSpaces') && !app.includes('sidebarCollapsed'), '仍残留侧栏展开态')
-  assert.ok(app.includes('data-testid="tabbar-search"') && app.includes('data-testid="tabbar-taskcenter"'), '移动底栏缺少搜索或任务中心格')
+  assert.ok(app.includes('data-testid="tabbar-search"') && !app.includes('tabbar-taskcenter'), '移动底栏应为 3 格（首页 / 搜索 / 我的）')
+  assert.ok(/@media \(max-width: 599px\) \{[\s\S]*?\.ctx-right > \.lang-wrap, \.ctx-right > \[data-testid="theme-toggle"\] \{ display: none; \}/.test(app), '移动顶栏未隐藏语言/主题')
+  assert.match(read('src/components/TaskCenter.vue'), /\.tc-badge \{ width: 44px; height: 44px; \}/, '移动任务中心热区不足 44px')
   const order = ['data-testid="locale-toggle"', 'data-testid="theme-toggle"', '<TaskCenter']
   assert.ok(order.every((k, i) => i === 0 || app.indexOf(k) > app.indexOf(order[i - 1])), '桌面右上固定顺序不符')
   assert.ok(home.indexOf('class="recent-hero"') < home.indexOf('class="pinned-section"'), '最近使用应在常用工具之前')
   assert.ok(!home.includes('<TaskBoard') && !home.includes('class="space-cards"'), '首页仍残留任务列表或三大空间卡')
   const pal = read('src/components/CommandPalette.vue')
-  assert.ok(pal.includes('spaceTitle(sp)') && pal.includes('spaceOfRoute(r.route)'), '命令面板未注入空间名检索')
+  assert.ok(!pal.includes('spaceTitle') && pal.includes('groupLabel(r.group)'), '命令面板仍注入空间名')
 })
