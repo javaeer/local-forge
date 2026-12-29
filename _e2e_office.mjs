@@ -214,6 +214,78 @@ try {
     xl.sheets.length === 2 && /数据 & 汇总/.test(xl.sheets[0]) && /张三 & 李四/.test(xl.preview) && /2024-01-01/.test(xl.preview),
     JSON.stringify(xl).slice(0, 200))
 
+  // 7) M3/A4：删除 docx 批注（仅批注，不改正文与修订）；xlsx 带批注提示不支持
+  const CM_DOC = '<?xml version="1.0"?><w:document xmlns:w="w"><w:body><w:p><w:r><w:t>保留文本</w:t></w:r><w:commentRangeStart w:id="0"/><w:r><w:t>被批注的句子</w:t></w:r><w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r><w:ins w:id="5" w:author="王五"><w:r><w:t>新增文字</w:t></w:r></w:ins></w:p></w:body></w:document>'
+  const CM_XML = '<?xml version="1.0"?><w:comments xmlns:w="w"><w:comment w:id="0" w:author="张三"><w:p><w:r><w:t>批注一</w:t></w:r></w:p></w:comment><w:comment w:id="1" w:author="李四"><w:p><w:r><w:t>批注二</w:t></w:r></w:p></w:comment></w:comments>'
+  const cmDocx = zipSync({
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types><Override PartName="/word/comments.xml" ContentType="c"/><Override PartName="/word/document.xml" ContentType="d"/></Types>'),
+    '_rels/.rels': strToU8('<?xml version="1.0"?><Relationships/>'),
+    'word/document.xml': strToU8(CM_DOC),
+    'word/comments.xml': strToU8(CM_XML),
+    'word/people.xml': strToU8('<?xml version="1.0"?><w15:people xmlns:w15="p"/>'),
+    'word/_rels/document.xml.rels': strToU8('<?xml version="1.0"?><Relationships><Relationship Id="rId1" Target="comments.xml"/><Relationship Id="rId2" Target="people.xml"/><Relationship Id="rId3" Target="styles.xml"/></Relationships>'),
+  }, { level: 0 })
+  const cmPath = '/tmp/lf-office-comments.docx'
+  writeFileSync(cmPath, cmDocx)
+  const cmB64 = Buffer.from(cmDocx).toString('base64')
+  const cmMod = await page.evaluate(async (b64) => {
+    const { readOfficeZip, stripOfficeComments } = await import('/src/lib/office.js')
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+    const res = stripOfficeComments(bytes)
+    const after = readOfficeZip(res.bytes).entries
+    const doc = new TextDecoder().decode(after['word/document.xml'])
+    return {
+      unchanged: res.unchanged, comments: res.removed.comments, markers: res.removed.markers,
+      parts: res.removed.parts,
+      hasComments: 'word/comments.xml' in after, hasPeople: 'word/people.xml' in after,
+      docHasMarker: /commentReference|commentRange/.test(doc),
+      docKeepsText: doc.includes('保留文本') && doc.includes('新增文字') && doc.includes('<w:ins'),
+      relsGone: !/comments\.xml|people\.xml/.test(new TextDecoder().decode(after['word/_rels/document.xml.rels'])),
+    }
+  }, cmB64)
+  check('stripOfficeComments：删部件/锚点/rels，正文与修订标记原样保留',
+    cmMod.unchanged === false && cmMod.comments === 2 && cmMod.parts.length === 2 && !cmMod.hasComments && !cmMod.hasPeople
+      && !cmMod.docHasMarker && cmMod.docKeepsText && cmMod.relsGone, JSON.stringify(cmMod))
+
+  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  const cmInput = await page.$('.dropzone input[type=file]')
+  await cmInput.uploadFile(cmPath)
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid=office-comments-btn]')
+    return !!(b && !b.disabled)
+  }, { timeout: 15000 })
+  await page.click('[data-testid=office-comments-btn]')
+  const cmOut = await page.waitForFunction(() => {
+    const msg = document.querySelector('[data-testid=office-comments-msg]')
+    return msg && /已移除|未发现|不支持|失败/.test(msg.textContent) ? { msg: msg.textContent.trim() } : null
+  }, { timeout: 30000 }).then((h) => h.jsonValue())
+  const cmDl = await page.$eval('[data-testid=office-comments-download]', (el) => el.textContent).catch(() => '')
+  check('UI 删批注：提示已移除 2 条并出现 -nocomment.docx 下载按钮',
+    /已移除 2 条批注/.test(cmOut.msg) && /-nocomment\.docx/.test(cmDl), JSON.stringify({ msg: cmOut.msg, dl: cmDl.trim() }))
+
+  const cmXlsxPath = '/tmp/lf-office-comments.xlsx'
+  writeFileSync(cmXlsxPath, zipSync({
+    '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types/>'),
+    'xl/workbook.xml': strToU8('<?xml version="1.0"?><workbook/>'),
+    'xl/comments1.xml': strToU8('<?xml version="1.0"?><comments/>'),
+  }, { level: 0 }))
+  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  const cmXInput = await page.$('.dropzone input[type=file]')
+  await cmXInput.uploadFile(cmXlsxPath)
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid=office-comments-btn]')
+    return !!(b && !b.disabled)
+  }, { timeout: 15000 })
+  await page.click('[data-testid=office-comments-btn]')
+  const cmX = await page.waitForFunction(() => {
+    const msg = document.querySelector('[data-testid=office-comments-msg]')
+    return msg && /已移除|未发现|不支持|失败/.test(msg.textContent) ? msg.textContent.trim() : ''
+  }, { timeout: 30000 }).then((h) => h.jsonValue())
+  const cmXDl = await page.$('[data-testid=office-comments-download]')
+  check('UI 删批注：xlsx 提示仅支持 Word 且不给下载', /仅支持 Word/.test(cmX) && !cmXDl, cmX)
+
   // 4) 手机 390：无横向溢出
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })

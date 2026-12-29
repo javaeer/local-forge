@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import DropZone from '../../components/DropZone.vue'
 import StatusPill from '../../components/StatusPill.vue'
 import NextSteps from '../../components/NextSteps.vue'
-import { inspectOffice, cleanOfficeZip } from '../../lib/office.js'
+import { inspectOffice, cleanOfficeZip, stripOfficeComments } from '../../lib/office.js'
 import { formatSize, downloadBlob } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
@@ -12,6 +12,9 @@ const info = ref(null)
 const busy = ref(false)
 const message = ref(null)
 const result = ref(null)
+const cmBusy = ref(false)
+const cmMessage = ref(null)
+const cmResult = ref(null)
 
 function errText(e) {
   const code = e && e.code
@@ -37,6 +40,8 @@ async function onFiles(list) {
   info.value = null
   result.value = null
   message.value = null
+  cmMessage.value = null
+  cmResult.value = null
   if (!file.value) return
   try {
     info.value = inspectOffice(new Uint8Array(await file.value.arrayBuffer()))
@@ -64,6 +69,33 @@ async function clean() {
 }
 function download() {
   if (result.value) downloadBlob(result.value.blob, result.value.name)
+}
+
+async function stripComments() {
+  if (!file.value) return
+  cmBusy.value = true
+  cmResult.value = null
+  cmMessage.value = { type: 'info', text: T('ui.office.commentsWorking') }
+  try {
+    const res = stripOfficeComments(new Uint8Array(await file.value.arrayBuffer()))
+    if (res.kind !== 'docx') {
+      cmMessage.value = { type: 'info', text: T('ui.office.commentsUnsupported') }
+    } else if (res.unchanged) {
+      cmMessage.value = { type: 'ok', text: T('ui.office.commentsNone') }
+    } else {
+      const base = file.value.name.replace(/\.[^.]+$/, '')
+      const name = `${base}-nocomment.docx`
+      cmResult.value = { blob: new Blob([res.bytes], { type: 'application/octet-stream' }), name }
+      cmMessage.value = { type: 'ok', text: T('ui.office.commentsRemoved', { n: res.removed.comments, m: res.removed.parts.length }) }
+    }
+  } catch (e) {
+    cmMessage.value = { type: 'err', text: T('ui.office.commentsFailed', { msg: errText(e) }) }
+  } finally {
+    cmBusy.value = false
+  }
+}
+function downloadCm() {
+  if (cmResult.value) downloadBlob(cmResult.value.blob, cmResult.value.name)
 }
 </script>
 
@@ -98,6 +130,13 @@ function download() {
       <p class="hint">{{ file ? file.name + ' · ' + formatSize(file.size) : T('shell.emptyPick') }}</p>
       <p class="hint">{{ T('ui.office.cleanTip') }}</p>
       <button class="btn a-submit" data-testid="office-clean" :disabled="busy || !file" @click="clean"><i class="bi bi-shield-slash"></i> {{ T('ui.office.cleanBtn') }}</button>
+      <div class="act-block" data-testid="office-comments-block">
+        <h4 class="sec-sub"><i class="bi bi-chat-dots"></i> {{ T('ui.office.commentsTitle') }}</h4>
+        <p class="hint">{{ T('ui.office.commentsTip') }}</p>
+        <button class="btn" data-testid="office-comments-btn" :disabled="cmBusy || !file" @click="stripComments"><i class="bi bi-chat-dots"></i> {{ T('ui.office.commentsBtn') }}</button>
+        <div v-if="cmMessage" class="msg" :class="cmMessage.type" data-testid="office-comments-msg">{{ cmMessage.text }}</div>
+        <button v-if="cmResult" class="btn green" data-testid="office-comments-download" @click="downloadCm"><i class="bi bi-download"></i> {{ T('ui.office.download') }} {{ cmResult.name }}</button>
+      </div>
     </div>
   </div>
   <div class="sticky-action">
@@ -113,4 +152,8 @@ function download() {
 
 <style scoped>
 .sec-title { font-size: 14px; margin: 0 0 12px; display: flex; align-items: center; gap: 7px; }
+.act-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sec-sub { font-size: 13.5px; margin: 0 0 8px; display: flex; align-items: center; gap: 7px; }
+.act-block .btn { margin-right: 6px; }
+.act-block .msg { margin-top: 8px; }
 </style>

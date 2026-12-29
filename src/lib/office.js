@@ -222,3 +222,100 @@ export function slimOfficeZip(input, replacements = {}) {
     skipped: [...skippedMedia, ...skipped.map((name) => ({ name, reason: 'invalid-path' }))],
   }
 }
+
+// ---------- M3/A4：删除 docx 批注（限缩版：仅批注，不改正文与修订标记） ----------
+// 第一版仅 .docx：删除 comments*/people 部件与正文批注锚点，并清理 rels / Content_Types 引用；
+// 不动任何正文文本、w:ins / w:del / w:rPrChange 等修订标记，不重排 xml 属性（正则精确移除）。
+const DOC_PART_RE = /^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/i
+const OTHER_COMMENT_RE = /^(?:xl\/(?:comments[^/]*\.xml|threadedComments\/)|ppt\/(?:comments[^/]*\.xml|commentAuthors\.xml))/i
+const COMMENT_BASENAME_RE = /^(?:comments[^/]*\.xml|people\.xml)$/i
+
+function isCommentPart(name) {
+  const n = name.toLowerCase()
+  if (!n.startsWith('word/')) return false
+  const rest = n.slice(5)
+  if (rest.startsWith('_rels/')) {
+    const b = rest.slice(6)
+    return /^comments[^/]*\.xml\.rels$/.test(b) || b === 'people.xml.rels'
+  }
+  return /^comments[^/]*\.xml$/.test(rest) || rest === 'people.xml'
+}
+
+function stripCommentMarkers(xml) {
+  let markers = 0
+  // 含 commentReference 的整个 <w:r> run 整段删除（只删引用会留下空 run）
+  let out = xml.replace(/<w:r\b[^>]*>[\s\S]*?<\/w:r>/g, (m) => {
+    if (/<w:commentReference\b/.test(m)) { markers += 1; return '' }
+    return m
+  })
+  // commentRangeStart / End：自闭合与成对形式都删
+  for (const tag of ['commentRangeStart', 'commentRangeEnd']) {
+    const re = new RegExp(`<w:${tag}\\b[^>]*/>|<w:${tag}\\b[^>]*>[\\s\\S]*?<\\/w:${tag}>`, 'g')
+    out = out.replace(re, () => { markers += 1; return '' })
+  }
+  return { xml: out, markers }
+}
+
+function pruneCommentRels(xml) {
+  let removed = 0
+  const out = xml.replace(/<Relationship\b[^>]*\/>/g, (m) => {
+    const t = /Target="([^"]*)"/.exec(m)
+    if (!t || !COMMENT_BASENAME_RE.test(t[1].split('/').pop())) return m
+    removed += 1
+    return ''
+  })
+  return { xml: out, removed }
+}
+
+function pruneCommentOverrides(xml) {
+  let removed = 0
+  const out = xml.replace(/<Override\b[^>]*\/>/g, (m) => {
+    const p = /PartName="([^"]*)"/.exec(m)
+    if (!p || !COMMENT_BASENAME_RE.test(p[1].split('/').pop())) return m
+    removed += 1
+    return ''
+  })
+  return { xml: out, removed }
+}
+
+// 删除 docx 批注部件与批注锚点；无批注时原样返回（幂等）；xlsx/pptx 检测到批注只记 skipped 不改字节。
+export function stripOfficeComments(input) {
+  const data = toU8(input)
+  const { entries } = readOfficeZip(data)
+  const kind = detectKind(entries)
+  const names = Object.keys(entries)
+  const empty = { parts: [], markers: 0, comments: 0 }
+  if (kind !== 'docx') {
+    const skipped = names.filter((n) => OTHER_COMMENT_RE.test(n)).map((name) => ({ name, reason: 'only-docx' }))
+    return { bytes: data, kind, unchanged: true, removed: empty, skipped }
+  }
+  const parts = names.filter(isCommentPart).sort()
+  if (!parts.length) return { bytes: data, kind, unchanged: true, removed: empty, skipped: [] }
+
+  const comments = entries['word/comments.xml']
+    ? (strFromU8(entries['word/comments.xml']).match(/<w:comment\b/g) || []).length
+    : 0
+
+  let markers = 0
+  for (const name of names) {
+    if (!DOC_PART_RE.test(name)) continue
+    const r = stripCommentMarkers(strFromU8(entries[name]))
+    if (r.markers) {
+      entries[name] = strToU8(r.xml)
+      markers += r.markers
+    }
+  }
+  for (const p of parts) delete entries[p]
+  for (const name of Object.keys(entries)) {
+    if (/^word\/_rels\/[^/]+\.rels$/i.test(name)) {
+      const r = pruneCommentRels(strFromU8(entries[name]))
+      if (r.removed) entries[name] = strToU8(r.xml)
+    }
+  }
+  if (entries['[Content_Types].xml']) {
+    const r = pruneCommentOverrides(strFromU8(entries['[Content_Types].xml']))
+    if (r.removed) entries['[Content_Types].xml'] = strToU8(r.xml)
+  }
+  const bytes = zipSync(entries, { level: 6, mtime: new Date() })
+  return { bytes, kind, unchanged: false, removed: { parts, markers, comments }, skipped: [] }
+}
