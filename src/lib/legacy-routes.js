@@ -17,6 +17,15 @@ export const LEGACY_REDIRECTS = {
   '/classical-chinese-workbench': ['/grammar', 'classical'],
 }
 
+// 工作区页签 / 组件模式升格为独立路由（2026-12-30 B 方案）后的旧 query 兼容：
+// /office?ws=slim → /office-slim；/pdf?ws=pro&tab=sign → /pdf-sign；
+// /image-convert?mode=crop → /image-crop（exif 模式仍留在 /image-convert，未升格）。
+export const LEGACY_QUERY_REDIRECTS = {
+  '/office': { key: 'ws', map: { slim: '/office-slim', table: '/office-table' } },
+  '/pdf': { key: 'tab', map: { sign: '/pdf-sign', redact: '/pdf-redact', impose: '/pdf-impose' } },
+  '/image-convert': { key: 'mode', map: { crop: '/image-crop', watermark: '/image-watermark', resize: '/image-resize', idphoto: '/image-idphoto' } },
+}
+
 export function normalizeRoute(path) {
   const [p, query] = (path || '').split('?')
   const hit = LEGACY_REDIRECTS[p]

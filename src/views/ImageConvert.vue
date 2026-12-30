@@ -24,9 +24,13 @@ import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { enqueue } from '../lib/task-store.js'
 
+const props = defineProps({ lockedMode: { type: String, default: '' } })
 const route = useRoute()
 const sheetOpen = ref(false)
-const mode = ref(route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif | idphoto
+// 独立路由（/image-crop、/image-watermark、/image-resize、/image-idphoto）以 lockedMode 锁死模式；
+// 进入主入口 /image-convert 时仍可按 query/下拉切换。
+const lockedMode = computed(() => props.lockedMode || '')
+const mode = ref(props.lockedMode || route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif | idphoto
 const OUTS = [
   { id: 'image/png', label: 'PNG', ext: 'png' },
   { id: 'image/jpeg', label: 'JPG', ext: 'jpg' },
@@ -300,8 +304,10 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.imageconvert.title') }}</h1>
-  <p class="page-sub">{{ T('ui.imageconvert.sub') }}</p>
+  <template v-if="!lockedMode">
+    <h1 class="page-title">{{ T('ui.imageconvert.title') }}</h1>
+    <p class="page-sub">{{ T('ui.imageconvert.sub') }}</p>
+  </template>
 
   <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('ui.imageconvert.help')"></div>
@@ -347,16 +353,12 @@ _onMountedStaged(() => {
 
     <div class="panel a-params">
       <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
-      <div class="field">
+      <div class="field" v-if="!lockedMode">
         <label>{{ T('ui.imageconvert.modeLabel') }}</label>
         <select v-model="mode">
           <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
           <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
-          <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
-          <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
-          <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
           <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
-          <option value="idphoto">{{ T('ui.imageconvert.modeIdphoto') }}</option>
         </select>
       </div>
       <div class="field" v-if="mode === 'idphoto'">
@@ -373,14 +375,6 @@ _onMountedStaged(() => {
       <div class="field" v-if="mode === 'compress'">
         <label>{{ T('ui.imageconvert.quality', { p: Math.round(quality * 100) }) }}</label>
         <input type="range" min="0.1" max="1" step="0.05" v-model="quality" />
-      </div>
-      <div class="field" v-if="mode === 'compress'">
-        <label>{{ T('ui.imageconvert.targetKB') }}</label>
-        <input type="number" min="0" max="51200" step="10" v-model.number="targetKB" data-testid="img-target-kb" />
-        <p class="hint">{{ T('ui.imageconvert.targetHint') }}</p>
-      </div>
-      <div class="field" v-if="mode === 'compress' && Number(targetKB) > 0">
-        <label class="chk"><input type="checkbox" v-model="allowResize" data-testid="img-allow-resize" /> {{ T('ui.imageconvert.allowResize') }}</label>
       </div>
       <div class="field" v-if="mode === 'compress'">
         <label>{{ T('ui.imageconvert.targetKB') }}</label>
@@ -445,16 +439,12 @@ _onMountedStaged(() => {
   </div>
 
   <MobileSheet v-model:open="sheetOpen" :title="T('shell.paramTitle')">
-    <div class="field">
+    <div class="field" v-if="!lockedMode">
       <label>{{ T('ui.imageconvert.modeLabel') }}</label>
       <select v-model="mode">
         <option value="convert">{{ T('ui.imageconvert.modeConvert') }}</option>
         <option value="compress">{{ T('ui.imageconvert.modeCompress') }}</option>
-        <option value="resize">{{ T('ui.imageconvert.modeResize') }}</option>
-        <option value="watermark">{{ T('ui.imageconvert.modeWatermark') }}</option>
-        <option value="crop">{{ T('ui.imageconvert.modeCrop') }}</option>
         <option value="exif">{{ T('ui.imageconvert.modeExif') }}</option>
-        <option value="idphoto">{{ T('ui.imageconvert.modeIdphoto') }}</option>
       </select>
     </div>
     <div class="field" v-if="mode === 'idphoto'">

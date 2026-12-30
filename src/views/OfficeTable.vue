@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed } from 'vue'
-import DropZone from '../../components/DropZone.vue'
-import StatusPill from '../../components/StatusPill.vue'
-import NextSteps from '../../components/NextSteps.vue'
-import { parseXlsx, parseDelimited, toDelimited, rowsToJson, jsonToRows } from '../../lib/table.js'
-import { formatSize, downloadBlob } from '../../utils.js'
-import { copyText } from '../../lib/clipboard.js'
-import { T } from '../../lib/i18n.dev.js'
+import DropZone from '../components/DropZone.vue'
+import StatusPill from '../components/StatusPill.vue'
+import NextSteps from '../components/NextSteps.vue'
+import { parseXlsx, parseDelimited, toDelimited, rowsToJson, jsonToRows } from '../lib/table.js'
+import { formatSize, downloadBlob } from '../utils.js'
+import { copyText } from '../lib/clipboard.js'
+import { T } from '../lib/i18n.dev.js'
 
 const file = ref(null)
 const sheets = ref([])       // [{ name, rows, truncated }]

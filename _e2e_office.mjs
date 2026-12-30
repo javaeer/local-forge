@@ -147,7 +147,7 @@ try {
     JSON.stringify(slimMod))
 
   await page.setViewport({ width: 1280, height: 900 })
-  await page.goto(BASE + '/office?ws=slim', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-slim', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const slimInput = await page.$('.dropzone input[type=file]')
   await slimInput.uploadFile(slimPath)
@@ -173,7 +173,7 @@ try {
   // 6) M2/A3：表格互转（CSV UI + xlsx 多 sheet 预览 + 目标切换下载）
   const csvPath = '/tmp/lf-office-table.csv'
   writeFileSync(csvPath, '\uFEFF姓名,城市\r\n张三,北京\r\n"李,四",上海\r\n')
-  await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-table', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const csvInput = await page.$('.dropzone input[type=file]')
   await csvInput.uploadFile(csvPath)
@@ -201,7 +201,7 @@ try {
     'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>张三 &amp; 李四</t></is></c><c r="B2" s="1"><v>45292</v></c></row></sheetData></worksheet>'),
     'xl/worksheets/sheet2.xml': strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="str"><v>formula</v></c></row></sheetData></worksheet>'),
   }))
-  await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-table', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const xlsxInput = await page.$('.dropzone input[type=file]')
   await xlsxInput.uploadFile(xlsxPath)
@@ -285,6 +285,14 @@ try {
   }, { timeout: 30000 }).then((h) => h.jsonValue())
   const cmXDl = await page.$('[data-testid=office-comments-download]')
   check('UI 删批注：xlsx 提示仅支持 Word 且不给下载', /仅支持 Word/.test(cmX) && !cmXDl, cmX)
+
+  // 3.5) B 方案：旧地址重定向 + /office 页签收缩
+  await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
+  await page.waitForFunction(() => location.pathname === '/office-table', { timeout: 10000 })
+  check('旧地址 /office?ws=table 重定向到 /office-table', true)
+  await page.goto(BASE + '/office', { waitUntil: 'networkidle2' })
+  const offTabs = await page.evaluate(() => [...document.querySelectorAll('.ws-tabs .seg button')].map((b) => b.textContent.trim()))
+  check('Office 工作区页签收缩为 2 个（清元数据 / 提取图片）', offTabs.length === 2, offTabs.join(','))
 
   // 4) 手机 390：无横向溢出
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })

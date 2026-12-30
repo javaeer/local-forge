@@ -35,9 +35,9 @@ export const TASKS = [
       '/pdf?ws=pro&tab=img2pdf',
     ],
     children: [
-      { id: 'convert-image', steps: ['/image-convert?mode=compress', '/image-convert?mode=view', '/app-icon', '/svg-tool'] },
+      { id: 'convert-image', steps: ['/image-convert?mode=compress', '/image-convert?mode=view', '/image-crop', '/image-watermark', '/image-resize', '/image-idphoto', '/app-icon', '/svg-tool'] },
       { id: 'convert-media', steps: ['/media?ws=convert&mode=compress', '/media?ws=convert&mode=zip', '/media?ws=pro&tab=gif', '/media?ws=pro&tab=audio', '/media?ws=pro&tab=frames', '/media?ws=pro&tab=clip', '/media-fetch'] },
-      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/doc-convert', '/office?ws=clean', '/office?ws=media'] },
+      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/pdf-sign', '/pdf-redact', '/pdf-impose', '/doc-convert', '/office?ws=clean', '/office?ws=media', '/office-slim', '/office-table'] },
       { id: 'convert-publish', steps: ['/wechat-article', '/wechat-search', '/text', '/css-reference'] },
     ],
   },

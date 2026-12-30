@@ -1,11 +1,11 @@
 <script setup>
 import { ref } from 'vue'
-import DropZone from '../../components/DropZone.vue'
-import StatusPill from '../../components/StatusPill.vue'
-import NextSteps from '../../components/NextSteps.vue'
-import { slimOfficeMedia } from '../../lib/office-slim.js'
-import { formatSize, downloadBlob } from '../../utils.js'
-import { T } from '../../lib/i18n.dev.js'
+import DropZone from '../components/DropZone.vue'
+import StatusPill from '../components/StatusPill.vue'
+import NextSteps from '../components/NextSteps.vue'
+import { slimOfficeMedia } from '../lib/office-slim.js'
+import { formatSize, downloadBlob } from '../utils.js'
+import { T } from '../lib/i18n.dev.js'
 
 const file = ref(null)
 const quality = ref(0.8)

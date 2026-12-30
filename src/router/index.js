@@ -11,7 +11,7 @@ if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
 
 import { createRouter, createWebHistory } from 'vue-router'
 import { getByRoute } from '../lib/tool-registry.js'
-import { LEGACY_REDIRECTS } from '../lib/legacy-routes.js'
+import { LEGACY_REDIRECTS, LEGACY_QUERY_REDIRECTS } from '../lib/legacy-routes.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
 import { applySeo, buildSeoMeta } from '../lib/seo.js'
@@ -53,6 +53,15 @@ const views = {
   UnlockWorkspace: () => import('../views/UnlockWorkspace.vue'),
   PdfWorkspace: () => import('../views/PdfWorkspace.vue'),
   OfficeWorkspace: () => import('../views/OfficeWorkspace.vue'),
+  OfficeSlim: () => import('../views/OfficeSlim.vue'),
+  OfficeTable: () => import('../views/OfficeTable.vue'),
+  PdfSign: () => import('../views/PdfSign.vue'),
+  PdfRedact: () => import('../views/PdfRedact.vue'),
+  PdfImpose: () => import('../views/PdfImpose.vue'),
+  ImageCrop: () => import('../views/ImageCrop.vue'),
+  ImageWatermark: () => import('../views/ImageWatermark.vue'),
+  ImageResize: () => import('../views/ImageResize.vue'),
+  ImageIdPhoto: () => import('../views/ImageIdPhoto.vue'),
   ArchiveWorkspace: () => import('../views/ArchiveWorkspace.vue'),
   MeterWorkspace: () => import('../views/MeterWorkspace.vue'),
   MeView: () => import('../views/MeView.vue'),
@@ -75,6 +84,15 @@ const fileToPath = {
   'WechatSearch.vue': '/wechat-search',
   'PdfWorkspace.vue': '/pdf',
   'OfficeWorkspace.vue': '/office',
+  'OfficeSlim.vue': '/office-slim',
+  'OfficeTable.vue': '/office-table',
+  'PdfSign.vue': '/pdf-sign',
+  'PdfRedact.vue': '/pdf-redact',
+  'PdfImpose.vue': '/pdf-impose',
+  'ImageCrop.vue': '/image-crop',
+  'ImageWatermark.vue': '/image-watermark',
+  'ImageResize.vue': '/image-resize',
+  'ImageIdPhoto.vue': '/image-idphoto',
 
   'ShareFiles.vue': '/share-files',
   'UnlockWorkspace.vue': '/unlock',
@@ -163,8 +181,19 @@ const router = createRouter({
 // 旧 URL 轻量跳转到高内聚工作区对应面板，保留其余 query 参数
 router.beforeEach((to) => {
   const hit = LEGACY_REDIRECTS[to.path]
-  if (!hit) return true
-  return { path: hit[0], query: { ...to.query, ws: hit[1] }, replace: true }
+  if (hit) return { path: hit[0], query: { ...to.query, ws: hit[1] }, replace: true }
+  // 页签 / 模式升格为独立路由后的旧 query 兼容（?ws= / ?tab= / ?mode=）
+  const q = LEGACY_QUERY_REDIRECTS[to.path]
+  if (q) {
+    const v = to.query[q.key]
+    const dest = typeof v === 'string' ? q.map[v] : null
+    if (dest) {
+      const rest = { ...to.query }
+      delete rest[q.key]
+      return { path: dest, query: rest, replace: true }
+    }
+  }
+  return true
 })
 
 // 每次导航同步标题 / 描述 / 关键词 / canonical / Open Graph / JSON-LD

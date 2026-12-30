@@ -9,6 +9,7 @@ import puppeteer from 'puppeteer-core'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = join(ROOT, 'public/og/og-1200x630.png')
+const { PROCESS_COUNT } = await import('../src/lib/formats.js')
 
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8" /><style>
@@ -60,7 +61,7 @@ const html = `<!doctype html>
     </div>
     <h1>文件不上传，<br /><em>全在浏览器里完成</em></h1>
     <div class="rule"></div>
-    <p>63 道本地工序 · 压缩 / PDF / 图片 / OCR / 知识库，全程不出设备</p>
+    <p>${PROCESS_COUNT} 道本地工序 · 压缩 / PDF / 图片 / OCR / 知识库，全程不出设备</p>
     <div class="tags">
       <span class="tag">零上传</span>
       <span class="tag">离线内核</span>

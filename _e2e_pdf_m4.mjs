@@ -109,7 +109,7 @@ try {
     sigMod.p2blank.every((v) => v > 230) && sigMod.p1sig.every((v) => v > 230),
     JSON.stringify(sigMod))
 
-  await page.goto(BASE + '/pdf?ws=pro&tab=sign', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/pdf-sign', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   let inputs = await page.$$('.dropzone input[type=file]')
   await inputs[0].uploadFile('/tmp/lf-m4-sign.pdf')
@@ -151,7 +151,7 @@ try {
     Math.abs(impMod.w6 - 288) < 0.5 && Math.abs(impMod.h6 - 432) < 0.5,
     JSON.stringify(impMod))
 
-  await page.goto(BASE + '/pdf?ws=pro&tab=impose', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/pdf-impose', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const impInput = await page.$('.dropzone input[type=file]')
   await impInput.uploadFile('/tmp/lf-m4-img1.png', '/tmp/lf-m4-img2.png')
@@ -193,7 +193,7 @@ try {
     idMod.pw === 295 && idMod.ph === 413 && idMod.type === 'image/jpeg' && idMod.size > 1000,
     JSON.stringify(idMod))
 
-  await page.goto(BASE + '/image-convert?mode=idphoto', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/image-idphoto', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const idInput = await page.$('.dropzone input[type=file]')
   await idInput.uploadFile('/tmp/lf-m4-photo.png')
@@ -245,7 +245,7 @@ try {
     rdMod.inside.every((v) => v < 90) && rdMod.outside.every((v) => v > 220),
     JSON.stringify(rdMod))
 
-  await page.goto(BASE + '/pdf?ws=pro&tab=redact', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/pdf-redact', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const rdWarn = await page.$eval('[data-testid=redact-warn]', (el) => el.textContent)
   check('B4 UI：页面显著提示「文字不可再复制/搜索」与未标注页保持原样',
@@ -277,6 +277,14 @@ try {
   check('B4 UI：生成涂黑 PDF 成功提示', true)
 
   const crossOrigin = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => !n.startsWith(location.origin)).length)
+  // 旧地址兼容（页签/模式升格为独立路由后）
+  await page.goto(BASE + '/pdf?ws=pro&tab=sign', { waitUntil: 'networkidle2' })
+  await page.waitForFunction(() => location.pathname === '/pdf-sign', { timeout: 10000 })
+  check('旧地址 /pdf?ws=pro&tab=sign 重定向到 /pdf-sign', true)
+  await page.goto(BASE + '/image-convert?mode=idphoto', { waitUntil: 'networkidle2' })
+  await page.waitForFunction(() => location.pathname === '/image-idphoto', { timeout: 10000 })
+  check('旧地址 /image-convert?mode=idphoto 重定向到 /image-idphoto', true)
+
   check('零跨域请求', crossOrigin === 0, String(crossOrigin))
 } finally {
   await browser.close()

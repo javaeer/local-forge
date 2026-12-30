@@ -58,7 +58,7 @@ try {
   check('桌面：右上顺序为 语言 → 主题 → 任务中心（Pro 追加 PRO）',
     d.order[0] === 'locale-wrap' && d.order[1] === 'theme-toggle' && d.order.length >= 3, d.order.join(' '))
   check('桌面：首页无旧任务卡 / 空间卡，常用 7 项', d.taskCards === 0 && d.spaceCards === 0 && d.pins === 7, JSON.stringify({ pins: d.pins, task: d.taskCards, space: d.spaceCards }))
-  check('桌面：13 类 63 道工序铺平 + 分类锚点', d.cats === 13 && d.cards === 63 && d.anchors === 13, JSON.stringify({ cats: d.cats, cards: d.cards, anchors: d.anchors }))
+  check('桌面：13 类 72 道工序铺平 + 分类锚点', d.cats === 13 && d.cards === 72 && d.anchors === 13, JSON.stringify({ cats: d.cats, cards: d.cards, anchors: d.anchors }))
   check('桌面：首页区块顺序（最近使用 → 常用工具 → 分类）',
     d.homeBlocks.includes('recent-hero') && d.homeBlocks.indexOf('recent-hero') < d.homeBlocks.indexOf('pinned-section') &&
     d.homeBlocks.indexOf('pinned-section') < d.homeBlocks.indexOf('cats'), d.homeBlocks.join(' > '))
