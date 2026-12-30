@@ -49,9 +49,9 @@ try {
   check('320px：DropZone 触屏隐藏拖拽文案',
     await page.evaluate(() => getComputedStyle(document.querySelector('.dropzone .dz-main')).display === 'none'))
 
-  // 极简底栏高亮归属：3 格（首页 / 搜索 / 我的）、首页唯一高亮；旧 /spaces 链接回落首页
+  // 极简底栏高亮归属：3 格（首页 / 搜索 / 我的）、首页唯一高亮
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-  for (const path of ['/', '/spaces/files', '/spaces/studio', '/spaces/library']) {
+  for (const path of ['/']) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
     await wait(200)
     const got = await page.evaluate(() => ({
@@ -65,6 +65,12 @@ try {
     check(`${path}：底栏 3 格、首页唯一高亮、任务中心在右上`,
       got.path === '/' && got.tabs === 3 && got.tabSearch && !got.tabTc && got.tcTop && got.active.length === 1 && got.active[0] === '/', JSON.stringify(got))
   }
+  // 旧 /spaces 地址不再兼容：直接落 404 视图
+  await page.goto(new URL('/spaces/files', BASE).href, { waitUntil: 'networkidle0' })
+  await wait(200)
+  const nf = await page.evaluate(() => ({ path: location.pathname, h1: (document.querySelector('h1.page-title') || {}).textContent.trim() }))
+  check('/spaces/files：旧地址不再兼容，落到 404 视图', nf.path === '/spaces/files' && nf.h1 === '404', JSON.stringify(nf))
+
   // 工具内页隐藏底栏，顶栏仅显示工具名（无一级空间前缀）
   for (const [path, title] of [
     ['/media-convert', '音视频转换'], ['/hash', '文件哈希校验'], ['/qr-code', '二维码工具箱'],

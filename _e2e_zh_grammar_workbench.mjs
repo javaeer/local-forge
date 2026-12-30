@@ -22,8 +22,7 @@ const seoHtml = existsSync(join(ROOT, 'dist/grammar-zh/index.html'))
 check('SEO 静态页已生成', seoHtml.length > 1000)
 check('SEO 标题为汉语语法工作台', seoHtml.includes('<title>汉语语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
 check('SEO 含专属描述', seoHtml.includes('12 词类'))
-const legacySeo = existsSync(join(ROOT, 'dist/zh-grammar-workbench/index.html')) ? readFileSync(join(ROOT, 'dist/zh-grammar-workbench/index.html'), 'utf8') : ''
-check('旧 URL 过渡页指向语法工作台汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar-zh'))
+check('旧语法入口不再生成过渡页（兼容层已清理）', !existsSync(join(ROOT, 'dist/zh-grammar-workbench/index.html')) && !existsSync(join(ROOT, 'dist/grammar/index.html')))
 const sitemap = existsSync(join(ROOT, 'dist/sitemap.xml')) ? readFileSync(join(ROOT, 'dist/sitemap.xml'), 'utf8') : ''
 check('sitemap 含 /grammar-zh 且不含旧路由', sitemap.includes('/grammar-zh') && !sitemap.includes('/zh-grammar-workbench'))
 

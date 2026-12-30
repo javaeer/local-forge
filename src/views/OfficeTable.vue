@@ -142,7 +142,7 @@ async function copyResult() {
         </div>
       </div>
       <p v-if="sheets.length && !preview.length" class="hint">{{ T('ui.office.tableEmpty') }}</p>
-      <NextSteps v-if="result" from="/office" :files="[result]" />
+      <NextSteps v-if="result" from="/office-table" :files="[result]" />
     </div>
     <div class="panel a-params">
       <h3 class="sec-title"><i class="bi bi-table"></i> {{ T('shell.paramTitle') }}</h3>

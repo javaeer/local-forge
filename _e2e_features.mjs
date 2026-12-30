@@ -175,7 +175,7 @@ try {
   await page.evaluate(async () => {
     const recs = [
       { path: '/image-convert', name: 'a.png', type: 'image', t: Date.now() - 1000 },
-      { path: '/pdf-tools', name: 'b.pdf', type: 'pdf', t: Date.now() - 2000 },
+      { path: '/pdf-compress', name: 'b.pdf', type: 'pdf', t: Date.now() - 2000 },
       { path: '/zip-compress', name: 'c.zip', type: 'archive', t: Date.now() - 3000 },
       { path: '/media-convert', name: 'd.mp4', type: 'video', t: Date.now() - 4000 },
     ]

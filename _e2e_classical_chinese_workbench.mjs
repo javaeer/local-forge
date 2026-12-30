@@ -21,8 +21,7 @@ const seoHtml = existsSync(join(ROOT, 'dist/grammar-classical/index.html'))
 check('SEO 静态页已生成', seoHtml.length > 1000)
 check('SEO 标题为古汉语工作台', seoHtml.includes('<title>古汉语工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
 check('SEO 含专属描述', seoHtml.includes('18 虚词'))
-const legacySeo = existsSync(join(ROOT, 'dist/classical-chinese-workbench/index.html')) ? readFileSync(join(ROOT, 'dist/classical-chinese-workbench/index.html'), 'utf8') : ''
-check('旧 URL 过渡页指向语法工作台古汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar-classical'))
+check('旧语法入口不再生成过渡页（兼容层已清理）', !existsSync(join(ROOT, 'dist/classical-chinese-workbench/index.html')) && !existsSync(join(ROOT, 'dist/grammar/index.html')))
 const sitemap = existsSync(join(ROOT, 'dist/sitemap.xml')) ? readFileSync(join(ROOT, 'dist/sitemap.xml'), 'utf8') : ''
 check('sitemap 含 /grammar-classical 且不含旧路由', sitemap.includes('/grammar-classical') && !sitemap.includes('/classical-chinese-workbench'))
 

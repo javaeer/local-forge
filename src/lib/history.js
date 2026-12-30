@@ -1,5 +1,3 @@
-import { normalizeRoute } from './legacy-routes.js'
-
 // 本地"最近处理"记录：全部存在浏览器 IndexedDB，纯本地、不上传。
 // 兜底：若 IndexedDB 不可用（隐私模式等），退化为 localStorage。
 const DB_NAME = 'lf-history'
@@ -85,7 +83,6 @@ export async function getHistory() {
   }
   if (!useIdb) list = lsAll()
   return list.sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, MAX)
-    .map((r) => ({ ...r, path: normalizeRoute(r.path) }))
 }
 
 export async function clearHistory() {

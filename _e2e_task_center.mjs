@@ -52,7 +52,7 @@ try {
 
   // 确认三种工具都有「加入队列」入口（选文件后出现）
   const entries = {}
-  for (const [route, testid] of [['zip-compress', 'zip-add-queue'], ['image-convert', 'image-add-queue'], ['pdf-tools', 'pdf-add-queue']]) {
+  for (const [route, testid] of [['zip-compress', 'zip-add-queue'], ['image-convert', 'image-add-queue'], ['pdf-compress', 'pdf-add-queue']]) {
     await uploadOn(route, f1)
     entries[route] = await page.evaluate((id) => !!document.querySelector(`[data-testid="${id}"]`), testid)
   }

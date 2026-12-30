@@ -51,7 +51,7 @@ try {
       req.onerror = () => resolve()
     })
     localStorage.setItem('lf-resume-v1', JSON.stringify([{
-      id: 'archive::1', toolId: 'archive', route: '/archive', settings: { level: 6 },
+      id: 'archive::1', toolId: 'zip-compress', route: '/zip-compress', settings: { level: 6 },
       createdAt: Date.now(), updatedAt: Date.now(), progress: 0,
       fileHandleRef: null, downloadRef: null, ttlDays: 7,
     }]))

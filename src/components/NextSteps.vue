@@ -1,7 +1,7 @@
 <script setup>
 // 跨工具工作流：在结果区渲染"下一步"，把结果文件送入相关工具。
 // 用法一（同步）：<NextSteps from="/image-convert" :files="[{ blob, name }]" />
-// 用法二（惰性/异步）：<NextSteps from="/archive" :get-files="collectEntries" />
+// 用法二（惰性/异步）：<NextSteps from="/zip-compress" :get-files="collectEntries" />
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { flowsFrom, stashFiles, wfLabel } from '../lib/workflow.js'

@@ -31,9 +31,13 @@ ok('App.vue 无侧栏目录树（F1 无侧栏直达）',
 // 2) 分类唯一性：13 个平行分类由 Registry 派生，不设一级空间
 ok('tool-registry 不再保留一级空间（SPACES / spaceOfRoute）',
   !/\bSPACES\b/.test(registry) && !/spaceOf(?:Route|Workspace)/.test(registry))
-ok('一级空间总览页与路由已移除（/spaces/:id 回落首页）',
+ok('一级空间总览页与旧 /spaces 路由已彻底移除（不再兼容，直接走 404）',
   !fs.existsSync(join(root, 'src/views/SpaceView.vue')) &&
-  !/SpaceView/.test(read('src/router/index.js')) && /path: '\/spaces\/:id', redirect: '\/'/.test(read('src/router/index.js')))
+  !/SpaceView/.test(read('src/router/index.js')) && !/spaces\/:id/.test(read('src/router/index.js')))
+ok('旧地址兼容层已移除（无 legacy-routes.js / 无全站重定向 / 无 #/ 改写）',
+  !fs.existsSync(join(root, 'src/lib/legacy-routes.js')) &&
+  !/legacy-routes|legacyQueryTarget|LEGACY_PATH_REDIRECTS|normalizeRoute/.test(read('src/router/index.js')) &&
+  !/location\.hash/.test(read('src/router/index.js')))
 ok('nav.js 底栏为 3 格（首页 / 搜索 / 我的，任务中心固定在顶栏右上）',
   /TAB_ITEMS = \[/.test(nav) && /id: 'home'/.test(nav) && /id: 'search'/.test(nav) &&
   /id: 'me'/.test(nav) && !/id: 'taskcenter'/.test(nav) && !/\.\.\.SPACES\.map/.test(nav))

@@ -18,7 +18,6 @@ import {
   SITE_ORIGIN, buildSeoMeta, renderSeoHead, renderSeoShell, seoRoutes, normalizePath, escapeHtml,
 } from '../src/lib/seo.js'
 import { PROCESS_COUNT } from '../src/lib/formats.js'
-import { LEGACY_PATH_REDIRECTS } from '../src/lib/legacy-routes.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -41,9 +40,6 @@ const routerPaths = [...routerSrc.matchAll(/'([A-Za-z0-9_]+\.vue)':\s*'(\/[^']*)
 const allRoutes = [...new Set([...routerPaths.map(normalizePath), ...seoRoutes()])]
 const missingInRouter = allRoutes.filter((p) => p !== '/' && !routerPaths.map(normalizePath).includes(p))
 
-// 旧重叠路由：只生成 meta refresh 过渡页（不进 sitemap/llms），保留一个发布周期后移除。
-const legacyRedirects = LEGACY_PATH_REDIRECTS
-
 const shellRe = /<div id="app"><\/div>/
 if (!shellRe.test(tpl)) {
   console.error('[seo] dist/index.html 找不到空的 <div id="app"></div>')
@@ -63,15 +59,6 @@ for (const routePath of allRoutes) {
     ? indexFile
     : path.join(dist, routePath.slice(1), 'index.html')
   fs.mkdirSync(path.dirname(outFile), { recursive: true })
-  fs.writeFileSync(outFile, html)
-  pages += 1
-}
-
-// 旧 URL 过渡页：不参与 SEO 收录，仅把老书签/外链平滑带到新工作区对应面板
-for (const [oldPath, target] of Object.entries(legacyRedirects)) {
-  const outFile = path.join(dist, oldPath.slice(1), 'index.html')
-  fs.mkdirSync(path.dirname(outFile), { recursive: true })
-  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>页面已迁移</title><meta http-equiv="refresh" content="0;url=${escapeHtml(target)}"><link rel="canonical" href="${escapeHtml(SITE_ORIGIN + target)}"></head><body><p>此工具已并入新的工作区，正在前往 <a href="${escapeHtml(target)}">${escapeHtml(target)}</a> …</p></body></html>\n`
   fs.writeFileSync(outFile, html)
   pages += 1
 }
@@ -119,7 +106,7 @@ const llms = [
 ].join('\n')
 fs.writeFileSync(path.join(dist, 'llms.txt'), llms)
 
-console.log(`[seo] 生成 ${pages} 个静态页面（含 ${Object.keys(legacyRedirects).length} 个旧 URL 过渡页）+ sitemap.xml（${allRoutes.length} 条 URL） + llms.txt`)
+console.log(`[seo] 生成 ${pages} 个静态页面 + sitemap.xml（${allRoutes.length} 条 URL） + llms.txt`)
 if (missingInRouter.length) {
   console.warn('[seo] 以下 Registry 路由不在 router 中：', missingInRouter.join(', '))
 }

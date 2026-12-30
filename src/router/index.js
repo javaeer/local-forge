@@ -1,17 +1,7 @@
 import { watch } from 'vue'
 
-// 旧 hash 深链兼容：/#/zip-compress → /zip-compress。
-// SEO 需要每个工具拥有独立 URL（hash 片段不会被搜索引擎当作独立页面收录），
-// 因此全站改用 history 路由；旧书签、外部链接里的 #/ 形式在这里一次性纠正。
-// 必须在 createRouter 之前执行，否则 router 已按旧地址初始化。
-if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
-  const legacy = window.location.hash.slice(1)
-  window.history.replaceState(null, '', legacy || '/')
-}
-
 import { createRouter, createWebHistory } from 'vue-router'
 import { getByRoute } from '../lib/tool-registry.js'
-import { LEGACY_PATH_REDIRECTS, legacyQueryTarget } from '../lib/legacy-routes.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
 import { applySeo, buildSeoMeta } from '../lib/seo.js'
@@ -217,23 +207,17 @@ export function pageTitle(routeLike) {
   return buildSeoMeta((routeLike && routeLike.path) || '/', locale.value).title
 }
 
-// 旧「空间总览」URL 统一回落首页（一级空间已取消，分类在首页直接铺平），并保留 404 视图。
+// 未知路径统一走 404 视图（旧空间总览 / 旧工作区与旧 query 入口不再兼容）。
 routes.push(
-  { path: '/spaces/:id', redirect: '/' },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: views.NotFound, meta: { titleKey: 'shell.noResults', skeleton: 'A' } },
 )
-
-// 旧 URL 轻量跳转映射见 ../lib/legacy-routes.js（单一事实来源）
-export { LEGACY_PATH_REDIRECTS, normalizeRoute, normalizeBasePath } from '../lib/legacy-routes.js'
 
 const router = createRouter({
   history: createWebHistory('/'),
   routes,
   // 返回时恢复滚动位置（不把用户甩回列表顶部）；带 hash 的深链（如 /me#offline）
   // 目标视图是异步组件，需等元素挂载后再滚动，否则会停在页首。
-  scrollBehavior: (to, from, savedPosition) => {
-    // H-05：同一工作台内切 ?ws= Tab 时保留当前滚动位置，不把用户甩回页首
-    if (to.path === from.path && to.query.ws !== from.query.ws) return false
+  scrollBehavior: (to, _from, savedPosition) => {
     if (!to.hash) return savedPosition || { top: 0 }
     return new Promise((resolve) => {
       let tries = 0
@@ -246,17 +230,6 @@ const router = createRouter({
       tick()
     })
   },
-})
-
-// 旧工作区入口（/archive、/pdf…）与旧 query 变体（?ws= / ?tab= / ?mode=）统一跳到独立工序路由
-router.beforeEach((to) => {
-  const dest = legacyQueryTarget(to.path, to.query) || LEGACY_PATH_REDIRECTS[to.path]
-  if (dest) {
-    const rest = { ...to.query }
-    for (const k of ['ws', 'tab', 'mode', 'fmt', 'to', 'split', 'password']) delete rest[k]
-    return { path: dest, query: rest, replace: true }
-  }
-  return true
 })
 
 // 每次导航同步标题 / 描述 / 关键词 / canonical / Open Graph / JSON-LD

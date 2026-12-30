@@ -286,12 +286,11 @@ try {
   const cmXDl = await page.$('[data-testid=office-comments-download]')
   check('UI 删批注：xlsx 提示仅支持 Word 且不给下载', /仅支持 Word/.test(cmX) && !cmXDl, cmX)
 
-  // 3.5) B 方案：旧地址重定向 + /office 页签收缩
+  // 3.5) 旧工作区地址不再兼容（落 404）+ Office 两项能力各自独立路由（无页签条）
   await page.goto(BASE + '/office?ws=table', { waitUntil: 'networkidle2' })
-  await page.waitForFunction(() => location.pathname === '/office-table', { timeout: 10000 })
-  check('旧地址 /office?ws=table 重定向到 /office-table', true)
-  await page.goto(BASE + '/office', { waitUntil: 'networkidle2' })
-  await page.waitForFunction(() => location.pathname === '/office-clean', { timeout: 10000 })
+  await page.waitForFunction(() => (document.querySelector('h1.page-title') || {}).textContent === '404', { timeout: 10000 })
+  const oldOffice = await page.evaluate(() => ({ path: location.pathname, h1: (document.querySelector('h1.page-title') || {}).textContent.trim() }))
+  check('旧地址 /office?ws=table 不再跳转，落到 404 视图', oldOffice.path === '/office' && oldOffice.h1 === '404', JSON.stringify(oldOffice))
   await page.goto(BASE + '/office-media', { waitUntil: 'networkidle2' })
   const offState = await page.evaluate(() => ({
     tabs: document.querySelectorAll('.ws-tabs').length,

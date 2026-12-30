@@ -207,7 +207,8 @@ test('收尾护栏：旧工作区壳已移除 + 受控 DropZone + 歌诀清空�
   for (const f of ['ArchiveWorkspace', 'PdfWorkspace', 'MediaWorkspace', 'UnlockWorkspace', 'OfficeWorkspace', 'MeterWorkspace', 'GrammarWorkspace']) {
     assert.ok(!existsSync(join(ROOT, `src/views/${f}.vue`)), `旧工作区壳 ${f}.vue 应已移除`)
   }
-  assert.match(read('src/router/index.js'), /routes\.push\(\s*\{ path: '\/spaces\/:id', redirect: '\/' \},/, '旧空间总览仍回落首页')
+  assert.ok(!/spaces\/:id/.test(read('src/router/index.js')), '旧空间总览路由应已彻底移除（不再兼容）')
+  assert.ok(!existsSync(join(ROOT, 'src/lib/legacy-routes.js')), '旧地址兼容模块 legacy-routes.js 应已删除')
   // 所有含 DropZone 的视图都应以受控 picked / clear 接入，避免内部 autoPicked 与父状态脱节
   // Pro 独有视图（RecipePro.vue）单独维护，不纳入共性护栏
   const files = execFileSync('grep', ['-rln', '<DropZone', 'src/views'], { encoding: 'utf8' })

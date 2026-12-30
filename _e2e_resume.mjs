@@ -50,7 +50,7 @@ try {
   /* 4) 注入可恢复快照后刷新：分区出现 + 徽标点亮 */
   const now = Date.now()
   const snapshot = [{
-    id: 'archive::test', toolId: '/archive', route: '/archive?ws=compress',
+    id: 'archive::test', toolId: '/zip-compress', route: '/zip-compress',
     settings: { level: 9, splitSize: 50, folderMode: true },
     createdAt: now, updatedAt: now, progress: 0.5,
     fileHandleRef: null, downloadRef: null, ttlDays: 7,

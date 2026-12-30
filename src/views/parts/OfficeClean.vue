@@ -124,7 +124,7 @@ function downloadCm() {
       </div>
       <div v-if="result" class="msg ok">{{ T('ui.office.cleaned', { name: result.name, size: formatSize(result.blob.size) }) }}</div>
       <button v-if="result" class="btn green" data-testid="office-download" @click="download"><i class="bi bi-download"></i> {{ T('ui.office.download') }} {{ result.name }}</button>
-      <NextSteps v-if="result" from="/office" :files="[result]" />
+      <NextSteps v-if="result" from="/office-clean" :files="[result]" />
     </div>
     <div class="panel a-params">
       <h3 class="sec-title"><i class="bi bi-shield-slash"></i> {{ T('shell.paramTitle') }}</h3>

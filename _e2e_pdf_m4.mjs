@@ -277,13 +277,15 @@ try {
   check('B4 UI：生成涂黑 PDF 成功提示', true)
 
   const crossOrigin = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => !n.startsWith(location.origin)).length)
-  // 旧地址兼容（页签/模式升格为独立路由后）
+  // 旧地址不再兼容：/pdf?ws=pro&tab=sign 不跳转，落到 404 视图
   await page.goto(BASE + '/pdf?ws=pro&tab=sign', { waitUntil: 'networkidle2' })
-  await page.waitForFunction(() => location.pathname === '/pdf-sign', { timeout: 10000 })
-  check('旧地址 /pdf?ws=pro&tab=sign 重定向到 /pdf-sign', true)
+  await page.waitForFunction(() => (document.querySelector('h1.page-title') || {}).textContent === '404', { timeout: 10000 })
+  const oldPdf = await page.evaluate(() => ({ path: location.pathname, h1: (document.querySelector('h1.page-title') || {}).textContent.trim() }))
+  check('旧地址 /pdf?ws=pro&tab=sign 不再跳转，落到 404 视图', oldPdf.path === '/pdf' && oldPdf.h1 === '404', JSON.stringify(oldPdf))
   await page.goto(BASE + '/image-convert?mode=idphoto', { waitUntil: 'networkidle2' })
-  await page.waitForFunction(() => location.pathname === '/image-idphoto', { timeout: 10000 })
-  check('旧地址 /image-convert?mode=idphoto 重定向到 /image-idphoto', true)
+  await page.waitForFunction(() => (document.querySelector('h1.page-title') || {}).textContent.length > 0, { timeout: 10000 })
+  const oldImg = await page.evaluate(() => ({ path: location.pathname, h1: (document.querySelector('h1.page-title') || {}).textContent.trim() }))
+  check('旧参数 /image-convert?mode=idphoto 不跳转（停留主入口）', oldImg.path === '/image-convert' && oldImg.h1 !== '404', JSON.stringify(oldImg))
 
   check('零跨域请求', crossOrigin === 0, String(crossOrigin))
 } finally {

@@ -78,7 +78,7 @@ function downloadZip() {
       </ul>
       <p v-if="skipped.length" class="hint">{{ T('ui.office.mediaSkipped', { n: skipped.length }) }}</p>
       <div v-if="result" class="msg ok">{{ T('ui.office.mediaPacked', { name: result.name, size: formatSize(result.size) }) }}</div>
-      <NextSteps v-if="result" from="/office" :files="[result]" />
+      <NextSteps v-if="result" from="/office-media" :files="[result]" />
     </div>
     <div class="panel a-params">
       <h3 class="sec-title"><i class="bi bi-images"></i> {{ T('shell.paramTitle') }}</h3>

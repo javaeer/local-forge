@@ -22,7 +22,7 @@ try {
 
   // ---------- 骨架 A：1120px 左右分栏、空状态禁用主按钮、移动参数抽屉 + 吸底主操作 ----------
   await page.setViewport({ width: 1440, height: 900 })
-  for (const path of ['/zip-compress', '/pdf-tools', '/image-convert']) {
+  for (const path of ['/zip-compress', '/pdf-compress', '/image-convert']) {
     await goto(path)
     const a = await page.evaluate(() => {
       const grid = document.querySelector('.content.sk-A .a-grid')
@@ -38,7 +38,7 @@ try {
       a.grid && a.cols === 2 && a.disabled === true && a.empty, JSON.stringify(a))
   }
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-  for (const path of ['/zip-compress', '/pdf-tools', '/image-convert']) {
+  for (const path of ['/zip-compress', '/pdf-compress', '/image-convert']) {
     await goto(path)
     const m = await page.evaluate(() => ({
       params: getComputedStyle(document.querySelector('.a-params')).display,

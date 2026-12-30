@@ -107,20 +107,18 @@ try {
   const t1 = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
   check('主题：切换生效', t0 !== t1, `${t0} → ${t1}`)
 
-  // 一级空间已取消：旧 /spaces/:id 链接回落首页
-  for (const sp of ['files', 'studio', 'library']) {
-    await page.goto(new URL('/spaces/' + sp, BASE).href, { waitUntil: 'networkidle0' })
-    await wait(260)
-    const info = await page.evaluate(() => ({
-      path: location.pathname,
-      home: !!document.querySelector('.home-f1'),
-      cards: document.querySelectorAll('.t-card').length,
-    }))
-    check(`旧空间总览 /spaces/${sp}：重定向首页并铺平分类`, info.path === '/' && info.home && info.cards >= 60, JSON.stringify(info))
-  }
+  // 旧地址不再兼容：/spaces/:id 不再回落首页，直接落 404 视图
+  await page.goto(new URL('/spaces/files', BASE).href, { waitUntil: 'networkidle0' })
+  await wait(260)
+  const nfInfo = await page.evaluate(() => ({
+    path: location.pathname,
+    h1: (document.querySelector('h1.page-title') || {}).textContent.trim(),
+    home: !!document.querySelector('.home-f1'),
+  }))
+  check('旧空间总览 /spaces/files：不再跳转首页，落到 404 视图', nfInfo.path === '/spaces/files' && nfInfo.h1 === '404' && !nfInfo.home, JSON.stringify(nfInfo))
 
   // 工具页面包屑只显示工具名，不再出现一级空间前缀
-  await page.goto(new URL('/media', BASE).href, { waitUntil: 'networkidle0' })
+  await page.goto(new URL('/media-convert', BASE).href, { waitUntil: 'networkidle0' })
   await wait(240)
   const crumb = await page.evaluate(() => ({
     title: (document.querySelector('.ctxbar .crumb-title') || {}).textContent.trim() || '',
@@ -207,7 +205,7 @@ try {
   })
   if (mePro) check('手机我的页：Pro 入口已移入「我的」（可见且指向流水线）', mePro.shown && mePro.href === '/recipe-pro', JSON.stringify(mePro))
 
-  const samples = ['/zip-compress', '/image-convert', '/pdf-tools', '/text', '/dictionary', '/qr-code', '/hash', '/wechat-article']
+  const samples = ['/zip-compress', '/image-convert', '/pdf-compress', '/text', '/dictionary', '/qr-code', '/hash', '/wechat-article']
   for (const path of samples) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })
     await wait(160)

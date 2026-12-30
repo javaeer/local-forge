@@ -1,5 +1,5 @@
 // SEO e2e：静态产物（构建后 dist 下的逐路由 HTML / robots / sitemap / llms）+
-// 运行时元数据（history 路由深链、SPA 导航、多语言切换、旧 #/ 链接兼容）。
+// 运行时元数据（history 路由深链、SPA 导航、多语言切换、旧地址不再兼容落 404）。
 import puppeteer from 'puppeteer-core'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,8 +29,8 @@ check('静态页含 canonical', zipHtml.includes('<link rel="canonical" href="ht
 check('静态页含 Open Graph 与 JSON-LD', zipHtml.includes('property="og:title"') && zipHtml.includes('application/ld+json'))
 check('静态页内嵌无 JS 可读的语义外壳', zipHtml.includes('id="seo-shell"') && zipHtml.includes('<h1>压缩为 ZIP</h1>'))
 check('静态外壳含全站工具内链', zipHtml.includes('href="/ocr"') && zipHtml.includes('href="/bencao"'))
-const legacyHtml = read('dist/archive/index.html')
-check('旧工作区入口生成 meta refresh 过渡页且指向独立工序路由', legacyHtml.includes('http-equiv="refresh"') && legacyHtml.includes('/zip-compress'))
+check('旧入口不再生成过渡页（兼容层已清理，仅剩独立工序静态页）',
+  !existsSync(join(ROOT, 'dist/archive/index.html')) && !existsSync(join(ROOT, 'dist/pdf/index.html')) && !existsSync(join(ROOT, 'dist/unlock/index.html')))
 
 const homeHtml = read('dist/index.html')
 check('首页静态标题已更新', homeHtml.includes('LocalForge 本地工坊 · 纯浏览器本地文件工具箱'))
@@ -96,12 +96,15 @@ try {
   check('英文环境下 description 本地化', c.desc.includes('browser') && !/[\u4e00-\u9fff]/.test(c.desc), c.desc.slice(0, 60))
   check('英文环境下 canonical 保持', c.canonical === 'https://lf.yunlou.net.cn/doc-unlock', c.canonical)
 
-  // 旧 hash 深链兼容：/#/ocr → /ocr
-  await page.goto(BASE + '#/ocr', { waitUntil: 'networkidle0' })
+  // 旧地址不再兼容：/archive（原工作区入口）不跳转、不生成过渡页，直接落 404 视图
+  await page.goto(BASE + 'archive', { waitUntil: 'networkidle0' })
   await wait(400)
-  const d = await metaOf()
-  check('旧 #/ 深链自动改写为干净路径', d.path === '/ocr' && d.canonical === 'https://lf.yunlou.net.cn/ocr', d.path)
-  check('旧 #/ 深链落到正确页面', /OCR/i.test(d.title), d.title)
+  const d = await page.evaluate(() => ({
+    path: location.pathname,
+    h1: (document.querySelector('h1.page-title') || {}).textContent.trim(),
+    home: !!document.querySelector('.home-f1'),
+  }))
+  check('旧工作区入口 /archive 不再跳转，落到 404 视图', d.path === '/archive' && d.h1 === '404' && !d.home, JSON.stringify(d))
 
   // 冷启动首帧：阻断入口脚本，停留在「HTML + 首帧样式已解析、Vue 尚未挂载」时刻
   // （浅色系统下此时不应再是暗色背景，SEO 外壳也不应以裸文本出现）

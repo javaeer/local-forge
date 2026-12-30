@@ -80,7 +80,7 @@ function download() {
       </div>
       <p v-if="result && result.skipped && result.skipped.length" class="hint">{{ T('ui.office.slimSkipped', { n: result.skipped.length }) }}</p>
       <button v-if="result && result.blob" class="btn green" data-testid="office-slim-download" @click="download"><i class="bi bi-download"></i> {{ T('ui.office.download') }} {{ result.name }}</button>
-      <NextSteps v-if="result && result.blob" from="/office" :files="[result]" />
+      <NextSteps v-if="result && result.blob" from="/office-slim" :files="[result]" />
     </div>
     <div class="panel a-params">
       <h3 class="sec-title"><i class="bi bi-image"></i> {{ T('shell.paramTitle') }}</h3>
