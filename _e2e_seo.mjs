@@ -21,16 +21,16 @@ function read(rel) {
 }
 
 /* ---------- 1. 构建期静态产物 ---------- */
-const zipHtml = read('dist/archive/index.html')
-check('dist/archive/index.html 已生成', zipHtml.length > 1000)
-check('静态页标题为该工作区专属', zipHtml.includes('<title>归档工具箱 · LocalForge 本地工坊</title>'), (zipHtml.match(/<title>([^<]*)/) || [])[1])
-check('静态页含专属 description（非首页文案）', /name="description" content="将多个归档合并为一个/.test(zipHtml))
-check('静态页含 canonical', zipHtml.includes('<link rel="canonical" href="https://lf.yunlou.net.cn/archive" />'))
+const zipHtml = read('dist/zip-compress/index.html')
+check('dist/zip-compress/index.html 已生成（工序独立静态路由）', zipHtml.length > 1000)
+check('静态页标题为该工序专属', zipHtml.includes('<title>压缩为 ZIP · LocalForge 本地工坊</title>'), (zipHtml.match(/<title>([^<]*)/) || [])[1])
+check('静态页含专属 description（非首页文案）', /name="description" content="多文件\/文件夹打包，支持 AES 密码、压缩级别/.test(zipHtml))
+check('静态页含 canonical', zipHtml.includes('<link rel="canonical" href="https://lf.yunlou.net.cn/zip-compress" />'))
 check('静态页含 Open Graph 与 JSON-LD', zipHtml.includes('property="og:title"') && zipHtml.includes('application/ld+json'))
-check('静态页内嵌无 JS 可读的语义外壳', zipHtml.includes('id="seo-shell"') && zipHtml.includes('<h1>归档工具箱</h1>'))
+check('静态页内嵌无 JS 可读的语义外壳', zipHtml.includes('id="seo-shell"') && zipHtml.includes('<h1>压缩为 ZIP</h1>'))
 check('静态外壳含全站工具内链', zipHtml.includes('href="/ocr"') && zipHtml.includes('href="/bencao"'))
-const legacyHtml = read('dist/zip-compress/index.html')
-check('旧 URL 生成 meta refresh 过渡页且指向新工作区', legacyHtml.includes('http-equiv="refresh"') && legacyHtml.includes('/archive?ws=compress'))
+const legacyHtml = read('dist/archive/index.html')
+check('旧工作区入口生成 meta refresh 过渡页且指向独立工序路由', legacyHtml.includes('http-equiv="refresh"') && legacyHtml.includes('/zip-compress'))
 
 const homeHtml = read('dist/index.html')
 check('首页静态标题已更新', homeHtml.includes('LocalForge 本地工坊 · 纯浏览器本地文件工具箱'))
@@ -39,11 +39,11 @@ const robots = read('dist/robots.txt')
 check('robots.txt 已产出并声明 sitemap', robots.includes('User-agent: *') && robots.includes('Sitemap: https://lf.yunlou.net.cn/sitemap.xml'))
 const sitemap = read('dist/sitemap.xml')
 const locCount = (sitemap.match(/<loc>/g) || []).length
-check('sitemap.xml 仅收录新工作区路由', locCount >= 24 && sitemap.includes('<loc>https://lf.yunlou.net.cn/unlock</loc>') && !sitemap.includes('/doc-unlock'), `loc=${locCount}`)
+check('sitemap.xml 收录全部独立工序路由（无旧工作区入口）', locCount >= 70 && sitemap.includes('<loc>https://lf.yunlou.net.cn/zip-compress</loc>') && sitemap.includes('<loc>https://lf.yunlou.net.cn/doc-unlock</loc>') && !sitemap.includes('<loc>https://lf.yunlou.net.cn/archive</loc>'), `loc=${locCount}`)
 check('sitemap.xml 不含 hash 链接', !sitemap.includes('#/'))
-check('旧 URL 过渡页不进 sitemap', !sitemap.includes('/zip-compress'))
+check('旧工作区入口不进 sitemap', !sitemap.includes('<loc>https://lf.yunlou.net.cn/archive</loc>') && !sitemap.includes('<loc>https://lf.yunlou.net.cn/unlock</loc>') && !sitemap.includes('<loc>https://lf.yunlou.net.cn/grammar</loc>'))
 const llms = read('dist/llms.txt')
-check('llms.txt 已产出且只列新 URL', llms.includes('# LocalForge') && llms.includes('/archive') && !llms.includes('/zip-compress'))
+check('llms.txt 已产出且只列独立工序 URL', llms.includes('# LocalForge') && llms.includes('/zip-compress') && !llms.includes('https://lf.yunlou.net.cn/archive)'))
 
 /* ---------- 2. 浏览器运行时 ---------- */
 const browser = await puppeteer.launch({
@@ -69,21 +69,21 @@ try {
   await page.goto(BASE + 'zip-compress', { waitUntil: 'networkidle0' })
   await wait(400)
   const a = await metaOf()
-  check('旧深链 /zip-compress 轻量跳转到归档工坊', a.path === '/archive' && a.title.includes('归档工具箱'), a.path)
-  check('运行时标题为该工作区中文标题', a.title === '归档工具箱 · LocalForge 本地工坊', a.title)
-  check('运行时 description / keywords 已按路由更新', a.desc.includes('归档') && a.keywords.includes('zip'), a.desc.slice(0, 40))
-  check('canonical 与 og:url 一致', a.canonical === 'https://lf.yunlou.net.cn/archive' && a.ogUrl === a.canonical, a.canonical)
+  check('独立路由深链 /zip-compress 直达', a.path === '/zip-compress' && a.title.includes('压缩为 ZIP'), a.path)
+  check('运行时标题为该工序中文标题', a.title === '压缩为 ZIP · LocalForge 本地工坊', a.title)
+  check('运行时 description / keywords 已按路由更新', a.desc.includes('打包') && a.keywords.includes('zip'), a.desc.slice(0, 40))
+  check('canonical 与 og:url 一致', a.canonical === 'https://lf.yunlou.net.cn/zip-compress' && a.ogUrl === a.canonical, a.canonical)
   check('JSON-LD 为 WebApplication + BreadcrumbList', !!a.ld && a.ld['@graph'].some((x) => x['@type'] === 'BreadcrumbList'))
   check('Vue 挂载后静态外壳已移除（无重复内容）', a.shell === false)
 
   // SPA 导航（不刷新页面）也应更新 head
   await page.evaluate(() => {
-    history.pushState({}, '', '/unlock')
+    history.pushState({}, '', '/doc-unlock')
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
   await wait(600)
   const b = await metaOf()
-  check('SPA 切换后标题/描述/canonical 同步', b.path === '/unlock' && b.title.includes('文档解锁') && b.desc.includes('文档保护') && b.canonical.endsWith('/unlock'), `${b.title} | ${b.canonical}`)
+  check('SPA 切换后标题/描述/canonical 同步', b.path === '/doc-unlock' && b.title.includes('文档解锁') && b.desc.includes('文档保护') && b.canonical.endsWith('/doc-unlock'), `${b.title} | ${b.canonical}`)
 
   // 切换语言：标题随语言变化、canonical 不变
   await page.evaluate(() => {
@@ -94,7 +94,7 @@ try {
   const c = await metaOf()
   check('英文环境下标题本地化且无中文', c.title.includes('Document Unlock') && !/[\u4e00-\u9fff]/.test(c.title), c.title)
   check('英文环境下 description 本地化', c.desc.includes('browser') && !/[\u4e00-\u9fff]/.test(c.desc), c.desc.slice(0, 60))
-  check('英文环境下 canonical 保持', c.canonical === 'https://lf.yunlou.net.cn/unlock', c.canonical)
+  check('英文环境下 canonical 保持', c.canonical === 'https://lf.yunlou.net.cn/doc-unlock', c.canonical)
 
   // 旧 hash 深链兼容：/#/ocr → /ocr
   await page.goto(BASE + '#/ocr', { waitUntil: 'networkidle0' })

@@ -12,13 +12,19 @@ import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
-const tab = ref(route.query.mode || (route.query.ws === 'convert' ? 'convert' : 'extract'))
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
+const initialTab = props.preset === 'merge' ? 'merge'
+  : props.preset === 'create-tar' || props.preset === 'create-targz' ? 'create'
+  : props.preset === 'to-zip' ? 'convert'
+  : props.preset === 'extract-multi' ? 'extract'
+  : (route.query.mode || (route.query.ws === 'convert' ? 'convert' : 'extract'))
+const tab = ref(initialTab)
 
 const files = ref([]) // 创建/转换的源文件
 const archives = ref([]) // 合并的多归档
 const entries = ref([])
 const password = ref('')
-const outFmt = ref('zip')
+const outFmt = ref(props.preset === 'create-targz' ? 'tar.gz' : props.preset === 'create-tar' ? 'tar' : 'zip')
 const compression = ref('NONE')
 const progress = ref(0)
 const busy = ref(false)
@@ -154,8 +160,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.archive.pageTitle') }}</h1>
-  <p class="page-sub">{{ T('ui.archive.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('ui.archive.pageTitle') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('ui.archive.sub') }}</p>
 
   <HelpTip :title="T('ui.archive.helpTitle')" icon="bi-collection">
     <ul>
@@ -167,7 +173,7 @@ _onMountedStaged(() => {
     <p style="margin:8px 0 0">{{ T('ui.archive.helpNote') }}</p>
   </HelpTip>
 
-  <div class="tabs">
+  <div v-if="!locked" class="tabs">
     <button :class="{ active: tab === 'create' }" @click="tab = 'create'">{{ T('ui.archive.tabCreate') }}</button>
     <button :class="{ active: tab === 'extract' }" @click="tab = 'extract'">{{ T('ui.archive.tabExtract') }}</button>
     <button :class="{ active: tab === 'convert' }" @click="tab = 'convert'">{{ T('ui.archive.tabConvert') }}</button>

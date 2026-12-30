@@ -12,8 +12,9 @@ import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const PDFPRO_TABS = ['img2pdf', 'pdf2img', 'stamp', 'organize']
-const tab = ref(PDFPRO_TABS.includes(route.query.tab) ? route.query.tab : 'img2pdf')
+const tab = ref(PDFPRO_TABS.includes(props.preset) ? props.preset : PDFPRO_TABS.includes(route.query.tab) ? route.query.tab : 'img2pdf')
 watch(() => route.query.tab, (v) => { if (PDFPRO_TABS.includes(v)) tab.value = v })
 
 const busy = ref(false)
@@ -173,8 +174,8 @@ function downloadText(t, name) {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.pdfpro.pageTitle') }}</h1>
-  <p class="page-sub">
+  <h1 v-if="!locked" class="page-title">{{ T('ui.pdfpro.pageTitle') }}</h1>
+  <p v-if="!locked" class="page-sub">
     {{ T('ui.pdfpro.sub1') }} <b>pdf-lib</b> {{ T('ui.pdfpro.sub2') }} <b>pdf.js</b> {{ T('ui.pdfpro.sub3') }}<b>{{ T('ui.pdfpro.subNoUpload') }}</b>{{ T('ui.pdfpro.subEnd') }}
   </p>
 
@@ -187,7 +188,7 @@ function downloadText(t, name) {
     </ol>
   </HelpTip>
 
-  <div class="tabs">
+  <div v-if="!locked" class="tabs">
     <button :class="{ active: tab === 'img2pdf' }" @click="tab = 'img2pdf'"><i class="bi bi-images"></i> {{ T('ui.pdfpro.tabImg2Pdf') }}</button>
     <button :class="{ active: tab === 'pdf2img' }" @click="tab = 'pdf2img'"><i class="bi bi-file-earmark-image"></i> {{ T('ui.pdfpro.tabPdf2Img') }}</button>
     <button :class="{ active: tab === 'stamp' }" @click="tab = 'stamp'"><i class="bi bi-droplet"></i> {{ T('ui.pdfpro.tabStamp') }}</button>

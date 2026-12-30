@@ -25,15 +25,15 @@ test('WF_LABELS 每个 key 在 5 语言下都有文案', () => {
 })
 
 test('flowsFrom 忽略 query 仍命中', () => {
-  assert.deepEqual(flowsFrom('/archive?ws=extract&foo=1'), FLOWS['/archive'])
+  assert.deepEqual(flowsFrom('/zip-compress?foo=1'), FLOWS['/zip-compress'])
 })
 
 test('文件传递：stashFiles → takeFiles 一次性取出并清空', () => {
   const files = [{ name: 'a.zip' }, { name: 'b.png' }]
-  stashFiles(files, '/archive')
+  stashFiles(files, '/zip-compress')
   // consumePending 取「全部 + 来源」
   const r = consumePending()
-  assert.equal(r.from, '/archive')
+  assert.equal(r.from, '/zip-compress')
   assert.equal(r.files.length, 2)
   // 取空后应返回 null
   assert.equal(consumePending(), null)

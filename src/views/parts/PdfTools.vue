@@ -18,7 +18,8 @@ import { T } from '../../lib/i18n.dev.js'
 import { enqueue } from '../../lib/task-store.js'
 
 const route = useRoute()
-const mode = ref(route.query.mode || 'compress') // compress | preview | merge | split
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
+const mode = ref(props.preset || route.query.mode || 'compress') // compress | preview | merge | split
 const file = ref(null) // 单文件（压缩/预览/拆分）
 const files = ref([]) // 多文件（合并）
 const busy = ref(false)
@@ -261,8 +262,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.pdftools.pageTitle') }}</h1>
-  <p class="page-sub">{{ T('ui.pdftools.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('ui.pdftools.pageTitle') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('ui.pdftools.sub') }}</p>
 
   <HelpTip :title="T('ui.pdftools.helpTitle')" icon="bi-file-earmark-pdf">
     <ul>
@@ -276,7 +277,7 @@ _onMountedStaged(() => {
     </ul>
   </HelpTip>
 
-  <div class="tabs">
+  <div v-if="!locked" class="tabs">
     <button :class="{ active: mode === 'compress' }" @click="mode = 'compress'">{{ T('ui.pdftools.tabCompress') }}</button>
     <button :class="{ active: mode === 'preview' }" @click="mode = 'preview'">{{ T('ui.pdftools.tabPreview') }}</button>
     <button :class="{ active: mode === 'merge' }" @click="mode = 'merge'">{{ T('ui.pdftools.tabMerge') }}</button>
@@ -297,7 +298,7 @@ _onMountedStaged(() => {
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf-compress" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
@@ -352,7 +353,7 @@ _onMountedStaged(() => {
         </ul>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf-compress" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
@@ -376,7 +377,7 @@ _onMountedStaged(() => {
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf-compress" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-sliders"></i> {{ T('shell.paramTitle') }}</h3>
@@ -422,7 +423,7 @@ _onMountedStaged(() => {
         </div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf-compress" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-shield-slash"></i> {{ T('shell.paramTitle') }}</h3>
@@ -447,7 +448,7 @@ _onMountedStaged(() => {
         <div v-if="!file" class="empty-state"><i class="bi bi-file-earmark-pdf"></i>{{ T('shell.emptyPick') }}</div>
         <div v-if="result" class="msg ok">{{ T('ui.pdftools.generated', { name: result.name }) }}</div>
         <button v-if="result" class="btn green" @click="download"><i class="bi bi-download"></i> {{ T('ui.pdftools.btnDownload', { name: result.name }) }}</button>
-        <NextSteps v-if="result" from="/pdf" :files="[result]" />
+        <NextSteps v-if="result" from="/pdf-compress" :files="[result]" />
       </div>
       <div class="panel a-params">
         <h3 class="sec-title"><i class="bi bi-lock"></i> {{ T('shell.paramTitle') }}</h3>

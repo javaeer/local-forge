@@ -81,7 +81,7 @@ try {
       selects: sel ? Array.from(sel.options).map((o) => ({ v: o.value, s: o.selected })) : [],
     }
   })
-  check('resume：点击快照跳转到对应工具', restored.path === '/archive', restored.path)
+  check('resume：点击快照跳转到对应工具', restored.path === '/zip-compress', restored.path)
   check('resume：工具已加载（存在设置控件）', restored.values.length + restored.selects.length > 0)
 
   /* 6) 一键清空后无残留 */

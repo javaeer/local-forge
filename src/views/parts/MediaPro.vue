@@ -12,7 +12,8 @@ import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
 const route = useRoute()
-const tab = ref(['gif', 'audio', 'frames', 'clip'].includes(route.query.tab) ? route.query.tab : 'gif')
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
+const tab = ref(['gif', 'audio', 'frames', 'clip'].includes(props.preset) ? props.preset : ['gif', 'audio', 'frames', 'clip'].includes(route.query.tab) ? route.query.tab : 'gif')
 watch(() => route.query.tab, (v) => { if (['gif', 'audio', 'frames', 'clip'].includes(v)) tab.value = v })
 
 const file = ref(null)
@@ -93,8 +94,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.mediapro.pageTitle') }}</h1>
-  <p class="page-sub" v-safe-html="T('ui.mediapro.sub')"></p>
+  <h1 v-if="!locked" class="page-title">{{ T('ui.mediapro.pageTitle') }}</h1>
+  <p v-if="!locked" class="page-sub" v-safe-html="T('ui.mediapro.sub')"></p>
 
   <HelpTip :title="T('ui.mediapro.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
@@ -120,7 +121,7 @@ _onMountedStaged(() => {
     <div class="kpi"><span class="num">{{ info.type }}</span><span class="lbl">{{ T('ui.mediapro.type') }}</span></div>
   </div>
 
-  <div class="tabs">
+  <div v-if="!locked" class="tabs">
     <button :class="{ active: tab === 'gif' }" @click="tab = 'gif'"><i class="bi bi-film"></i> {{ T('ui.mediapro.tabGif') }}</button>
     <button :class="{ active: tab === 'audio' }" @click="tab = 'audio'"><i class="bi bi-music-note-beamed"></i> {{ T('ui.mediapro.tabAudio') }}</button>
     <button :class="{ active: tab === 'frames' }" @click="tab = 'frames'"><i class="bi bi-images"></i> {{ T('ui.mediapro.tabFrames') }}</button>

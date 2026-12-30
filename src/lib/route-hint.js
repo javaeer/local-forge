@@ -5,14 +5,14 @@ import { extOf, typeOfName } from './filetype.js'
 // 每类文件的候选工序（按置信度从高到低）。titleKey 复用导航词条，五语天然齐全。
 const BY_TYPE = {
   archive: [
-    { route: '/archive?ws=extract', titleKey: 'nav.zipExtract', confidence: 0.96, reasonKey: 'shell.hintArchive' },
-    { route: '/archive?ws=repair', titleKey: 'nav.repair', confidence: 0.74, reasonKey: 'shell.hintRepair' },
+    { route: '/zip-extract', titleKey: 'nav.zipExtract', confidence: 0.96, reasonKey: 'shell.hintArchive' },
+    { route: '/archive-repair', titleKey: 'nav.repair', confidence: 0.74, reasonKey: 'shell.hintRepair' },
     { route: '/hash', titleKey: 'nav.hash', confidence: 0.62, reasonKey: 'shell.hintHash' },
-    { route: '/archive?ws=compress', titleKey: 'nav.zipCompress', confidence: 0.42, reasonKey: 'shell.hintCompress' },
+    { route: '/zip-compress', titleKey: 'nav.zipCompress', confidence: 0.42, reasonKey: 'shell.hintCompress' },
   ],
   pdf: [
-    { route: '/pdf?ws=tools', titleKey: 'nav.pdfTools', confidence: 0.97, reasonKey: 'shell.hintPdf' },
-    { route: '/unlock?ws=unlock', titleKey: 'nav.docUnlock', confidence: 0.68, reasonKey: 'shell.hintUnlock' },
+    { route: '/pdf-compress', titleKey: 'nav.pdfTools', confidence: 0.97, reasonKey: 'shell.hintPdf' },
+    { route: '/doc-unlock', titleKey: 'nav.docUnlock', confidence: 0.68, reasonKey: 'shell.hintUnlock' },
     { route: '/doc-convert', titleKey: 'nav.docConvert', confidence: 0.55, reasonKey: 'shell.hintConvert' },
   ],
   image: [
@@ -22,12 +22,12 @@ const BY_TYPE = {
     { route: '/qr-code', titleKey: 'nav.qrCode', confidence: 0.58, reasonKey: 'shell.hintQr' },
   ],
   video: [
-    { route: '/media?ws=convert', titleKey: 'nav.mediaConvert', confidence: 0.95, reasonKey: 'shell.hintMedia' },
+    { route: '/media-convert', titleKey: 'nav.mediaConvert', confidence: 0.95, reasonKey: 'shell.hintMedia' },
     { route: '/video-privacy', titleKey: 'nav.videoPrivacy', confidence: 0.78, reasonKey: 'shell.hintPrivacy' },
   ],
   audio: [
-    { route: '/media?ws=convert', titleKey: 'nav.mediaConvert', confidence: 0.96, reasonKey: 'shell.hintMedia' },
-    { route: '/media?ws=pro', titleKey: 'nav.mediaPro', confidence: 0.62, reasonKey: 'shell.hintAdvanced' },
+    { route: '/media-convert', titleKey: 'nav.mediaConvert', confidence: 0.96, reasonKey: 'shell.hintMedia' },
+    { route: '/video-gif', titleKey: 'nav.mediaPro', confidence: 0.62, reasonKey: 'shell.hintAdvanced' },
   ],
   // 文本类文件（.txt/.md/.log…）没有「只粘贴文本」的消费方，只推荐真正能打开文件的工序：
   // 文档转换（md/txt → PDF）与公众号排版（md → 微信 HTML）。
@@ -44,19 +44,19 @@ const BY_TYPE = {
 // 多义扩展名消歧：特定格式覆盖默认类型候选
 const BY_EXT = {
   zip: [
-    { route: '/archive?ws=extract', titleKey: 'nav.zipExtract', confidence: 0.98, reasonKey: 'shell.hintArchive' },
-    { route: '/archive?ws=repair', titleKey: 'nav.repair', confidence: 0.80, reasonKey: 'shell.hintRepair' },
+    { route: '/zip-extract', titleKey: 'nav.zipExtract', confidence: 0.98, reasonKey: 'shell.hintArchive' },
+    { route: '/archive-repair', titleKey: 'nav.repair', confidence: 0.80, reasonKey: 'shell.hintRepair' },
     { route: '/hash', titleKey: 'nav.hash', confidence: 0.64, reasonKey: 'shell.hintHash' },
-    { route: '/archive?ws=compress', titleKey: 'nav.zipCompress', confidence: 0.45, reasonKey: 'shell.hintSplit' },
+    { route: '/zip-compress', titleKey: 'nav.zipCompress', confidence: 0.45, reasonKey: 'shell.hintSplit' },
   ],
-  z01: [{ route: '/archive?ws=extract', titleKey: 'nav.zipExtract', confidence: 0.99, reasonKey: 'shell.hintSplit' }],
+  z01: [{ route: '/zip-extract', titleKey: 'nav.zipExtract', confidence: 0.99, reasonKey: 'shell.hintSplit' }],
   '7z': [
-    { route: '/archive?ws=convert', titleKey: 'nav.archive', confidence: 0.95, reasonKey: 'shell.hintArchive' },
-    { route: '/archive?ws=repair', titleKey: 'nav.repair', confidence: 0.70, reasonKey: 'shell.hintRepair' },
+    { route: '/archive-to-zip', titleKey: 'nav.archive', confidence: 0.95, reasonKey: 'shell.hintArchive' },
+    { route: '/archive-repair', titleKey: 'nav.repair', confidence: 0.70, reasonKey: 'shell.hintRepair' },
   ],
   rar: [
-    { route: '/archive?ws=convert', titleKey: 'nav.archive', confidence: 0.95, reasonKey: 'shell.hintArchive' },
-    { route: '/archive?ws=repair', titleKey: 'nav.repair', confidence: 0.70, reasonKey: 'shell.hintRepair' },
+    { route: '/archive-to-zip', titleKey: 'nav.archive', confidence: 0.95, reasonKey: 'shell.hintArchive' },
+    { route: '/archive-repair', titleKey: 'nav.repair', confidence: 0.70, reasonKey: 'shell.hintRepair' },
   ],
   svg: [
     { route: '/svg-tool', titleKey: 'nav.svgTool', confidence: 0.96, reasonKey: 'shell.hintSvg' },

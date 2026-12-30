@@ -12,6 +12,7 @@ import {
   buildCharset,
 } from '../../lib/recover/index.js'
 import { stripApplicable } from '../../lib/recover/paperlock.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 // shallowRef：文件字节/检测结果无需深度响应式；也避免 Vue 代理 TypedArray/嵌套对象
 // 导致 postMessage(structured clone) 失败（"could not be cloned"）。
@@ -188,8 +189,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('docUnlock.title') }}</h1>
-  <p class="page-sub" v-safe-html="T('docUnlock.sub')"></p>
+  <h1 v-if="!locked" class="page-title">{{ T('docUnlock.title') }}</h1>
+  <p v-if="!locked" class="page-sub" v-safe-html="T('docUnlock.sub')"></p>
 
   <HelpTip :title="T('docUnlock.helpTitle')" icon="bi-shield-lock" tone="warn">
     <div v-safe-html="T('docUnlock.help')"></div>

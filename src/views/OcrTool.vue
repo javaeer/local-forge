@@ -18,7 +18,8 @@ import { T } from '../lib/i18n.dev.js'
 const route = useRoute()
 const router = useRouter()
 
-const tab = ref('image') // image | pdf
+const props = defineProps({ lockedMode: { type: String, default: '' } })
+const tab = ref(props.lockedMode || 'image') // image | pdf
 const lang = ref('chi_sim+eng')
 const state = ref('idle')
 const busy = ref(false)
@@ -71,14 +72,14 @@ function say(type, text) {
 
 onMounted(() => {
   const t = route.query.tab
-  if (t === 'pdf' || t === 'image') tab.value = t
+  if (!props.lockedMode && (t === 'pdf' || t === 'image')) tab.value = t
   // 可恢复任务：恢复上次的识别语言 / PDF 缩放（非敏感选项，不含文件）。
   const snap = getResume('/ocr')
   if (snap && snap.settings) {
     const s = snap.settings
     if (typeof s.lang === 'string') lang.value = s.lang
     if (typeof s.pdfScale === 'number') pdfScale.value = s.pdfScale
-    if (!t && (s.tab === 'pdf' || s.tab === 'image')) tab.value = s.tab
+    if (!props.lockedMode && !t && (s.tab === 'pdf' || s.tab === 'image')) tab.value = s.tab
   }
   onOcrProgress((p) => {
     progress.value = p.percent
@@ -276,8 +277,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.ocr.pageTitle') }}</h1>
-  <p class="page-sub">
+  <h1 v-if="!lockedMode" class="page-title">{{ T('ui.ocr.pageTitle') }}</h1>
+  <p v-if="!lockedMode" class="page-sub">
     {{ T('ui.ocr.sub1') }}
     <b style="color: var(--txt)">{{ T('ui.ocr.subBold') }}</b>。
   </p>
@@ -294,7 +295,7 @@ _onMountedStaged(() => {
 
   <StepBar :steps="steps" />
 
-  <div class="tabs">
+  <div v-if="!lockedMode" class="tabs">
     <button :class="{ active: tab === 'image' }" @click="tab = 'image'">{{ T('ui.ocr.tabImage') }}</button>
     <button :class="{ active: tab === 'pdf' }" @click="tab = 'pdf'">{{ T('ui.ocr.tabPdf') }}</button>
   </div>

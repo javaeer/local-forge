@@ -11,7 +11,7 @@ if (typeof window !== 'undefined' && /^#\//.test(window.location.hash)) {
 
 import { createRouter, createWebHistory } from 'vue-router'
 import { getByRoute } from '../lib/tool-registry.js'
-import { LEGACY_REDIRECTS, LEGACY_QUERY_REDIRECTS } from '../lib/legacy-routes.js'
+import { LEGACY_PATH_REDIRECTS, legacyQueryTarget } from '../lib/legacy-routes.js'
 import { T } from '../lib/i18n.dev.js'
 import { locale } from '../lib/i18n.js'
 import { applySeo, buildSeoMeta } from '../lib/seo.js'
@@ -48,11 +48,6 @@ const views = {
   About: () => import('../views/About.vue'),
   Privacy: () => import('../views/Privacy.vue'),
   Terms: () => import('../views/Terms.vue'),
-  GrammarWorkspace: () => import('../views/GrammarWorkspace.vue'),
-  MediaWorkspace: () => import('../views/MediaWorkspace.vue'),
-  UnlockWorkspace: () => import('../views/UnlockWorkspace.vue'),
-  PdfWorkspace: () => import('../views/PdfWorkspace.vue'),
-  OfficeWorkspace: () => import('../views/OfficeWorkspace.vue'),
   OfficeSlim: () => import('../views/OfficeSlim.vue'),
   OfficeTable: () => import('../views/OfficeTable.vue'),
   PdfSign: () => import('../views/PdfSign.vue'),
@@ -62,8 +57,48 @@ const views = {
   ImageWatermark: () => import('../views/ImageWatermark.vue'),
   ImageResize: () => import('../views/ImageResize.vue'),
   ImageIdPhoto: () => import('../views/ImageIdPhoto.vue'),
-  ArchiveWorkspace: () => import('../views/ArchiveWorkspace.vue'),
-  MeterWorkspace: () => import('../views/MeterWorkspace.vue'),
+  ZipCompress: () => import('../views/ZipCompress.vue'),
+  ZipSplit: () => import('../views/ZipSplit.vue'),
+  ZipPassword: () => import('../views/ZipPassword.vue'),
+  ZipExtract: () => import('../views/ZipExtract.vue'),
+  ArchiveMerge: () => import('../views/ArchiveMerge.vue'),
+  ArchiveToZip: () => import('../views/ArchiveToZip.vue'),
+  ArchiveCreateTar: () => import('../views/ArchiveCreateTar.vue'),
+  ArchiveCreateTargz: () => import('../views/ArchiveCreateTargz.vue'),
+  ArchiveUnpack: () => import('../views/ArchiveUnpack.vue'),
+  ArchiveRepair: () => import('../views/ArchiveRepair.vue'),
+  PasswordRecovery: () => import('../views/PasswordRecovery.vue'),
+  DocUnlock: () => import('../views/DocUnlock.vue'),
+  MediaConvert: () => import('../views/MediaConvert.vue'),
+  MediaCompress: () => import('../views/MediaCompress.vue'),
+  MediaZipToMp3: () => import('../views/MediaZipToMp3.vue'),
+  VideoGif: () => import('../views/VideoGif.vue'),
+  AudioExtract: () => import('../views/AudioExtract.vue'),
+  VideoFrames: () => import('../views/VideoFrames.vue'),
+  VideoClip: () => import('../views/VideoClip.vue'),
+  PdfCompress: () => import('../views/PdfCompress.vue'),
+  PdfPreview: () => import('../views/PdfPreview.vue'),
+  PdfMerge: () => import('../views/PdfMerge.vue'),
+  PdfSplit: () => import('../views/PdfSplit.vue'),
+  PdfCleanMeta: () => import('../views/PdfCleanMeta.vue'),
+  PdfEncrypt: () => import('../views/PdfEncrypt.vue'),
+  PdfImg2Pdf: () => import('../views/PdfImg2Pdf.vue'),
+  PdfToImg: () => import('../views/PdfToImg.vue'),
+  PdfStamp: () => import('../views/PdfStamp.vue'),
+  PdfOrganize: () => import('../views/PdfOrganize.vue'),
+  OfficeClean: () => import('../views/OfficeClean.vue'),
+  OfficeMedia: () => import('../views/OfficeMedia.vue'),
+  ImageCompress: () => import('../views/ImageCompress.vue'),
+  ImageView: () => import('../views/ImageView.vue'),
+  QrDecode: () => import('../views/QrDecode.vue'),
+  QrBatch: () => import('../views/QrBatch.vue'),
+  OcrPdf: () => import('../views/OcrPdf.vue'),
+  DupFiles: () => import('../views/DupFiles.vue'),
+  PoemMeter: () => import('../views/PoemMeter.vue'),
+  CiMeter: () => import('../views/CiMeter.vue'),
+  GrammarEn: () => import('../views/GrammarEn.vue'),
+  GrammarZh: () => import('../views/GrammarZh.vue'),
+  GrammarClassical: () => import('../views/GrammarClassical.vue'),
   MeView: () => import('../views/MeView.vue'),
   NotFound: () => import('../views/NotFound.vue'),
 }
@@ -72,8 +107,6 @@ const views = {
 const fileToPath = {
   'Home.vue': '/',
 
-  'ArchiveWorkspace.vue': '/archive',
-  'MediaWorkspace.vue': '/media',
 
   'MediaFetch.vue': '/media-fetch',
   'ImageConvert.vue': '/image-convert',
@@ -82,8 +115,6 @@ const fileToPath = {
   'DocConvert.vue': '/doc-convert',
   'WechatArticle.vue': '/wechat-article',
   'WechatSearch.vue': '/wechat-search',
-  'PdfWorkspace.vue': '/pdf',
-  'OfficeWorkspace.vue': '/office',
   'OfficeSlim.vue': '/office-slim',
   'OfficeTable.vue': '/office-table',
   'PdfSign.vue': '/pdf-sign',
@@ -93,9 +124,50 @@ const fileToPath = {
   'ImageWatermark.vue': '/image-watermark',
   'ImageResize.vue': '/image-resize',
   'ImageIdPhoto.vue': '/image-idphoto',
+  'ZipCompress.vue': '/zip-compress',
+  'ZipSplit.vue': '/zip-split',
+  'ZipPassword.vue': '/zip-password',
+  'ZipExtract.vue': '/zip-extract',
+  'ArchiveMerge.vue': '/archive-merge',
+  'ArchiveToZip.vue': '/archive-to-zip',
+  'ArchiveCreateTar.vue': '/archive-create-tar',
+  'ArchiveCreateTargz.vue': '/archive-create-targz',
+  'ArchiveUnpack.vue': '/archive-extract',
+  'ArchiveRepair.vue': '/archive-repair',
+  'PasswordRecovery.vue': '/password-recovery',
+  'DocUnlock.vue': '/doc-unlock',
+  'MediaConvert.vue': '/media-convert',
+  'MediaCompress.vue': '/media-compress',
+  'MediaZipToMp3.vue': '/media-zip-to-mp3',
+  'VideoGif.vue': '/video-gif',
+  'AudioExtract.vue': '/audio-extract',
+  'VideoFrames.vue': '/video-frames',
+  'VideoClip.vue': '/video-clip',
+  'PdfCompress.vue': '/pdf-compress',
+  'PdfPreview.vue': '/pdf-preview',
+  'PdfMerge.vue': '/pdf-merge',
+  'PdfSplit.vue': '/pdf-split',
+  'PdfCleanMeta.vue': '/pdf-clean-meta',
+  'PdfEncrypt.vue': '/pdf-encrypt',
+  'PdfImg2Pdf.vue': '/pdf-img2pdf',
+  'PdfToImg.vue': '/pdf-to-img',
+  'PdfStamp.vue': '/pdf-stamp',
+  'PdfOrganize.vue': '/pdf-organize',
+  'OfficeClean.vue': '/office-clean',
+  'OfficeMedia.vue': '/office-media',
+  'ImageCompress.vue': '/image-compress',
+  'ImageView.vue': '/image-view',
+  'QrDecode.vue': '/qr-decode',
+  'QrBatch.vue': '/qr-batch',
+  'OcrPdf.vue': '/ocr-pdf',
+  'DupFiles.vue': '/dup-files',
+  'PoemMeter.vue': '/poem-meter',
+  'CiMeter.vue': '/ci-meter',
+  'GrammarEn.vue': '/grammar-en',
+  'GrammarZh.vue': '/grammar-zh',
+  'GrammarClassical.vue': '/grammar-classical',
 
   'ShareFiles.vue': '/share-files',
-  'UnlockWorkspace.vue': '/unlock',
 
   'QrCode.vue': '/qr-code',
   'HashTool.vue': '/hash',
@@ -106,9 +178,7 @@ const fileToPath = {
   'SvgTool.vue': '/svg-tool',
   'CssReference.vue': '/css-reference',
   'Dictionary.vue': '/dictionary',
-  'GrammarWorkspace.vue': '/grammar',
 
-  'MeterWorkspace.vue': '/meter',
 
   'Classics.vue': '/classics',
   'TcmChants.vue': '/chants',
@@ -125,10 +195,10 @@ const fileToPath = {
 // 三套骨架：A 文件处理型（1120px）/ B 工作台型（铺满）/ C 沉浸阅读型（目录 + 72ch 正文）。
 const navOf = (path) => getByRoute(path) || {}
 const SKELETON_B = new Set([
-  '/qr-code', '/wechat-article', '/wechat-search', '/svg-tool', '/text', '/css-reference',
+  '/qr-code', '/qr-decode', '/qr-batch', '/wechat-article', '/wechat-search', '/svg-tool', '/text', '/css-reference',
 ])
 const SKELETON_C = new Set([
-  '/dictionary', '/meter', '/grammar', '/classics', '/chants', '/bencao', '/tcmbooks',
+  '/dictionary', '/classics', '/chants', '/bencao', '/tcmbooks',
   '/about', '/privacy', '/terms', '/me',
 ])
 const READER_ROUTES = new Set(['/classics', '/chants', '/bencao', '/tcmbooks'])
@@ -154,7 +224,7 @@ routes.push(
 )
 
 // 旧 URL 轻量跳转映射见 ../lib/legacy-routes.js（单一事实来源）
-export { LEGACY_REDIRECTS, normalizeRoute, normalizeBasePath } from '../lib/legacy-routes.js'
+export { LEGACY_PATH_REDIRECTS, normalizeRoute, normalizeBasePath } from '../lib/legacy-routes.js'
 
 const router = createRouter({
   history: createWebHistory('/'),
@@ -178,20 +248,13 @@ const router = createRouter({
   },
 })
 
-// 旧 URL 轻量跳转到高内聚工作区对应面板，保留其余 query 参数
+// 旧工作区入口（/archive、/pdf…）与旧 query 变体（?ws= / ?tab= / ?mode=）统一跳到独立工序路由
 router.beforeEach((to) => {
-  const hit = LEGACY_REDIRECTS[to.path]
-  if (hit) return { path: hit[0], query: { ...to.query, ws: hit[1] }, replace: true }
-  // 页签 / 模式升格为独立路由后的旧 query 兼容（?ws= / ?tab= / ?mode=）
-  const q = LEGACY_QUERY_REDIRECTS[to.path]
-  if (q) {
-    const v = to.query[q.key]
-    const dest = typeof v === 'string' ? q.map[v] : null
-    if (dest) {
-      const rest = { ...to.query }
-      delete rest[q.key]
-      return { path: dest, query: rest, replace: true }
-    }
+  const dest = legacyQueryTarget(to.path, to.query) || LEGACY_PATH_REDIRECTS[to.path]
+  if (dest) {
+    const rest = { ...to.query }
+    for (const k of ['ws', 'tab', 'mode', 'fmt', 'to', 'split', 'password']) delete rest[k]
+    return { path: dest, query: rest, replace: true }
   }
   return true
 })

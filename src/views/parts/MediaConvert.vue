@@ -15,7 +15,8 @@ import PhaseProgress from '../../components/PhaseProgress.vue'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 
 const route = useRoute()
-const mode = ref(route.query.mode || 'convert') // convert | compress | zip
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
+const mode = ref(props.preset || route.query.mode || 'convert') // convert | compress | zip
 
 const presets = [
   { id: 'mp4-webm', label: 'MP4 → WebM', out: 'webm', mime: 'video/webm', args: ['-i', 'IN', '-c:v', 'libvpx-vp9', '-c:a', 'libopus', 'OUT'] },
@@ -152,8 +153,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.mediaconvert.title') }}</h1>
-  <p class="page-sub">{{ T('ui.mediaconvert.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('ui.mediaconvert.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('ui.mediaconvert.sub') }}</p>
 
   <HelpTip :title="T('ui.common.helpTitle')" icon="bi-steps" tone="tip">
     <div v-safe-html="T('ui.mediaconvert.help')"></div>
@@ -168,7 +169,7 @@ _onMountedStaged(() => {
       <StatusPill v-else-if="message && message.type === 'err'" state="error" :label="message.text" />
     </div>
     <div class="row wrap">
-      <div class="field">
+      <div v-if="!locked" class="field">
         <label>{{ T('ui.mediaconvert.modeLabel') }}</label>
         <select v-model="mode">
           <option value="convert">{{ T('ui.mediaconvert.modeConvert') }}</option>

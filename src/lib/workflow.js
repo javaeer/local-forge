@@ -7,48 +7,48 @@ import { ref } from 'vue'
 
 // 工具标识：用 NAV 路径作为 key，直观且与路由一致
 export const FLOWS = {
-  '/archive': [
+  '/zip-compress': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/pdf?ws=tools', labelKey: 'wf.toPdf' },
+    { to: '/pdf-compress', labelKey: 'wf.toPdf' },
     { to: '/hash', labelKey: 'wf.toHash' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
   '/batch': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
     { to: '/hash', labelKey: 'wf.toHash' },
     { to: '/ocr', labelKey: 'wf.toOcr' },
   ],
   '/image-convert': [
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
-    { to: '/pdf?ws=pro&tab=img2pdf', labelKey: 'wf.toImgPdf' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
+    { to: '/pdf-img2pdf', labelKey: 'wf.toImgPdf' },
     { to: '/qr-code', labelKey: 'wf.toQr' },
     { to: '/exif', labelKey: 'wf.toExif' },
     { to: '/app-icon', labelKey: 'wf.toAppIcon' },
   ],
   '/svg-tool': [
     { to: '/app-icon', labelKey: 'wf.toAppIcon' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
   '/app-icon': [
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
     { to: '/image-convert', labelKey: 'wf.toImage' },
   ],
   '/exif': [
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
-  '/pdf': [
-    { to: '/pdf?ws=tools', labelKey: 'wf.toPdfTools' },
-    { to: '/pdf?ws=pro&tab=pdf2img', labelKey: 'wf.toPdf2img' },
-    { to: '/pdf?ws=pro&tab=img2pdf', labelKey: 'wf.toImgPdf' },
-    { to: '/ocr?tab=pdf', labelKey: 'wf.toOcr' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+  '/pdf-compress': [
+    { to: '/pdf-compress', labelKey: 'wf.toPdfTools' },
+    { to: '/pdf-to-img', labelKey: 'wf.toPdf2img' },
+    { to: '/pdf-img2pdf', labelKey: 'wf.toImgPdf' },
+    { to: '/ocr-pdf', labelKey: 'wf.toOcr' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
-  '/media': [
-    { to: '/media?ws=pro&tab=gif', labelKey: 'wf.toGif' },
+  '/media-convert': [
+    { to: '/video-gif', labelKey: 'wf.toGif' },
     { to: '/image-convert', labelKey: 'wf.toImage' },
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
   ],
   '/ocr': [
     { to: '/text', labelKey: 'wf.toText' },
@@ -63,7 +63,7 @@ export const FLOWS = {
     { to: '/wechat-article', labelKey: 'wf.toWechat' },
   ],
   '/wechat-article': [
-    { to: '/archive?ws=compress', labelKey: 'wf.toZip' },
+    { to: '/zip-compress', labelKey: 'wf.toZip' },
     { to: '/text', labelKey: 'wf.toText' },
   ],
 }

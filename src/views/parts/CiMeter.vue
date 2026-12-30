@@ -8,6 +8,7 @@ import { loadCiTunes } from '../../lib/citunes.js'
 import { analyzeCi, tuneGrid, resolveTune, MARK_RHYME, MARK_YE, MARK_READ } from '../../lib/cimeter.js'
 
 const route = useRoute()
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const tab = ref('check')
 const loading = ref(true)
 const error = ref('')
@@ -187,7 +188,7 @@ const writeFatal = computed(() => (wResult.value?.fatal ? fatalText(wResult.valu
 
 <template>
   <div class="view-ci-meter">
-    <header class="head">
+    <header v-if="!locked" class="head">
       <h1>
         <i class="bi bi-music-note-list"></i>
         {{ T('views.ciMeter.title') }}

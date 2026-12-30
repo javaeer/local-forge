@@ -16,15 +16,15 @@ function check(name, ok, detail = '') {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /* ---------- 1. 构建期静态产物 ---------- */
-const seoHtml = existsSync(join(ROOT, 'dist/grammar/index.html'))
-  ? readFileSync(join(ROOT, 'dist/grammar/index.html'), 'utf8') : ''
+const seoHtml = existsSync(join(ROOT, 'dist/grammar-classical/index.html'))
+  ? readFileSync(join(ROOT, 'dist/grammar-classical/index.html'), 'utf8') : ''
 check('SEO 静态页已生成', seoHtml.length > 1000)
-check('SEO 标题为合并后的语法工作台', seoHtml.includes('<title>语法工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
-check('SEO 含专属描述', seoHtml.includes('16 时态矩阵'))
+check('SEO 标题为古汉语工作台', seoHtml.includes('<title>古汉语工作台 · LocalForge 本地工坊</title>'), (seoHtml.match(/<title>([^<]*)/) || [])[1])
+check('SEO 含专属描述', seoHtml.includes('18 虚词'))
 const legacySeo = existsSync(join(ROOT, 'dist/classical-chinese-workbench/index.html')) ? readFileSync(join(ROOT, 'dist/classical-chinese-workbench/index.html'), 'utf8') : ''
-check('旧 URL 过渡页指向语法工作台古汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar?ws=classical'))
+check('旧 URL 过渡页指向语法工作台古汉语面板', legacySeo.includes('http-equiv="refresh"') && legacySeo.includes('/grammar-classical'))
 const sitemap = existsSync(join(ROOT, 'dist/sitemap.xml')) ? readFileSync(join(ROOT, 'dist/sitemap.xml'), 'utf8') : ''
-check('sitemap 含 /grammar 且不含旧路由', sitemap.includes('/grammar') && !sitemap.includes('/classical-chinese-workbench'))
+check('sitemap 含 /grammar-classical 且不含旧路由', sitemap.includes('/grammar-classical') && !sitemap.includes('/classical-chinese-workbench'))
 
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
@@ -39,10 +39,10 @@ try {
   const errs = []
   page.on('pageerror', (e) => errs.push(e.message))
 
-  await page.goto(BASE + 'grammar?ws=classical', { waitUntil: 'networkidle2', timeout: 60000 })
-  await page.waitForSelector('.ggw .page-title', { timeout: 15000 })
+  await page.goto(BASE + 'grammar-classical', { waitUntil: 'networkidle2', timeout: 60000 })
+  await page.waitForSelector('.page-title', { timeout: 15000 })
 
-  check('H1 为古汉语工作台', (await page.$eval('.ggw .page-title', (e) => e.textContent)).includes('古汉语工作台'))
+  check('H1 为古汉语工作台', (await page.$eval('.page-title', (e) => e.textContent)).includes('古汉语工作台'))
   check('五工位按钮齐全', (await page.$$eval('.stations button', (els) => els.length)) === 5)
   check('默认落①字词', await page.$eval('.stations', (e) => e.querySelector('button').classList.contains('on')))
   check('体系说明常驻展示', await page.evaluate(() => {
@@ -190,7 +190,7 @@ try {
 
   // 移动端 375px
   await page.setViewport({ width: 375, height: 812, isMobile: true, hasTouch: true })
-  await page.goto(BASE + 'grammar?ws=classical', { waitUntil: 'networkidle2', timeout: 60000 })
+  await page.goto(BASE + 'grammar-classical', { waitUntil: 'networkidle2', timeout: 60000 })
   await page.waitForSelector('.ggw .stations')
   check('移动端工位栏横向滚动不换行', await page.$eval('.stations', (e) => {
     const cs = getComputedStyle(e)

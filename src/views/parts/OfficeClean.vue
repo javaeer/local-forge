@@ -6,6 +6,7 @@ import NextSteps from '../../components/NextSteps.vue'
 import { inspectOffice, cleanOfficeZip, stripOfficeComments } from '../../lib/office.js'
 import { formatSize, downloadBlob } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 const file = ref(null)
 const info = ref(null)
@@ -100,8 +101,8 @@ function downloadCm() {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.office.cleanTitle') }}</h1>
-  <p class="page-sub">{{ T('ui.office.cleanSub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('ui.office.cleanTitle') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('ui.office.cleanSub') }}</p>
 
   <button type="button" class="param-summary">
     <i class="bi bi-sliders"></i><span>{{ T('ui.office.typeLabel') }}：</span><b>{{ info ? kindLabel(info.kind) : (file ? file.name : T('shell.emptyPick')) }}</b>

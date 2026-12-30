@@ -69,8 +69,8 @@ try {
   check('cleanOfficeZip：置空不删条目且无元数据残留', mod.sameEntryCount && mod.leaked.length === 0 && mod.report.core && mod.report.app, JSON.stringify(mod.leaked))
   check('extractOfficeMedia：提取图片并跳过 EMF', mod.mediaCount === 1 && mod.skipped.includes('vector.emf'))
 
-  // 2) UI：/office?ws=clean 上传 → 元数据清单 → 清除成功
-  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  // 2) UI：/office-clean 上传 → 元数据清单 → 清除成功
+  await page.goto(BASE + '/office-clean', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const input = await page.$('.dropzone input[type=file]')
   await input.uploadFile(docxPath)
@@ -82,8 +82,8 @@ try {
   const okTxt = await page.$eval('.msg.ok', (el) => el.textContent)
   check('UI：清除成功并出现下载按钮', /已清除/.test(okTxt) && !!(await page.$('[data-testid=office-download]')), okTxt.trim())
 
-  // 3) UI：/office?ws=media 上传 → 媒体清单 + 跳过提示
-  await page.goto(BASE + '/office?ws=media', { waitUntil: 'networkidle2' })
+  // 3) UI：/office-media 上传 → 媒体清单 + 跳过提示
+  await page.goto(BASE + '/office-media', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const input2 = await page.$('.dropzone input[type=file]')
   await input2.uploadFile(docxPath)
@@ -247,7 +247,7 @@ try {
     cmMod.unchanged === false && cmMod.comments === 2 && cmMod.parts.length === 2 && !cmMod.hasComments && !cmMod.hasPeople
       && !cmMod.docHasMarker && cmMod.docKeepsText && cmMod.relsGone, JSON.stringify(cmMod))
 
-  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-clean', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const cmInput = await page.$('.dropzone input[type=file]')
   await cmInput.uploadFile(cmPath)
@@ -270,7 +270,7 @@ try {
     'xl/workbook.xml': strToU8('<?xml version="1.0"?><workbook/>'),
     'xl/comments1.xml': strToU8('<?xml version="1.0"?><comments/>'),
   }, { level: 0 }))
-  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-clean', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const cmXInput = await page.$('.dropzone input[type=file]')
   await cmXInput.uploadFile(cmXlsxPath)
@@ -291,12 +291,17 @@ try {
   await page.waitForFunction(() => location.pathname === '/office-table', { timeout: 10000 })
   check('旧地址 /office?ws=table 重定向到 /office-table', true)
   await page.goto(BASE + '/office', { waitUntil: 'networkidle2' })
-  const offTabs = await page.evaluate(() => [...document.querySelectorAll('.ws-tabs .seg button')].map((b) => b.textContent.trim()))
-  check('Office 工作区页签收缩为 2 个（清元数据 / 提取图片）', offTabs.length === 2, offTabs.join(','))
+  await page.waitForFunction(() => location.pathname === '/office-clean', { timeout: 10000 })
+  await page.goto(BASE + '/office-media', { waitUntil: 'networkidle2' })
+  const offState = await page.evaluate(() => ({
+    tabs: document.querySelectorAll('.ws-tabs').length,
+    h1: (document.querySelector('h1.page-title') || {}).textContent.trim(),
+  }))
+  check('Office 两项能力已独立成路由（无工作区页签条）', offState.tabs === 0 && offState.h1.includes('提取'), JSON.stringify(offState))
 
   // 4) 手机 390：无横向溢出
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-  await page.goto(BASE + '/office?ws=clean', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/office-clean', { waitUntil: 'networkidle2' })
   const mobile = await page.evaluate(() => ({
     summary: !!document.querySelector('.param-summary'),
     overflow: document.scrollingElement.scrollWidth > window.innerWidth + 1,

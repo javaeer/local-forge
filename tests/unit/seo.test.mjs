@@ -52,12 +52,12 @@ test('每个路由在五种语言下都有完整且唯一的元数据', () => {
 
 test('工具页描述不等于首页描述，工具页文案来自各自词条', () => {
   const home = buildSeoMeta('/', 'zh-CN')
-  const zip = buildSeoMeta('/archive', 'zh-CN')
-  const unlock = buildSeoMeta('/unlock', 'zh-CN')
+  const zip = buildSeoMeta('/archive-merge', 'zh-CN')
+  const unlock = buildSeoMeta('/doc-unlock', 'zh-CN')
   assert.notEqual(zip.description, home.description)
   assert.notEqual(zip.description, unlock.description)
   assert.ok(zip.description.includes('归档'))
-  assert.ok(zip.title.startsWith('归档工具箱'))
+  assert.ok(zip.title.startsWith('合并归档'))
   assert.ok(zip.description.includes('本地处理'))
 })
 
@@ -71,7 +71,7 @@ test('英文/西文标题不含中文字符（多语言 e2e 约束）', () => {
 })
 
 test('renderSeoHead 输出完整标签并转义特殊字符', () => {
-  const meta = buildSeoMeta('/archive', 'zh-CN')
+  const meta = buildSeoMeta('/zip-compress', 'zh-CN')
   const head = renderSeoHead(meta)
   for (const frag of ['<title>', 'name="description"', 'name="keywords"', 'rel="canonical"', 'og:title', 'twitter:card', 'application/ld+json']) {
     assert.ok(head.includes(frag), `缺少 ${frag}`)
@@ -80,20 +80,20 @@ test('renderSeoHead 输出完整标签并转义特殊字符', () => {
   assert.ok(head.includes('og:image:height'), '缺少 og:image:height')
   assert.ok(head.includes('summary_large_image'), 'twitter:card 应为 summary_large_image')
   assert.equal(escapeHtml('<script>"&\''), '&lt;script&gt;&quot;&amp;&#39;')
-  const xss = buildSeoMeta('/archive', 'zh-CN')
+  const xss = buildSeoMeta('/zip-compress', 'zh-CN')
   xss.title = '</script><script>alert(1)</script>'
   const h = renderSeoHead(xss)
   assert.ok(!h.includes('</script><script>alert(1)'))
 })
 
 test('静态外壳包含标题、描述与全站工具内链，且不含未转义标记', () => {
-  const meta = buildSeoMeta('/unlock', 'zh-CN')
+  const meta = buildSeoMeta('/doc-unlock', 'zh-CN')
   const shell = renderSeoShell(meta, 'zh-CN')
   assert.ok(shell.includes('id="seo-shell"'))
   assert.ok(shell.includes('<h1>'))
   assert.ok(shell.includes(meta.label))
-  assert.ok(shell.includes('href="/archive"'))
-  assert.ok(shell.includes('href="/unlock"'))
+  assert.ok(shell.includes('href="/zip-compress"'))
+  assert.ok(shell.includes('href="/doc-unlock"'))
   assert.ok(!shell.includes('<script'))
 })
 

@@ -13,9 +13,10 @@ import { pushToast } from '../lib/toast.js'
 import { T } from '../lib/i18n.dev.js'
 
 const route = useRoute()
-const tab = ref('hash')
+const props = defineProps({ lockedMode: { type: String, default: '' } })
+const tab = ref(props.lockedMode || 'hash')
 // 支持首页深链接 /hash?tab=dup（同一路由切换 query 时组件会被复用，故需监听）
-watch(() => route.query.tab, (v) => { if (v === 'hash' || v === 'dup') tab.value = v })
+watch(() => route.query.tab, (v) => { if (!props.lockedMode && (v === 'hash' || v === 'dup')) tab.value = v })
 const files = ref([])
 const selected = reactive({ sha256: true, md5: true, crc32: false, sha1: false, sha512: false, xxhash128: false, blake3: false })
 const algos = computed(() => Object.keys(selected).filter((k) => selected[k]))
@@ -151,8 +152,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.hash.pageTitle') }}</h1>
-  <p class="page-sub" v-safe-html="T('ui.hash.sub')"></p>
+  <h1 v-if="!lockedMode" class="page-title">{{ T('ui.hash.pageTitle') }}</h1>
+  <p v-if="!lockedMode" class="page-sub" v-safe-html="T('ui.hash.sub')"></p>
 
   <HelpTip :title="T('ui.hash.helpTitle')" icon="bi-info-circle">
     <ol class="howto">
@@ -163,7 +164,7 @@ _onMountedStaged(() => {
     <p style="margin:8px 0 0" v-safe-html="T('ui.hash.helpNote')"></p>
   </HelpTip>
 
-  <div class="tabs">
+  <div v-if="!lockedMode" class="tabs">
     <button :class="{ active: tab === 'hash' }" @click="tab = 'hash'"><i class="bi bi-shield-check"></i> {{ T('ui.hash.tabHash') }}</button>
     <button :class="{ active: tab === 'dup' }" @click="tab = 'dup'"><i class="bi bi-copy"></i> {{ T('ui.hash.tabDup') }}</button>
   </div>

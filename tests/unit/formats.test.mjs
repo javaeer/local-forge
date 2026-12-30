@@ -59,8 +59,13 @@ test('每个非关于页的 Registry 路由都有首页卡片（防功能掉档�
   assert.deepEqual(missing, [], `以下路由缺少首页卡片：${missing.join(', ')}`)
 })
 
-test('语法工作台命名统一：入口为语法工作台、含三个子标签', () => {
-  const reg = TOOLS_REGISTRY.find((t) => t.route === '/grammar')
-  assert.equal(reg.title, '语法工作台')
-  assert.ok(reg.keywords.includes('汉语') && reg.keywords.includes('古汉语'))
+test('语法工作台三套独立入口（英语 / 汉语 / 古汉语），各有独立路由与卡片', () => {
+  const en = TOOLS_REGISTRY.find((t) => t.route === '/grammar-en')
+  const zh = TOOLS_REGISTRY.find((t) => t.route === '/grammar-zh')
+  const cl = TOOLS_REGISTRY.find((t) => t.route === '/grammar-classical')
+  assert.ok(en && zh && cl, '语法三入口须各自注册为独立路由')
+  assert.equal(en.title, '语法工作台')
+  assert.equal(zh.title, '汉语语法工作台')
+  assert.equal(cl.title, '古汉语工作台')
+  assert.ok(cl.keywords.includes('古汉语'))
 })

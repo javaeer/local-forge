@@ -11,16 +11,16 @@ export const TASKS = [
     titleKey: 'task.pack.title',
     descKey: 'task.pack.desc',
     steps: [
-      '/archive?ws=compress',
-      '/archive?ws=convert&mode=extract',
-      '/archive?ws=convert&mode=convert&to=zip',
-      '/archive?ws=compress&password=1',
+      '/zip-compress',
+      '/archive-extract',
+      '/archive-to-zip',
+      '/zip-password',
     ],
     children: [
       { id: 'pack-batch', steps: ['/batch'] },
-      { id: 'pack-create', steps: ['/archive?ws=convert&mode=create&fmt=tar', '/archive?ws=convert&mode=create&fmt=tar.gz', '/archive?ws=convert&mode=merge', '/archive?ws=compress&split=1'] },
-      { id: 'pack-extract', steps: ['/archive?ws=extract'] },
-      { id: 'pack-secure', steps: ['/unlock?ws=recovery', '/unlock?ws=unlock', '/archive?ws=repair', '/share-files'] },
+      { id: 'pack-create', steps: ['/archive-create-tar', '/archive-create-targz', '/archive-merge', '/zip-split'] },
+      { id: 'pack-extract', steps: ['/zip-extract'] },
+      { id: 'pack-secure', steps: ['/password-recovery', '/doc-unlock', '/archive-repair', '/share-files'] },
     ],
   },
   {
@@ -30,14 +30,14 @@ export const TASKS = [
     descKey: 'task.convert.desc',
     steps: [
       '/image-convert',
-      '/media?ws=convert',
-      '/pdf?ws=tools&mode=compress',
-      '/pdf?ws=pro&tab=img2pdf',
+      '/media-convert',
+      '/pdf-compress',
+      '/pdf-img2pdf',
     ],
     children: [
-      { id: 'convert-image', steps: ['/image-convert?mode=compress', '/image-convert?mode=view', '/image-crop', '/image-watermark', '/image-resize', '/image-idphoto', '/app-icon', '/svg-tool'] },
-      { id: 'convert-media', steps: ['/media?ws=convert&mode=compress', '/media?ws=convert&mode=zip', '/media?ws=pro&tab=gif', '/media?ws=pro&tab=audio', '/media?ws=pro&tab=frames', '/media?ws=pro&tab=clip', '/media-fetch'] },
-      { id: 'convert-doc', steps: ['/pdf?ws=tools&mode=preview', '/pdf?ws=tools&mode=merge', '/pdf?ws=tools&mode=split', '/pdf?ws=tools&mode=privacy', '/pdf?ws=tools&mode=encrypt', '/pdf?ws=pro&tab=pdf2img', '/pdf?ws=pro&tab=stamp', '/pdf?ws=pro&tab=organize', '/pdf-sign', '/pdf-redact', '/pdf-impose', '/doc-convert', '/office?ws=clean', '/office?ws=media', '/office-slim', '/office-table'] },
+      { id: 'convert-image', steps: ['/image-compress', '/image-view', '/image-crop', '/image-watermark', '/image-resize', '/image-idphoto', '/app-icon', '/svg-tool'] },
+      { id: 'convert-media', steps: ['/media-compress', '/media-zip-to-mp3', '/video-gif', '/audio-extract', '/video-frames', '/video-clip', '/media-fetch'] },
+      { id: 'convert-doc', steps: ['/pdf-preview', '/pdf-merge', '/pdf-split', '/pdf-clean-meta', '/pdf-encrypt', '/pdf-to-img', '/pdf-stamp', '/pdf-organize', '/pdf-sign', '/pdf-redact', '/pdf-impose', '/doc-convert', '/office-clean', '/office-media', '/office-slim', '/office-table'] },
       { id: 'convert-publish', steps: ['/wechat-article', '/wechat-search', '/text', '/css-reference'] },
     ],
   },
@@ -50,11 +50,11 @@ export const TASKS = [
       '/ocr',
       '/hash',
       '/exif',
-      '/ocr?tab=pdf',
+      '/ocr-pdf',
     ],
     children: [
-      { id: 'extract-ocr', steps: ['/qr-code', '/qr-code?tab=decode', '/qr-code?tab=batch'] },
-      { id: 'extract-verify', steps: ['/hash?tab=dup'] },
+      { id: 'extract-ocr', steps: ['/qr-code', '/qr-decode', '/qr-batch'] },
+      { id: 'extract-verify', steps: ['/dup-files'] },
       { id: 'extract-privacy', steps: ['/video-privacy'] },
     ],
   },
@@ -66,12 +66,12 @@ export const TASKS = [
     steps: [
       '/dictionary',
       '/classics',
-      '/meter?ws=poem',
+      '/poem-meter',
       '/chants',
     ],
     children: [
-      { id: 'knowledge-meter', steps: ['/meter?ws=ci'] },
-      { id: 'knowledge-grammar', steps: ['/grammar?ws=en', '/grammar?ws=zh', '/grammar?ws=classical'] },
+      { id: 'knowledge-meter', steps: ['/ci-meter'] },
+      { id: 'knowledge-grammar', steps: ['/grammar-en', '/grammar-zh', '/grammar-classical'] },
       { id: 'knowledge-tcm', steps: ['/tcmbooks'] },
       { id: 'knowledge-bencao', steps: ['/bencao'] },
     ],
@@ -94,9 +94,9 @@ export function stepInfo(path) {
 
 // 语法工作台三个面板在任务卡里显示更清晰的子项名（不改首页卡片本身的标题）。
 const STEP_TITLE_KEYS = {
-  '/grammar?ws=en': 'nav.grammarEn',
-  '/grammar?ws=zh': 'nav.grammarZh',
-  '/grammar?ws=classical': 'nav.grammarClassical',
+  '/grammar-en': 'nav.grammarEn',
+  '/grammar-zh': 'nav.grammarZh',
+  '/grammar-classical': 'nav.grammarClassical',
 }
 
 // 路由 steps -> 可渲染的工序信息（保留 to，附 titleKey / icon）。

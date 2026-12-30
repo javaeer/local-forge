@@ -104,7 +104,7 @@ try {
   check('pdf-lib 产物可被加密', enc.encFiLen > 0)
 
   // 4) UI 冒烟：上传 → 识别元数据 → 点清除 → 出现成功提示与下载按钮
-  await page.goto(BASE + '/pdf?ws=tools&mode=privacy', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/pdf-clean-meta', { waitUntil: 'networkidle2' })
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const input = await page.$('.dropzone input[type=file]')
   await input.uploadFile(fixturePath)
@@ -117,7 +117,9 @@ try {
   check('UI：清除成功提示与下载按钮', okTxts.some((t) => /已清除/.test(t)) && !!(await page.$('.btn.green')), okTxts.join(' | '))
 
   // 5) UI 加密 tab：切到加密、填密码、点加密
-  await page.click('[data-testid=pdf-tab-encrypt]')
+  await page.goto(BASE + '/pdf-encrypt', { waitUntil: 'networkidle2' })
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  await (await page.$('.dropzone input[type=file]')).uploadFile(fixturePath)
   await page.waitForSelector('[data-testid=pdf-enc-user]', { timeout: 15000 })
   await page.type('[data-testid=pdf-enc-user]', 'pw123')
   await page.click('[data-testid=pdf-encrypt]')
@@ -127,7 +129,7 @@ try {
 
   // 6) 手机 390：参数摘要可见、抽屉可开关
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
-  await page.goto(BASE + '/pdf?ws=tools&mode=encrypt', { waitUntil: 'networkidle2' })
+  await page.goto(BASE + '/pdf-encrypt', { waitUntil: 'networkidle2' })
   const mobile = await page.evaluate(() => ({
     summary: !!document.querySelector('.param-summary'),
     overflow: document.scrollingElement.scrollWidth > window.innerWidth + 1,

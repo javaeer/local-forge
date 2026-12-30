@@ -9,6 +9,7 @@ import { extract, createZip } from '../../lib/archive.js'
 import { carveZip, looksLikeZip } from '../../lib/ziprepair.js'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 const file = ref(null)
 const entries = ref([])
@@ -80,8 +81,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('views.repair.title') }}</h1>
-  <p class="page-sub">{{ T('views.repair.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('views.repair.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('views.repair.sub') }}</p>
 
   <HelpTip :title="T('views.repair.helpTitle')" icon="bi-wrench" tone="warn">
     <div v-safe-html="T('views.repair.help')"></div>

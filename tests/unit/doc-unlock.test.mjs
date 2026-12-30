@@ -179,9 +179,9 @@ test('doc-unlock 五语词条齐全', () => {
 })
 
 test('doc-unlock 已在 Registry 注册且能力字段正确', () => {
-  const t = TOOLS_REGISTRY.find((x) => x.id === 'unlock')
+  const t = TOOLS_REGISTRY.find((x) => x.id === 'doc-unlock')
   assert.ok(t)
-  assert.equal(t.route, '/unlock')
+  assert.equal(t.route, '/doc-unlock')
   assert.equal(t.networkPolicy, 'local-only')
   assert.equal(t.engine, 'pure-js')
   assert.equal(validateRegistry().length, 0)

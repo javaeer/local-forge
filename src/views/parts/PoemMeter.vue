@@ -7,6 +7,7 @@ import { loadClassics } from '../../lib/classics.js'
 import { analyzePoem, lookupChar, groupChars, rhymeCatalog, TONE_MULTI } from '../../lib/poemmeter.js'
 
 const route = useRoute()
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const tab = ref('check')
 const loading = ref(true)
 const error = ref('')
@@ -140,8 +141,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('views.poemMeter.title') }}</h1>
-  <p class="page-sub">{{ T('views.poemMeter.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('views.poemMeter.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('views.poemMeter.sub') }}</p>
 
   <HelpTip :title="T('views.poemMeter.legendTitle')" icon="bi-rulers">
     <p class="legend-body" style="margin:0">{{ T('views.poemMeter.legendBody') }}</p>

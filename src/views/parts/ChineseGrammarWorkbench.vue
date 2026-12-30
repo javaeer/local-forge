@@ -7,6 +7,7 @@ import { WORD_CLASSES, PHRASES } from '../../lib/zh-grammar-words.js'
 import { ELEMENTS, INDEP, PATTERNS, ANNOTATED, CORES } from '../../lib/zh-grammar-syntax.js'
 import { COMPLEX, CONJ, CONJ_TRAPS, CONJ_FILL, BOJU, BOJU_TYPES, PUNCT, PUNCT_TRAPS, PUNCT_FIX, NUM_RULES } from '../../lib/zh-grammar-sentences.js'
 import { classify, measureFor, checkConj, scanFlags, scanPunct } from '../../lib/zh-grammar.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 /* ---------- 五工位 ---------- */
 const STATIONS = [
@@ -176,8 +177,8 @@ onMounted(() => { if (active.value === 'exam') ensureExam() })
 
 <template>
   <section class="zgw">
-    <h1 class="page-title">{{ T('zg.pageTitle') }}</h1>
-    <p class="page-sub">{{ T('zg.pageSub') }}</p>
+    <h1 v-if="!locked" class="page-title">{{ T('zg.pageTitle') }}</h1>
+    <p v-if="!locked" class="page-sub">{{ T('zg.pageSub') }}</p>
 
     <HelpTip :title="T('zg.helpTitle')" icon="bi-journal-check">
       {{ T('zg.helpBody') }}

@@ -67,7 +67,7 @@ try {
   }
   // 工具内页隐藏底栏，顶栏仅显示工具名（无一级空间前缀）
   for (const [path, title] of [
-    ['/media', '媒体转换'], ['/hash', '文件哈希校验'], ['/qr-code', '二维码工具箱'],
+    ['/media-convert', '音视频转换'], ['/hash', '文件哈希校验'], ['/qr-code', '二维码工具箱'],
     ['/text', '文本 / 编码工具箱'], ['/dictionary', '离线词典'], ['/classics', '诗文精选'],
   ]) {
     await page.goto(new URL(path, BASE).href, { waitUntil: 'networkidle0' })

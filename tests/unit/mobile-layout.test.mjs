@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -57,7 +57,7 @@ test('全部路由拥有唯一底栏归属（工具页隐藏底栏，首页/信�
   assert.equal(activeTabOf('/me'), 'me')
   assert.equal(activeTabOf('/about'), 'me')
   assert.equal(activeTabOf('/nonexistent'), 'me')
-  assert.equal(activeTabOf('/archive?ws=compress&split=1'), 'tool')
+  assert.equal(activeTabOf('/zip-compress'), 'tool')
 })
 
 test('旧布局零残留：无 lf-layout、无双布局开关、无 5 入口同开面板', () => {
@@ -202,10 +202,12 @@ test('阅读器 v2 护栏：四页共用 ReaderShell、无内嵌滚动、无局�
   assert.ok(!/v-html/.test(text), 'ReaderText 出现裸 v-html')
 })
 
-test('三项收尾护栏：工作台 KeepAlive + 受控 DropZone + 歌诀清空确认', () => {
-  const ws = read('src/components/WorkspaceShell.vue')
-  assert.match(ws, /<KeepAlive/, 'WorkspaceShell 未启用 KeepAlive 缓存 Tab 实例')
-  assert.match(read('src/router/index.js'), /to\.query\.ws !== from\.query\.ws.*return false/s, '切 ?ws= Tab 仍会回顶')
+test('收尾护栏：旧工作区壳已移除 + 受控 DropZone + 歌诀清空确认', () => {
+  assert.ok(!existsSync(join(ROOT, 'src/components/WorkspaceShell.vue')), '旧工作区壳 WorkspaceShell 已随独立路由迁移移除')
+  for (const f of ['ArchiveWorkspace', 'PdfWorkspace', 'MediaWorkspace', 'UnlockWorkspace', 'OfficeWorkspace', 'MeterWorkspace', 'GrammarWorkspace']) {
+    assert.ok(!existsSync(join(ROOT, `src/views/${f}.vue`)), `旧工作区壳 ${f}.vue 应已移除`)
+  }
+  assert.match(read('src/router/index.js'), /routes\.push\(\s*\{ path: '\/spaces\/:id', redirect: '\/' \},/, '旧空间总览仍回落首页')
   // 所有含 DropZone 的视图都应以受控 picked / clear 接入，避免内部 autoPicked 与父状态脱节
   // Pro 独有视图（RecipePro.vue）单独维护，不纳入共性护栏
   const files = execFileSync('grep', ['-rln', '<DropZone', 'src/views'], { encoding: 'utf8' })

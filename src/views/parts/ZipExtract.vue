@@ -10,6 +10,7 @@ import NextSteps from '../../components/NextSteps.vue'
 import { isSplitZipSet, extractSplitZip } from '../../lib/archive.js'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 const archive = ref(null)
 const splitSet = ref(null) // 分卷集合（若用户一次拖入多卷）
@@ -172,8 +173,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('views.zipExtract.title') }}</h1>
-  <p class="page-sub">{{ T('views.zipExtract.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('views.zipExtract.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('views.zipExtract.sub') }}</p>
 
   <HelpTip :title="T('views.zipExtract.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('views.zipExtract.help')"></div>
@@ -215,7 +216,7 @@ _onMountedStaged(() => {
     <div v-if="progress" class="progress"><span :style="{ width: progress + '%' }"></span></div>
     <div v-if="message" class="msg" :class="message.type">{{ message.text }}</div>
 
-    <NextSteps v-if="nonDirEntries.length" from="/archive" :get-files="collectEntries"
+    <NextSteps v-if="nonDirEntries.length" from="/zip-extract" :get-files="collectEntries"
       :title="T('views.zipExtract.nextTitle', { n: nonDirEntries.length })" />
   </div>
 </template>

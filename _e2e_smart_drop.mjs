@@ -35,11 +35,11 @@ try {
 
   // 6 类常见文件推荐命中
   const cases = [
-    ['report.zip', '/archive?ws=extract'],
-    ['annual.pdf', '/pdf?ws=tools'],
+    ['report.zip', '/zip-extract'],
+    ['annual.pdf', '/pdf-compress'],
     ['photo.png', '/image-convert'],
-    ['clip.mp4', '/media?ws=convert'],
-    ['voice.mp3', '/media?ws=convert'],
+    ['clip.mp4', '/media-convert'],
+    ['voice.mp3', '/media-convert'],
     ['notes.md', '/doc-convert'],
   ]
   for (const [name, expected] of cases) {

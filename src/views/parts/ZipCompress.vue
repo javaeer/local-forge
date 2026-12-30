@@ -17,6 +17,7 @@ import { T } from '../../lib/i18n.dev.js'
 import { enqueue } from '../../lib/task-store.js'
 
 const route = useRoute()
+const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const files = ref([])
 const password = ref('')
 const level = ref(6)
@@ -48,6 +49,8 @@ onMounted(() => {
   }
   if (route.query.split) splitSize.value = 100
   if (route.query.password) password.value = '' // 聚焦密码
+  if (props.preset === 'split') splitSize.value = 100
+  if (props.preset === 'password') password.value = ''
   // 跨工具工作流：接收上一步传来的文件
   const pending = consumePending()
   if (pending && pending.files.length) {
@@ -149,8 +152,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('views.zipCompress.title') }}</h1>
-  <p class="page-sub">{{ T('views.zipCompress.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('views.zipCompress.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('views.zipCompress.sub') }}</p>
 
   <HelpTip :title="T('views.zipCompress.helpTitle')" icon="bi-steps">
     <div v-safe-html="T('views.zipCompress.help')"></div>
@@ -193,7 +196,7 @@ _onMountedStaged(() => {
           <i class="bi bi-download"></i> {{ v.name }} ({{ formatSize(v.blob.size) }})
         </button>
       </div>
-      <NextSteps v-if="volumes.length" from="/archive" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
+      <NextSteps v-if="volumes.length" from="/zip-compress" :files="volumes.map((v) => ({ blob: v.blob, name: v.name }))" :title="T('views.zipCompress.nextTitle')" />
     </div>
 
     <div class="panel a-params">

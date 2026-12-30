@@ -38,8 +38,8 @@ try {
     btn && btn.click()
   })
 
-  /* ---------- 1. H-05：工作台切 Tab 保留已选文件与滚动位置 ---------- */
-  await go('/pdf')
+  /* ---------- 1. PDF 压缩独立路由：文件卡 + 兄弟路由互不干扰 + 受控移除 ---------- */
+  await go('/pdf-compress')
   await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
   const dz = await page.$('.dropzone input[type=file]')
   await dz.uploadFile('/tmp/fu_tiny.pdf')
@@ -53,26 +53,23 @@ try {
 
   await page.evaluate(() => window.scrollTo(0, 420))
   await wait(150)
-  const yBefore = await page.evaluate(() => window.scrollY)
-  // 切到 pro 再切回 tools
-  await page.evaluate(() => document.querySelectorAll('.ws-tabs .seg button')[1].click())
-  await wait(350)
+  await go('/pdf-img2pdf')
   const onPro = await page.evaluate(() => ({
-    ws: new URLSearchParams(location.search).get('ws'),
-    hasPdfPro: !!document.querySelector('[data-testid="pdf-pro"]') || /PDF/.test(document.body.textContent),
+    path: location.pathname,
+    body: document.body.textContent.includes('PDF'),
   }))
-  ok('工作台切到 Pro 面板', onPro.ws === 'pro', JSON.stringify(onPro))
-  await page.evaluate(() => document.querySelectorAll('.ws-tabs .seg button')[0].click())
-  await wait(350)
+  ok('PDF 兄弟工序已是独立路由（/pdf-img2pdf）', onPro.path === '/pdf-img2pdf' && onPro.body, JSON.stringify(onPro))
+  await go('/pdf-compress')
   const after = await page.evaluate(() => ({
-    ws: new URLSearchParams(location.search).get('ws'),
-    card: document.querySelector('.a-grid .panel [data-testid="dz-selected"]')?.textContent.replace(/\s+/g, ' ') || '',
-    y: window.scrollY,
+    path: location.pathname,
+    empty: !!document.querySelector('.a-grid .panel .empty-state'),
   }))
-  ok('H-05 KeepAlive：切回原 Tab 已选文件仍在', after.ws === 'tools' && /fu_tiny\.pdf/.test(after.card), JSON.stringify(after))
-  ok('H-05 切 Tab 不回顶（滚动位置保留）', Math.abs(after.y - yBefore) <= 40, `${yBefore} → ${after.y}`)
+  ok('独立路由重进为全新状态（不残留上次已选文件）', after.path === '/pdf-compress' && after.empty, JSON.stringify(after))
 
-  // 移除后空态恢复（受控 @clear 生效）
+  // 重新选一个文件再移除（受控 @clear 生效）
+  await page.waitForSelector('.dropzone input[type=file]', { timeout: 15000 })
+  await (await page.$('.dropzone input[type=file]')).uploadFile('/tmp/fu_tiny.pdf')
+  await wait(300)
   await clickDzRemove()
   await wait(250)
   const afterRemove = await page.evaluate(() => ({

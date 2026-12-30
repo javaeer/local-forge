@@ -6,6 +6,7 @@ import StatusPill from '../../components/StatusPill.vue'
 import { testZipPassword } from '../../lib/archive.js'
 import { formatSize } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 const file = ref(null)
 const found = ref(null)
@@ -51,8 +52,8 @@ const custom = ref('')
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('views.passwordRecovery.title') }}</h1>
-  <p class="page-sub">{{ T('views.passwordRecovery.sub') }}</p>
+  <h1 v-if="!locked" class="page-title">{{ T('views.passwordRecovery.title') }}</h1>
+  <p v-if="!locked" class="page-sub">{{ T('views.passwordRecovery.sub') }}</p>
 
   <HelpTip :title="T('views.passwordRecovery.helpTitle')" icon="bi-key" tone="warn">
     <div v-safe-html="T('views.passwordRecovery.help')"></div>

@@ -28,10 +28,10 @@ const smartInput = ref(null)
 
 const PINNED_TO = [
   '/batch',
-  '/archive?ws=compress',
-  '/archive?ws=convert&mode=extract',
+  '/zip-compress',
+  '/archive-extract',
   '/image-convert',
-  '/pdf?ws=tools&mode=merge',
+  '/pdf-merge',
   '/ocr',
   '/wechat-article',
 ]

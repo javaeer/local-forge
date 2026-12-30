@@ -7,6 +7,7 @@ import { FUNCTION_WORDS, CONTENT_WORDS, LOANS, ANCIENT_MODERN } from '../../lib/
 import { HUOYONG, PATTERNS, FIXED_PATTERNS, TRANS_RULES, TRANS_EXAMPLES } from '../../lib/guwen-syntax.js'
 import { SEG_RULES, SEG_QUESTIONS, QUOTES, CULTURE, GENRES, GUWEN_EXAM } from '../../lib/guwen-culture.js'
 import { lookup, findQuotes } from '../../lib/guwen.js'
+defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 
 const STATIONS = [
   { id: 'words', label: 'gg.st1' },
@@ -94,8 +95,8 @@ function resetExam() {
 
 <template>
   <section class="ggw">
-    <h1 class="page-title">{{ T('gg.pageTitle') }}</h1>
-    <p class="page-sub">{{ T('gg.pageSub') }}</p>
+    <h1 v-if="!locked" class="page-title">{{ T('gg.pageTitle') }}</h1>
+    <p v-if="!locked" class="page-sub">{{ T('gg.pageSub') }}</p>
 
     <HelpTip :title="T('gg.helpTitle')" icon="bi-brush">
       {{ T('gg.helpBody') }}

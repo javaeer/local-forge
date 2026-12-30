@@ -18,7 +18,7 @@ import {
   SITE_ORIGIN, buildSeoMeta, renderSeoHead, renderSeoShell, seoRoutes, normalizePath, escapeHtml,
 } from '../src/lib/seo.js'
 import { PROCESS_COUNT } from '../src/lib/formats.js'
-import { LEGACY_REDIRECTS } from '../src/lib/legacy-routes.js'
+import { LEGACY_PATH_REDIRECTS } from '../src/lib/legacy-routes.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -42,9 +42,7 @@ const allRoutes = [...new Set([...routerPaths.map(normalizePath), ...seoRoutes()
 const missingInRouter = allRoutes.filter((p) => p !== '/' && !routerPaths.map(normalizePath).includes(p))
 
 // 旧重叠路由：只生成 meta refresh 过渡页（不进 sitemap/llms），保留一个发布周期后移除。
-const legacyRedirects = Object.fromEntries(
-  Object.entries(LEGACY_REDIRECTS).map(([oldPath, [newPath, ws]]) => [oldPath, `${newPath}?ws=${ws}`]),
-)
+const legacyRedirects = LEGACY_PATH_REDIRECTS
 
 const shellRe = /<div id="app"><\/div>/
 if (!shellRe.test(tpl)) {

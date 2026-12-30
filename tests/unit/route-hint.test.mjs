@@ -11,11 +11,11 @@ import { LOCALE_ORDER } from '../../src/lib/i18n.js'
 
 test('智能推荐：6 类常见文件首选工序命中率 100%', () => {
   const cases = [
-    ['report.zip', '/archive?ws=extract'],
-    ['年度报表.pdf', '/pdf?ws=tools'],
+    ['report.zip', '/zip-extract'],
+    ['年度报表.pdf', '/pdf-compress'],
     ['photo.png', '/image-convert'],
-    ['clip.mp4', '/media?ws=convert'],
-    ['voice.mp3', '/media?ws=convert'],
+    ['clip.mp4', '/media-convert'],
+    ['voice.mp3', '/media-convert'],
     ['notes.md', '/doc-convert'],
   ]
   for (const [name, expected] of cases) {
@@ -30,7 +30,7 @@ test('智能推荐：6 类常见文件首选工序命中率 100%', () => {
 
 test('智能推荐：多义扩展名按置信度给出候选，路由与五语理由均真实存在', () => {
   const h = hintsForFiles(['bundle.zip'])
-  assert.deepEqual(h.actions.map((a) => a.route), ['/archive?ws=extract', '/archive?ws=repair', '/hash'])
+  assert.deepEqual(h.actions.map((a) => a.route), ['/zip-extract', '/archive-repair', '/hash'])
   for (const a of allHintRoutes()) assert.ok(getByRoute(a.split('?')[0]), `候选路由不存在：${a}`)
   const keys = new Set()
   for (const a of h.actions) {
@@ -74,29 +74,22 @@ test('智能推荐：每个候选目标视图都真实消费暂存文件（不�
   const toFile = {}
   for (const m of routerSrc.matchAll(/'([A-Za-z0-9_]+\.vue)':\s*'(\/[^']*)'/g)) toFile[m[2]] = m[1]
 
-  // 工作区壳：/archive + ws=convert → parts/ArchiveTool.vue
-  const workspaceComp = (wsViewFile, wsId) => {
-    const src = readFileSync(root + 'src/views/' + wsViewFile, 'utf8')
-    const re = new RegExp("id: '" + wsId + "'[^}]*comp: ([A-Za-z0-9]+)")
-    return (src.match(re) || [])[1]
+  // 独立路由视图多为薄壳：跟随 import 找到真正实现组件（parts/ 或同目录视图）
+  const resolveImpl = (relPath) => {
+    const src = readFileSync(root + 'src/views/' + relPath, 'utf8')
+    if (src.includes('consumeStagedFiles')) return { path: relPath, src }
+    const m = src.match(/from '\.\/((?:parts\/)?[A-Za-z0-9_.]+\.vue)'/)
+    if (!m) return null
+    const next = m[1]
+    return { path: next, src: readFileSync(root + 'src/views/' + next, 'utf8') }
   }
 
   for (const route of allHintRoutes()) {
-    const [base, query] = route.split('?')
-    const ws = new URLSearchParams(query || '').get('ws') || ''
-    let file = toFile[base]
+    const [base] = route.split('?')
+    const file = toFile[base]
     assert.ok(file, `推荐路由未在路由表登记：${base}`)
-    if (file.endsWith('Workspace.vue')) {
-      const comp = workspaceComp(file, ws)
-      assert.ok(comp, `${base}?ws=${ws} 找不到对应工作区面板`)
-      file = comp + '.vue'
-      const p = root + 'src/views/parts/' + file
-      assert.ok(existsSync(p), `面板视图不存在：parts/${file}`)
-      assert.ok(readFileSync(p, 'utf8').includes('consumeStagedFiles'), `parts/${file} 未消费暂存文件`)
-      continue
-    }
-    const p = root + 'src/views/' + file
-    assert.ok(existsSync(p), `视图不存在：${file}`)
-    assert.ok(readFileSync(p, 'utf8').includes('consumeStagedFiles'), `${file} 未消费暂存文件`)
+    const impl = resolveImpl(file)
+    assert.ok(impl, `视图缺失：${file}`)
+    assert.ok(impl.src.includes('consumeStagedFiles'), `${impl.path} 未消费暂存文件`)
   }
 })

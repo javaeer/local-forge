@@ -57,7 +57,8 @@ const TYPE_SCHEMA = computed(() => ({  text: [{ key: 'text', label: T('ui.qr.for
   ],
 }))
 
-const tab = ref(route.query.tab === 'decode' ? 'decode' : route.query.tab === 'batch' ? 'batch' : 'make')
+const props = defineProps({ lockedMode: { type: String, default: '' } })
+const tab = ref(props.lockedMode || (route.query.tab === 'decode' ? 'decode' : route.query.tab === 'batch' ? 'batch' : 'make'))
 const type = ref('text')
 const form = reactive({
   text: '', url: '', ssid: '', password: '', encryption: 'WPA', hidden: false,
@@ -80,7 +81,7 @@ function pickBatch() { batchInput.value && batchInput.value.click() }
 
 // 支持首页深链接 /qr-code?tab=decode|batch：同一路由切换 query 时组件会被复用，故需监听
 watch(() => route.query.tab, (v) => {
-  if (v === 'make' || v === 'decode' || v === 'batch') tab.value = v
+  if (!props.lockedMode && (v === 'make' || v === 'decode' || v === 'batch')) tab.value = v
 })
 
 // 引擎类型/识别结果是中文数据，UI 展示层按当前语言映射（响应式）
@@ -431,8 +432,8 @@ _onMountedStaged(() => {
 </script>
 
 <template>
-  <h1 class="page-title">{{ T('ui.qr.pageTitle') }}</h1>
-  <p class="page-sub">
+  <h1 v-if="!lockedMode" class="page-title">{{ T('ui.qr.pageTitle') }}</h1>
+  <p v-if="!lockedMode" class="page-sub">
     {{ T('ui.qr.sub1') }}
     {{ T('ui.qr.sub2') }}<b>{{ T('ui.qr.sub3') }}</b>
   </p>
@@ -449,7 +450,7 @@ _onMountedStaged(() => {
     </p>
   </HelpTip>
 
-  <div class="tabs">
+  <div v-if="!lockedMode" class="tabs">
     <button :class="{ active: tab === 'make' }" @click="tab = 'make'"><i class="bi bi-qr-code"></i> {{ T('ui.qr.tabMake') }}</button>
     <button :class="{ active: tab === 'decode' }" @click="tab = 'decode'"><i class="bi bi-upc-scan"></i> {{ T('ui.qr.tabDecode') }}</button>
     <button :class="{ active: tab === 'batch' }" @click="tab = 'batch'"><i class="bi bi-collection"></i> {{ T('ui.qr.tabBatch') }}</button>

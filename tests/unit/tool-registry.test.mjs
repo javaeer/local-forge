@@ -64,8 +64,8 @@ test('首页 55 张卡的 base path 都能在 Registry 反查（无游离）', (
 })
 
 test('getTool / getByRoute / toolsByWorkspace 查询正确', () => {
-  assert.equal(getTool('archive')?.route, '/archive')
-  assert.equal(getTool('/archive')?.id, 'archive')
+  assert.equal(getTool('zip-compress')?.route, '/zip-compress')
+  assert.equal(getTool('/zip-compress')?.id, 'zip-compress')
   assert.equal(getByRoute('/no-such-route'), null)
   assert.ok(toolsByWorkspace('lookup').length >= 5)
 })
@@ -74,7 +74,7 @@ test('searchTools 检索命中且按相关性排序，空串返回全部', () =>
   assert.equal(searchTools('').length, TOOLS_REGISTRY.length)
   const r = searchTools('zip')
   assert.ok(r.length > 0)
-  assert.ok(r.some((x) => x.route === '/archive'))
+  assert.ok(r.some((x) => x.route === '/zip-compress'))
   // 命令面板兼容层同样命中
   assert.ok(searchNav('ocr').some((n) => n.path === '/ocr'))
 })
