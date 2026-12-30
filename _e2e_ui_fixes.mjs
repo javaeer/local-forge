@@ -106,7 +106,7 @@ try {
     JSON.stringify({ splitH: wx.splitH, frame: wx.frame, srcdoc: wx.srcdoc, frameTextLen }))
 
   // 3) 媒体转换：上传后出现输入音视频预览；未转换时显示结果占位
-  await page.goto(BASE + 'media?ws=convert', { waitUntil: 'networkidle0' })
+  await page.goto(BASE + 'media-convert', { waitUntil: 'networkidle0' })
   await page.waitForSelector('input[type=file]', { timeout: 20000 })
   const mediaInput = await page.$('input[type=file]')
   await mediaInput.uploadFile(WAV)

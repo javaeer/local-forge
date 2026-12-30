@@ -2,7 +2,6 @@
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import StatusPill from '../../components/StatusPill.vue'
@@ -17,9 +16,8 @@ import { pushToast } from '../../lib/toast.js'
 import { T } from '../../lib/i18n.dev.js'
 import { enqueue } from '../../lib/task-store.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
-const mode = ref(props.preset || route.query.mode || 'compress') // compress | preview | merge | split
+const mode = ref(props.preset || 'compress') // compress | preview | merge | split
 const file = ref(null) // 单文件（压缩/预览/拆分）
 const files = ref([]) // 多文件（合并）
 const busy = ref(false)

@@ -4,7 +4,7 @@ import { consumeStagedFiles } from '../lib/drop-files.js'
 import { usePane } from '../lib/pane.js'
 const { pane, panes, hasPane, setPane } = usePane('edit', ['edit', 'preview'])
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StepBar from '../components/StepBar.vue'
@@ -20,7 +20,6 @@ import { pushToast } from '../lib/toast.js'
 import { consumePending, consumePendingText, stashText } from '../lib/workflow.js'
 import { T } from '../lib/i18n.dev.js'
 
-const route = useRoute()
 const router = useRouter()
 
 /* ---------------- 生成 ---------------- */
@@ -58,7 +57,7 @@ const TYPE_SCHEMA = computed(() => ({  text: [{ key: 'text', label: T('ui.qr.for
 }))
 
 const props = defineProps({ lockedMode: { type: String, default: '' } })
-const tab = ref(props.lockedMode || (route.query.tab === 'decode' ? 'decode' : route.query.tab === 'batch' ? 'batch' : 'make'))
+const tab = ref(props.lockedMode || 'make')
 const type = ref('text')
 const form = reactive({
   text: '', url: '', ssid: '', password: '', encryption: 'WPA', hidden: false,
@@ -78,11 +77,6 @@ const logoInput = ref(null)
 const batchInput = ref(null)
 function pickLogo() { logoInput.value && logoInput.value.click() }
 function pickBatch() { batchInput.value && batchInput.value.click() }
-
-// 支持首页深链接 /qr-code?tab=decode|batch：同一路由切换 query 时组件会被复用，故需监听
-watch(() => route.query.tab, (v) => {
-  if (!props.lockedMode && (v === 'make' || v === 'decode' || v === 'batch')) tab.value = v
-})
 
 // 引擎类型/识别结果是中文数据，UI 展示层按当前语言映射（响应式）
 const qrTypes = computed(() => QR_TYPES.map((t) => ({

@@ -58,7 +58,7 @@ try {
   check('首帧主题脚本外置且生效（html[data-theme]）', theme.hasBoot && !!theme.theme, JSON.stringify(theme))
 
   // 3) 核心页零跨源
-  for (const route of ['/pdf?ws=tools&mode=privacy', '/image-convert?mode=compress', '/office?ws=clean']) {
+  for (const route of ['/pdf-clean-meta', '/image-compress', '/office-clean']) {
     await page.goto(BASE + route, { waitUntil: 'networkidle2' })
     await new Promise((r) => setTimeout(r, 400))
   }

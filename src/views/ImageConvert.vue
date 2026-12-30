@@ -5,7 +5,6 @@ import { consumeStagedFiles } from '../lib/drop-files.js'
 // 旧版只暴露「转换 / 压缩 / 查看」，改尺寸 / 水印 / 裁剪 / 去 EXIF 只能在批处理里用，
 // 属于「引擎已拥有、入口没整合」。本页现在覆盖六种单文件工序，并可一键投递任务中心。
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { T } from '../lib/i18n.dev.js'
 import { saveResume, getResume } from '../lib/resume.js'
 import DropZone from '../components/DropZone.vue'
@@ -25,12 +24,11 @@ import { pushToast } from '../lib/toast.js'
 import { enqueue } from '../lib/task-store.js'
 
 const props = defineProps({ lockedMode: { type: String, default: '' } })
-const route = useRoute()
 const sheetOpen = ref(false)
 // 独立路由（/image-crop、/image-watermark、/image-resize、/image-idphoto）以 lockedMode 锁死模式；
-// 进入主入口 /image-convert 时仍可按 query/下拉切换。
+// 进入主入口 /image-convert 时由页面内下拉切换（不再接受 ?mode= 旧参数）。
 const lockedMode = computed(() => props.lockedMode || '')
-const mode = ref(props.lockedMode || route.query.mode || 'convert') // convert | compress | view | resize | watermark | crop | exif | idphoto
+const mode = ref(props.lockedMode || 'convert') // convert | compress | view | resize | watermark | crop | exif | idphoto
 const OUTS = [
   { id: 'image/png', label: 'PNG', ext: 'png' },
   { id: 'image/jpeg', label: 'JPG', ext: 'jpg' },
@@ -82,11 +80,7 @@ onMounted(() => {
     const s = snap.settings
     if (typeof s.quality === 'number') quality.value = s.quality
     if (typeof s.losslessPng === 'boolean') losslessPng.value = s.losslessPng
-    if (typeof s.outMime === 'string' && !route.query.mode) outMime.value = s.outMime
-  }
-  if (route.query.mode === 'compress') {
-    quality.value = 0.6
-    outMime.value = 'image/png'
+    if (typeof s.outMime === 'string') outMime.value = s.outMime
   }
   const pending = consumePending()
   if (pending && pending.files.length) {

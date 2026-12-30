@@ -1,8 +1,7 @@
 <script setup>
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed } from 'vue'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import StatusPill from '../../components/StatusPill.vue'
@@ -11,13 +10,12 @@ import { CREATE_FORMATS, COMPRESSIONS } from '../../lib/formats.js'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const initialTab = props.preset === 'merge' ? 'merge'
   : props.preset === 'create-tar' || props.preset === 'create-targz' ? 'create'
   : props.preset === 'to-zip' ? 'convert'
   : props.preset === 'extract-multi' ? 'extract'
-  : (route.query.mode || (route.query.ws === 'convert' ? 'convert' : 'extract'))
+  : 'extract'
 const tab = ref(initialTab)
 
 const files = ref([]) // 创建/转换的源文件
@@ -30,11 +28,6 @@ const progress = ref(0)
 const busy = ref(false)
 const message = ref(null)
 const result = ref(null)
-
-onMounted(() => {
-  if (route.query.fmt) outFmt.value = route.query.fmt
-  if (route.query.to) outFmt.value = route.query.to
-})
 
 const fmtLabel = computed(() => CREATE_FORMATS.find((f) => f.ext === outFmt.value)?.label || outFmt.value.toUpperCase())
 

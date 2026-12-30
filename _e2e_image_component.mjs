@@ -17,7 +17,7 @@ page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message))
 page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE.ERROR: ' + m.text()) })
 
 try {
-  await page.goto(`${BASE}/image-convert?mode=compress`, { waitUntil: 'networkidle0' })
+  await page.goto(`${BASE}/image-compress`, { waitUntil: 'networkidle0' })
 
   // 1) 初始渲染不应有错误
   const initialErr = [...errors]

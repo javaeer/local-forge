@@ -2,7 +2,7 @@
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { saveResume, getResume } from '../lib/resume.js'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
@@ -15,7 +15,6 @@ import { consumePending, stashText } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { T } from '../lib/i18n.dev.js'
 
-const route = useRoute()
 const router = useRouter()
 
 const props = defineProps({ lockedMode: { type: String, default: '' } })
@@ -71,15 +70,13 @@ function say(type, text) {
 }
 
 onMounted(() => {
-  const t = route.query.tab
-  if (!props.lockedMode && (t === 'pdf' || t === 'image')) tab.value = t
   // 可恢复任务：恢复上次的识别语言 / PDF 缩放（非敏感选项，不含文件）。
   const snap = getResume('/ocr')
   if (snap && snap.settings) {
     const s = snap.settings
     if (typeof s.lang === 'string') lang.value = s.lang
     if (typeof s.pdfScale === 'number') pdfScale.value = s.pdfScale
-    if (!props.lockedMode && !t && (s.tab === 'pdf' || s.tab === 'image')) tab.value = s.tab
+    if (!props.lockedMode && (s.tab === 'pdf' || s.tab === 'image')) tab.value = s.tab
   }
   onOcrProgress((p) => {
     progress.value = p.percent

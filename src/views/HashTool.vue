@@ -2,7 +2,6 @@
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../lib/drop-files.js'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
 import DropZone from '../components/DropZone.vue'
 import HelpTip from '../components/HelpTip.vue'
 import StatusPill from '../components/StatusPill.vue'
@@ -12,11 +11,8 @@ import { consumePending } from '../lib/workflow.js'
 import { pushToast } from '../lib/toast.js'
 import { T } from '../lib/i18n.dev.js'
 
-const route = useRoute()
 const props = defineProps({ lockedMode: { type: String, default: '' } })
 const tab = ref(props.lockedMode || 'hash')
-// 支持首页深链接 /hash?tab=dup（同一路由切换 query 时组件会被复用，故需监听）
-watch(() => route.query.tab, (v) => { if (!props.lockedMode && (v === 'hash' || v === 'dup')) tab.value = v })
 const files = ref([])
 const selected = reactive({ sha256: true, md5: true, crc32: false, sha1: false, sha512: false, xxhash128: false, blake3: false })
 const algos = computed(() => Object.keys(selected).filter((k) => selected[k]))

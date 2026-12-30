@@ -1,8 +1,7 @@
 <script setup>
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
-import { ref, reactive, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, reactive } from 'vue'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import StatusPill from '../../components/StatusPill.vue'
@@ -11,10 +10,8 @@ import { createZip } from '../../lib/archive.js'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
-const tab = ref(['gif', 'audio', 'frames', 'clip'].includes(props.preset) ? props.preset : ['gif', 'audio', 'frames', 'clip'].includes(route.query.tab) ? route.query.tab : 'gif')
-watch(() => route.query.tab, (v) => { if (['gif', 'audio', 'frames', 'clip'].includes(v)) tab.value = v })
+const tab = ref(['gif', 'audio', 'frames', 'clip'].includes(props.preset) ? props.preset : 'gif')
 
 const file = ref(null)
 const info = ref(null)

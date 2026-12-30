@@ -2,7 +2,6 @@
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
 import { T } from '../../lib/i18n.dev.js'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
@@ -14,9 +13,8 @@ import { createProgress } from '../../lib/progress.js'
 import PhaseProgress from '../../components/PhaseProgress.vue'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
-const mode = ref(props.preset || route.query.mode || 'convert') // convert | compress | zip
+const mode = ref(props.preset || 'convert') // convert | compress | zip
 
 const presets = [
   { id: 'mp4-webm', label: 'MP4 → WebM', out: 'webm', mime: 'video/webm', args: ['-i', 'IN', '-c:v', 'libvpx-vp9', '-c:a', 'libopus', 'OUT'] },

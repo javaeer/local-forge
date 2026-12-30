@@ -83,10 +83,15 @@ try {
   await page.waitForFunction(() => !!document.querySelector('canvas.crop-box'), { timeout: 15000 })
   check('U5：裁剪独立页（/image-crop）渲染可交互 CropBox', true)
 
-  await page.goto(BASE + 'image-convert?mode=exif', { waitUntil: 'networkidle0' })
+  await page.goto(BASE + 'image-convert', { waitUntil: 'networkidle0' })
+  await page.waitForSelector('.panel select', { timeout: 15000 })
+  await page.evaluate(() => {
+    const sel = [...document.querySelectorAll('.panel select')].find((el) => [...el.options].some((o) => o.value === 'exif'))
+    if (sel) { sel.value = 'exif'; sel.dispatchEvent(new Event('change', { bubbles: true })) }
+  })
   await page.waitForSelector('.panel .hint', { timeout: 15000 })
   const exifHint = await page.evaluate(() => (document.querySelector('.panel .hint') || {}).textContent || '')
-  check('U6：去 EXIF 模式给出无损/格式说明', exifHint.length > 0, exifHint.slice(0, 24))
+  check('U6：去 EXIF 模式（主入口下拉切换）给出无损/格式说明', exifHint.length > 0, exifHint.slice(0, 24))
 
   /* ---------------- 批处理归位 ---------------- */
   await page.goto(BASE + 'batch', { waitUntil: 'networkidle0' })

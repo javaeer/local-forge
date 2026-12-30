@@ -2,7 +2,6 @@
 import { onMounted as _onMountedStaged } from 'vue'
 import { consumeStagedFiles } from '../../lib/drop-files.js'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { saveResume, getResume } from '../../lib/resume.js'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
@@ -16,7 +15,6 @@ import { pushToast } from '../../lib/toast.js'
 import { T } from '../../lib/i18n.dev.js'
 import { enqueue } from '../../lib/task-store.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const files = ref([])
 const password = ref('')
@@ -40,15 +38,13 @@ function resolvedName() {
 }
 
 onMounted(() => {
-  // 可恢复任务：query 显式指定优先；否则恢复上次设置（仅选项，不含文件）。
+  // 可恢复任务：恢复上次设置（仅选项，不含文件）；独立路由用 preset 预设模式。
   const snap = getResume('/zip-compress')
   if (snap && snap.settings) {
     const s = snap.settings
     if (typeof s.level === 'number') level.value = s.level
     if (typeof s.splitSize === 'number') splitSize.value = s.splitSize
   }
-  if (route.query.split) splitSize.value = 100
-  if (route.query.password) password.value = '' // 聚焦密码
   if (props.preset === 'split') splitSize.value = 100
   if (props.preset === 'password') password.value = ''
   // 跨工具工作流：接收上一步传来的文件

@@ -1,6 +1,5 @@
 <script setup>
-import { ref, reactive, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, reactive } from 'vue'
 import DropZone from '../../components/DropZone.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import StatusPill from '../../components/StatusPill.vue'
@@ -11,11 +10,9 @@ import { createZip } from '../../lib/archive.js'
 import { formatSize, downloadBlob, basename } from '../../utils.js'
 import { T } from '../../lib/i18n.dev.js'
 
-const route = useRoute()
 const props = defineProps({ locked: { type: Boolean, default: false }, preset: { type: String, default: '' } })
 const PDFPRO_TABS = ['img2pdf', 'pdf2img', 'stamp', 'organize']
-const tab = ref(PDFPRO_TABS.includes(props.preset) ? props.preset : PDFPRO_TABS.includes(route.query.tab) ? route.query.tab : 'img2pdf')
-watch(() => route.query.tab, (v) => { if (PDFPRO_TABS.includes(v)) tab.value = v })
+const tab = ref(PDFPRO_TABS.includes(props.preset) ? props.preset : 'img2pdf')
 
 const busy = ref(false)
 const state = ref('idle')
